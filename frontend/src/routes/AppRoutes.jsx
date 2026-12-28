@@ -7,12 +7,13 @@ import Dashboard from "../pages/Dashboard/Dashboard";
 import Assets from "../pages/Assets/Assets";
 import Map from "../pages/Map/Map";
 import Settings from "../pages/Settings/Settings";
-import Geospatial from "../pages/Geospatial/Geospatial";
 
+import { PageGuard, PageLoading } from "../relief/ui/PageGuard";
 import NotFound from "../pages/NotFound/NotFound";
 import AppLayout from "../layouts/AppLayout";
 import { getToken } from "../utils/storage";
 
+const Measure = lazy(() => import("../pages/Measure/Measure"));
 const SpatialIntelligence = lazy(() => import("../pages/SpatialIntelligence/SpatialIntelligence"));
 const GeoGuide = lazy(() => import("../pages/GeoGuide/GeoGuide"));
 
@@ -28,7 +29,7 @@ function AppRoutes() {
   return (
     <Routes>
       {/* Public evaluation entrypoint; existing auth-protected app is unchanged. */}
-      <Route path="/geospatial" element={<Geospatial />} />
+      <Route path="/geospatial" element={<PageGuard><Suspense fallback={<PageLoading>Opening GeoInsight</PageLoading>}><Measure /></Suspense></PageGuard>} />
       <Route path="/geospatial/quality" element={<Suspense fallback={<div role="status" className="sx-loading">Loading quality workspace…</div>}><SpatialIntelligence key="quality" mode="quality" /></Suspense>} />
       <Route path="/geospatial/compare" element={<Suspense fallback={<div role="status" className="sx-loading">Loading comparison workspace…</div>}><SpatialIntelligence key="compare" mode="compare" /></Suspense>} />
       <Route path="/geospatial/topology" element={<Suspense fallback={<div role="status" className="sx-loading">Loading topology workspace…</div>}><SpatialIntelligence key="topology" mode="topology" /></Suspense>} />
