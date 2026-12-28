@@ -79,6 +79,17 @@ const surveys = () => {
     ]),
   ];
 };
+/** Seven parcels: a row that is right, and three with faults. */
+const parcels = () =>
+  collection('test-parcels.geojson', [
+    area(8, 46.5, 0.01, 0.007, { name: 'Plot 1' }, 'P1'),
+    area(8.01, 46.5, 0.01, 0.007, { name: 'Plot 2' }, 'P2'),
+    area(8.02, 46.5, 0.01, 0.007, { name: 'Plot 3' }, 'P3'),
+    area(8, 46.507, 0.0122, 0.007, { name: 'Plot 4' }, 'P4'),
+    area(8.01, 46.5065, 0.01, 0.007, { name: 'Plot 5' }, 'P5'),
+    area(8.0199, 46.508, 0.01, 0.007, { name: 'Plot 6' }, 'P6'),
+    area(8.029, 46.5, 0.004, 0.004, { name: 'Plot 7' }, 'P7'),
+  ]);
 /** Uploads a file through the slot with this name. */
 const put = async (page, slot, file) => {
   const chooser = page.waitForEvent('filechooser');
@@ -683,6 +694,204 @@ const groups = {
       'both files can be changed from the header',
       (await page.locator('.slots-pop .slot').count()) === 2 && (await page.locator('.slots-pop').getByRole('button', { name: /Swap/ }).count()) === 1,
     );
+  },
+  async topology(page) {
+    await go(page, 'topology');
+    check(
+      'topology asks for parcels and an optional boundary',
+      /Parcels/.test(await text(page.locator('.start .slot').first())) && /Optional/.test(await text(page.locator('.start .slot').last())),
+    );
+    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.locator('.verdict').waitFor();
+    check(
+      'the sample matches its known values',
+      /1 pair of parcels overlaps/.test(await text(page.locator('.verdict'))) && /all 2 known values match/.test(await text(page.locator('.sample-check'))),
+    );
+    check(
+      'without a boundary it says that gaps were not checked',
+      /Gaps were not checked/.test(await text(page.locator('.add-boundary'))) && !(await page.locator('.gaps').count()),
+    );
+    await put(page, 'Parcels', parcels());
+    await page.locator('.verdict', { hasText: '7 parcels were checked' }).waitFor();
+    await page.locator('.add-boundary .slot').click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('menuitem', { name: 'Choose a file', exact: true }).click();
+    await (await chooser).setFiles(collection('test-site.geojson', [area(8.001, 46.499, 0.036, 0.02, { name: 'Site' }, 'S')]));
+    await page.locator('.gaps').waitFor();
+    const [a, b] = (await ids(page)).slice(-2),
+      result = await json(page, '/api/analysis/topology', { file_id: a, reference_file_id: b }),
+      issues = [...result.overlap_issues].sort((x, y) => y.overlap_area_m2 - x.overlap_area_m2);
+    check('every overlap has a picture', (await page.locator('.tile-pair').count()) === issues.length && issues.length >= 4);
+    check('the picture shows both parcels and the shared ground', (await page.locator('.tile-pair').first().locator('path').count()) === 4);
+    // Every finding, one after another, against the server.
+    await page.locator('.tile-pair').first().click();
+    let right = 0;
+    for (const issue of issues) {
+      const side = (await text(page.locator('.side'))).replace(/,/g, '');
+      if (
+        side.includes(`${issue.overlap_area_m2} m²`) &&
+        side.includes(`First parcel ID ${issue.feature_a}`) &&
+        side.includes(`Second parcel ID ${issue.feature_b}`)
+      )
+        right += 1;
+      await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(60);
+    }
+    check('every finding has the exact area and both IDs of the server', right === issues.length, right);
+    check('only the two parcels and their overlap stay on the map', (await page.locator('.sketch g').count()) === 3);
+    check('the key names the two parcels', /Plot/.test(await text(page.locator('.legend'))) && /Shared ground/.test(await text(page.locator('.legend'))));
+    check('the meaning is explained', /Both parcels claim this ground/.test(await text(page.locator('.side'))));
+    await layout(page, 'an overlap');
+    await page.locator('.pair-list .result').first().click();
+    const parcel = await text(page.locator('.side'));
+    check(
+      'a parcel lists what it overlaps, and its attributes',
+      /Overlaps (1|\d+) other parcel/.test(parcel) && /Attributes from the file/.test(parcel),
+      parcel,
+    );
+    await page.keyboard.press('Escape');
+    // Boundary.
+    const gap = page.locator('.gaps button'),
+      against = result.boundary_comparison;
+    await gap.first().click();
+    check('ground that is not covered has the exact area', (await text(page.locator('.side'))).replace(/,/g, '').includes(`${against.uncovered_area_m2} m²`));
+    await page.keyboard.press('Escape');
+    await gap.last().click();
+    check(
+      'ground outside the boundary has the exact area',
+      (await text(page.locator('.side'))).replace(/,/g, '').includes(`${against.outside_reference_area_m2} m²`),
+    );
+    await page.keyboard.press('Escape');
+    // Lists and search.
+    await page.getByRole('radio', { name: /^Parcels/ }).click();
+    check(
+      'the parcel list has every parcel, most overlaps first',
+      (await page.locator('.rows .result').count()) === 7 && /Overlaps [2-9] parcels/.test(await text(page.locator('.rows .result').first())),
+    );
+    await page.getByLabel('Search parcels and overlaps').fill('zzz');
+    await page.locator('.none').waitFor();
+    check('an empty search says so', /No parcel matches/.test(await text(page.locator('.none'))));
+    await page.getByLabel('Search parcels and overlaps').fill('');
+    await page.getByRole('radio', { name: /^Overlaps/ }).click();
+    await page.locator('body').click({ position: { x: 500, y: 700 } });
+    await page.keyboard.press('t');
+    check(
+      'the table has overlaps, gaps, parcels and the boundary',
+      (await page.locator('.table').getAttribute('aria-rowcount')) === String(1 + issues.length + 2 + 7 + 1),
+    );
+    await page.keyboard.press('t');
+    await page.getByRole('button', { name: 'Map layers' }).click();
+    await page.getByRole('switch', { name: /^Parcels/ }).click();
+    check('layers can be switched off', (await page.locator('.sketch g').count()) === issues.length + 3);
+    await page.keyboard.press('Escape');
+    // Downloads.
+    const report = await save(page, /^Topology report/),
+      sources = (
+        await Promise.all(
+          [
+            [a, 'source_parcel', 'survey'],
+            [b, 'reference_outline', 'reference'],
+          ].map(async ([id, category, role]) =>
+            (await json(page, `/api/files/${id}/geojson/`)).features
+              .filter(f => f.geometry)
+              .map((f, i) => ({ ...f, _category: category, _key: `${role}-${i}`, properties: { ...f.properties } })),
+          ),
+        )
+      ).flat();
+    check(
+      'the report has the V3 name and content',
+      report.name === 'geoinsight-topology-result.json' && report.body === JSON.stringify({ ...result, _sourceFeatures: sources }, null, 2),
+      report.name,
+    );
+    const map = await save(page, /^Findings map/);
+    check(
+      'the findings map has the V3 name and content',
+      map.name === 'geoinsight-topology.geojson' && map.body === JSON.stringify(result.geojson, null, 2),
+      map.name,
+    );
+    await layout(page, 'topology');
+  },
+  async 'topology-cases'(page) {
+    await go(page, 'topology');
+    // No boundary, no overlaps.
+    await put(
+      page,
+      'Parcels',
+      collection('test-clean.geojson', [
+        area(8, 46.5, 0.01, 0.01),
+        area(8.01, 46.5, 0.01, 0.01),
+        { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [8, 46.5] } },
+      ]),
+    );
+    await page.locator('.verdict').waitFor();
+    check(
+      'touching parcels are not overlaps',
+      /No parcels overlap/.test(await text(page.locator('.verdict'))) &&
+        /2 parcels were checked/.test(await text(page.locator('.verdict'))) &&
+        /keeps to its own ground/.test(await text(page.locator('.none'))),
+      await text(page.locator('.side')),
+    );
+    // Repeated IDs. Only place can tell them apart; where it cannot, nothing is claimed.
+    await put(
+      page,
+      'Parcels',
+      collection('test-repeated.geojson', [
+        area(8, 46.5, 0.01, 0.01, { name: 'North' }, 'same'),
+        area(8.008, 46.5, 0.01, 0.01, { name: 'Middle' }, 'other'),
+        area(8.1, 46.5, 0.01, 0.01, { name: 'Far' }, 'same'),
+      ]),
+    );
+    await page.locator('.tile-pair', { hasText: 'North and Middle' }).waitFor();
+    check('a repeated ID is matched to the parcel at the overlap', true);
+    await put(
+      page,
+      'Parcels',
+      collection('test-unclear.geojson', [
+        area(8, 46.5, 0.01, 0.01, { name: 'One' }, 'same'),
+        area(8.008, 46.5, 0.01, 0.01, { name: 'Two' }, 'same'),
+        area(8.004, 46.5, 0.01, 0.01, { name: 'Three' }, 'same'),
+      ]),
+    );
+    await page.locator('.tile-pair', { hasText: 'same and same' }).first().click();
+    check('when it stays unclear, the page says so', /cannot tell which parcels are meant/.test(await text(page.locator('.side'))));
+    // Partial.
+    await put(
+      page,
+      'Parcels',
+      collection('test-partial.geojson', [area(8, 46.5, 0.01, 0.01, { name: 'Good' }), crossed(8.02, 46.5, 0.01, { name: 'Broken' })]),
+    );
+    await page.locator('.fault.warn').waitFor();
+    check(
+      'left out parcels are listed',
+      /1 feature was left out/.test(await text(page.locator('.fault.warn'))) && /1 parcels? w/.test(await text(page.locator('.verdict'))),
+      await text(page.locator('.verdict')),
+    );
+    // More overlaps than the server lists.
+    const many = [];
+    for (let i = 0; i < 20; i += 1) many.push(area(8 + i * 0.0001, 46.5, 0.01, 0.01, { name: `Plot ${i + 1}` }));
+    await put(page, 'Parcels', collection('test-many.geojson', many));
+    await page.locator('.verdict', { hasText: '190 pairs' }).waitFor();
+    check('a cut list says so', /first 150 pairs/.test(await text(page.locator('.verdict'))) && (await page.locator('.tile-pair').count()) === 150);
+    // Too many parcels.
+    const crowd = [];
+    for (let i = 0; i < 130; i += 1) crowd.push(area(8 + (i % 13) * 0.002, 46.5 + Math.floor(i / 13) * 0.002, 0.001, 0.001));
+    await put(page, 'Parcels', collection('test-crowd.geojson', crowd));
+    await page.locator('.failure').waitFor();
+    check(
+      'more than 120 parcels is explained',
+      /120/.test(await text(page.locator('.failure'))) && /Split the files/.test(await text(page.locator('.failure'))),
+      await text(page.locator('.failure')),
+    );
+  },
+  async 'topology-phone'(page) {
+    await go(page, 'topology');
+    await layout(page, 'topology start on a phone');
+    await put(page, 'Parcels', parcels());
+    await page.locator('.verdict').waitFor();
+    await layout(page, 'topology on a phone');
+    await page.locator('.tile-pair').first().tap();
+    await page.locator('.pair-large').waitFor();
+    await layout(page, 'an overlap on a phone');
   },
 };
 (async () => {

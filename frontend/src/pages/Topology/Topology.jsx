@@ -1,0 +1,519 @@
+import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { ArrowLeft, CaretLeft, CaretRight, CheckCircle, MagnifyingGlass } from '@phosphor-icons/react';
+import { compact, num } from '../../relief/lib/geo';
+import { usePhone } from '../../relief/lib/hooks';
+import { saveJson } from '../../relief/lib/save';
+import { exact } from '../../relief/lib/units';
+import { DataTable } from '../../relief/analysis/DataTable';
+import { FileSlot } from '../../relief/analysis/FileSlot';
+import { LeftOut, Method } from '../../relief/analysis/Notes';
+import { SampleCheck } from '../../relief/analysis/SampleCheck';
+import { Workspace } from '../../relief/analysis/Workspace';
+import { saveResult } from '../../relief/analysis/sources';
+import { useAnalysis } from '../../relief/analysis/useAnalysis';
+import { Copy } from '../../relief/ui/Copy';
+import { FeatureFacts } from '../../relief/ui/FeatureFacts';
+import { Facts, Fold } from '../../relief/ui/Fold';
+import { Thumb } from '../../relief/ui/Thumb';
+import { Tip } from '../../relief/ui/Tip';
+import { Choice } from '../../relief/ui/controls';
+import { analyse } from '../../services/geospatialService';
+import { PairPicture } from './PairPicture';
+import { LOOKS, area, outcome, relationsOf } from './relations';
+import './topology.css';
+
+const ROLES = [
+    { key: 'survey', name: 'Parcels', hint: 'A file with areas', kind: 'polygon' },
+    { key: 'reference', name: 'Site boundary', hint: 'Optional, to find gaps', kind: 'polygon', optional: true },
+  ],
+  SOURCES = { survey: 'source_parcel', reference: 'reference_outline' },
+  execute = (files, signal) => analyse('topology', { file_id: files.survey.metadata.id, reference_file_id: files.reference?.metadata.id || null }, signal);
+const COLOURS = Object.fromEntries(Object.values(LOOKS).map(look => [look.name, look.colour])),
+  MARKS = Object.fromEntries(Object.values(LOOKS).map(look => [look.name, look.mark]));
+const COLUMNS = [
+  { key: 'name', label: 'Name', width: 'minmax(220px, 2fr)', value: item => item.name },
+  { key: 'layer', label: 'Kind', value: item => item.layer },
+  { key: 'first', label: 'First parcel ID', value: item => item.issue?.feature_a ?? null, show: item => item.issue?.feature_a ?? '' },
+  { key: 'second', label: 'Second parcel ID', value: item => item.issue?.feature_b ?? null, show: item => item.issue?.feature_b ?? '' },
+  { key: 'id', label: 'Record ID', value: item => (item.result ? null : item.id), show: item => (item.result ? '' : item.id) },
+  {
+    key: 'area',
+    label: 'Area',
+    right: true,
+    value: item => (item.unit === 'm2' ? item.planar : null),
+    show: item => (item.unit === 'm2' && item.planar != null ? `${num(item.planar, 6)} m²` : ''),
+  },
+];
+const GAP = {
+  uncovered: ['Inside the site boundary, but in no parcel', 'The parcels leave part of the site uncovered.', 'The parcels cover the whole site.'],
+  outside: ['In a parcel, but outside the site boundary', 'Some parcels reach over the site boundary.', 'No parcel reaches over the site boundary.'],
+};
+
+const Value = ({ value }) => (
+  <div className="measured">
+    <p className="amount">{area(value)}</p>
+    <p>
+      {exact(value)} m² <Copy value={value} label="Copy the exact value" />
+    </p>
+  </div>
+);
+
+/** One overlap: how much ground is shared, by which parcels, and what that means. */
+function Overlap({ item, result, onSelect }) {
+  const { issue, pair } = item;
+  return (
+    <>
+      <div className="pair-large">
+        <PairPicture item={item} width={380} height={190} />
+      </div>
+      <Value value={item.planar} />
+      <p className="meaning">
+        {pair ? 'Both parcels claim this ground.' : 'Two parcels claim this ground.'} At least one of the two outlines needs correcting, unless the ground
+        really is shared. Edges that only touch are not counted.
+      </p>
+      {pair ? (
+        <ul className="pair-list">
+          {pair.map((parcel, i) => (
+            <li key={parcel.index}>
+              <button type="button" className="result" style={{ '--c': LOOKS[i ? 'second' : 'first'].colour }} onClick={() => onSelect(parcel.index)}>
+                <Thumb item={parcel} mark="plain" width={40} height={40} />
+                <span>
+                  <b dir="auto">{parcel.name}</b>
+                  <small>{parcel.planar == null ? parcel.geometry_type : `${compact(parcel.planar, parcel.unit)} in total`}</small>
+                </span>
+                <CaretRight />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="soft">
+          The server names them {String(issue.feature_a)} and {String(issue.feature_b)}. This file uses an ID more than once, so the page cannot tell which
+          parcels are meant.
+        </p>
+      )}
+      <Fold title="Finding as recorded" open>
+        <Facts
+          rows={[
+            [
+              'Finding',
+              issue.code
+                .replaceAll('_', ' ')
+                .toLowerCase()
+                .replace(/^./, letter => letter.toUpperCase()),
+            ],
+            ['Severity', issue.severity[0] + issue.severity.slice(1).toLowerCase()],
+            ['First parcel ID', String(issue.feature_a)],
+            ['Second parcel ID', String(issue.feature_b)],
+            ['Grid', result.measurement_crs],
+          ]}
+        />
+      </Fold>
+    </>
+  );
+}
+
+function Tile({ item, onSelect, onHover }) {
+  return (
+    <button
+      type="button"
+      className="tile-pair"
+      onClick={() => onSelect(item.index)}
+      onPointerEnter={event => event.pointerType === 'mouse' && onHover(item.index)}
+      onPointerLeave={() => onHover(null)}
+    >
+      <PairPicture item={item} width={180} height={104} />
+      <b>{area(item.planar)}</b>
+      <small dir="auto">{item.name}</small>
+    </button>
+  );
+}
+
+/** Topology: which parcels claim the same ground, and how well they fill a site. */
+export default function Topology() {
+  const work = useAnalysis({ tool: 'topology', roles: ROLES, execute }),
+    { files, result } = work,
+    phone = usePhone();
+  const [chosen, setChosen] = useState(null),
+    [hovered, setHovered] = useState(null),
+    [hidden, setHidden] = useState(() => new Set()),
+    [list, setList] = useState('overlaps'),
+    [query, setQuery] = useState(''),
+    [table, setTable] = useState(false),
+    asked = useDeferredValue(query);
+  const [seen, setSeen] = useState(result);
+  if (seen !== result) {
+    setSeen(result);
+    setChosen(null);
+    setHovered(null);
+    setHidden(new Set());
+    setList('overlaps');
+    setQuery('');
+    if (!result) setTable(false);
+  }
+  const { parcels, boundary, overlaps, gaps } = useMemo(() => relationsOf(result, files), [result, files]);
+  const items = useMemo(() => [...boundary, ...parcels, ...gaps, ...overlaps], [boundary, parcels, gaps, overlaps]);
+  const conflicts = useMemo(() => {
+    const map = new Map();
+    overlaps.forEach(item => item.pair?.forEach(parcel => map.set(parcel.index, [...(map.get(parcel.index) || []), item])));
+    return map;
+  }, [overlaps]);
+  const sorted = useMemo(() => [...overlaps].sort((a, b) => b.planar - a.planar || a.index - b.index), [overlaps]);
+  const words = asked.trim().toLowerCase().split(/\s+/).filter(Boolean),
+    tiles = sorted.filter(item => words.every(word => item.text.includes(word))),
+    rows = parcels
+      .filter(item => words.every(word => `${item.name} ${item.id} ${JSON.stringify(item.properties ?? {})}`.toLowerCase().includes(word)))
+      .sort((a, b) => (conflicts.get(b.index)?.length || 0) - (conflicts.get(a.index)?.length || 0) || a.index - b.index);
+  const selected = items.find(item => item.index === chosen) || null,
+    mine = selected && conflicts.get(selected.index),
+    order = selected?.issue ? sorted : null,
+    place = order ? order.indexOf(selected) : -1;
+  const select = useCallback(index => setChosen(index), []);
+  const step = by => {
+    const all = order || sorted;
+    if (all.length) setChosen(all[place < 0 ? (by > 0 ? 0 : all.length - 1) : (place + by + all.length) % all.length].index);
+  };
+  // An open overlap is shown with its own two parcels in two colours, and an open parcel with what overlaps it.
+  const shown = useMemo(() => {
+    if (selected?.issue)
+      return [...(selected.pair || parcels).map((parcel, i) => (selected.pair ? { ...parcel, layer: LOOKS[i ? 'second' : 'first'].name } : parcel)), selected];
+    if (selected?.gap) return [...boundary, ...parcels, selected];
+    if (selected && mine) return [...new Set(mine.flatMap(item => item.pair)), ...mine];
+    return items;
+  }, [selected, mine, items, parcels, boundary]);
+  const focus = selected?.issue
+    ? selected.shape
+      ? [selected, ...(selected.pair && selected.planar * 40 > Math.min(...selected.pair.map(parcel => parcel.planar || Infinity)) ? selected.pair : [])]
+      : selected.pair
+    : selected?.gap && selected.shape
+      ? [selected]
+      : null;
+  const layers = [
+    ['overlap', overlaps.length],
+    ['uncovered', gaps[0]?.shape ? 1 : 0],
+    ['outside', gaps[1]?.shape ? 1 : 0],
+    ['parcel', parcels.length],
+    ['boundary', boundary.length],
+  ]
+    .filter(([, count]) => count)
+    .map(([key, count]) => ({ name: LOOKS[key].name, count, kind: 'polygon' }));
+  const toggle = name =>
+    setHidden(now => {
+      const next = new Set(now);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
+  const legend =
+    selected?.issue && selected.pair
+      ? [
+          ['first', selected.names[0]],
+          ['second', selected.names[1]],
+          ['overlap', 'Shared ground'],
+        ]
+      : null;
+  const documents = result && [
+    {
+      key: 'json',
+      label: 'Topology report',
+      format: 'JSON',
+      detail: 'The server’s result and the source files',
+      save: async signal => {
+        await saveResult('geoinsight-topology-result.json', result, files, SOURCES, signal);
+        return 'Topology report saved as JSON.';
+      },
+    },
+    {
+      key: 'geojson',
+      label: 'Findings map',
+      format: 'GeoJSON',
+      detail: boundary.length ? 'Overlaps, gaps and areas outside' : 'Every overlap as a shape',
+      save: async () => {
+        saveJson(result.geojson, 'geoinsight-topology.geojson');
+        return 'Findings map saved as GeoJSON.';
+      },
+    },
+  ];
+  const keys = { arrowleft: () => step(-1), arrowright: () => step(1) };
+  const against = result?.boundary_comparison;
+  return (
+    <Workspace
+      work={work}
+      className="topology"
+      items={items}
+      shown={shown}
+      selected={selected}
+      marked={selected?.result ? null : selected}
+      focus={focus}
+      hidden={hidden}
+      toggleLayer={selected ? null : toggle}
+      layers={layers}
+      colours={COLOURS}
+      marks={MARKS}
+      hoveredIndex={hovered}
+      hoverText={item =>
+        item.issue
+          ? `Both claim ${area(item.planar)}`
+          : item.gap
+            ? area(item.planar)
+            : [
+                item.planar != null && compact(item.planar, item.unit),
+                conflicts.get(item.index) && `${num(conflicts.get(item.index).length)} ${conflicts.get(item.index).length === 1 ? 'overlap' : 'overlaps'}`,
+              ]
+                .filter(Boolean)
+                .join(', ')
+      }
+      onSelect={select}
+      onHover={setHovered}
+      closest={19}
+      padding={
+        phone
+          ? { top: 124, bottom: Math.round(innerHeight * 0.52) + 60, left: 34, right: 34 }
+          : { top: 96, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 90, left: 170, right: result ? 640 : 210 }
+      }
+      style={{ '--dock': '0px' }}
+      data={{ 'data-details': Boolean(result) || undefined, 'data-table': table || undefined }}
+      keys={keys}
+      failTitle="The parcels could not be checked"
+      exports={documents || undefined}
+      findText="Overlaps and parcels"
+      find={terms =>
+        [...sorted, ...parcels]
+          .filter(item => terms.every(word => (item.text || `${item.name} ${item.id} ${JSON.stringify(item.properties ?? {})}`.toLowerCase()).includes(word)))
+          .slice(0, 40)
+          .map(item => ({
+            id: `item-${item.index}`,
+            label: item.name,
+            detail: item.issue ? `Overlap, ${area(item.planar)}` : 'Parcel',
+            terms: item.text || `${item.id} ${JSON.stringify(item.properties ?? {})}`.slice(0, 300),
+            icon: <i className="swatch" data-mark={MARKS[item.layer]} style={{ '--c': COLOURS[item.layer] }} />,
+            run: () => select(item.index),
+          }))
+      }
+      table={table}
+      setTable={result ? setTable : undefined}
+      start={
+        <>
+          <h1>Find parcels that claim the same ground.</h1>
+          <p>Every parcel is checked against every other. Add the site boundary as well to see what the parcels leave out and where they reach over it.</p>
+        </>
+      }
+    >
+      {result && (
+        <>
+          <aside className="side east" aria-label={selected ? 'Finding' : 'Findings'}>
+            {selected && (
+              <header className="side-head">
+                <button type="button" className="back" onClick={() => select(null)}>
+                  <ArrowLeft /> All findings
+                </button>
+                <span className="gap" />
+                {order && order.length > 1 && (
+                  <>
+                    <Tip label="Previous" keys="←">
+                      <button type="button" className="icon" onClick={() => step(-1)}>
+                        <CaretLeft />
+                      </button>
+                    </Tip>
+                    <small>
+                      {num(place + 1)} of {num(order.length)}
+                    </small>
+                    <Tip label="Next" keys="→">
+                      <button type="button" className="icon" onClick={() => step(1)}>
+                        <CaretRight />
+                      </button>
+                    </Tip>
+                  </>
+                )}
+              </header>
+            )}
+            <div className="side-body" key={selected ? selected.index : 'list'}>
+              {selected ? (
+                <>
+                  <div className="side-title">
+                    <h2 dir="auto">{selected.name}</h2>
+                    {!selected.result && (
+                      <p>
+                        {selected.layer === LOOKS.boundary.name ? 'Site boundary' : 'Parcel'}, record {num(selected.record + 1)}
+                        {selected.planar != null && `, ${compact(selected.planar, selected.unit)}`}
+                      </p>
+                    )}
+                    {selected.gap && <p>{GAP[selected.gap][0]}</p>}
+                  </div>
+                  {selected.issue && <Overlap item={selected} result={result} onSelect={select} />}
+                  {selected.gap && (
+                    <>
+                      <Value value={selected.planar} />
+                      <p className="meaning">
+                        {selected.planar > 0 ? GAP[selected.gap][1] : GAP[selected.gap][2]} All parts are measured together, on the same grid as the overlaps.
+                      </p>
+                    </>
+                  )}
+                  {!selected.result && (
+                    <>
+                      {selected.layer === LOOKS.parcel.name &&
+                        (mine ? (
+                          <section className="conflicts">
+                            <h3>Overlaps {mine.length === 1 ? '1 other parcel' : `${num(mine.length)} other parcels`}</h3>
+                            <div className="tiles">
+                              {mine.map(item => (
+                                <Tile key={item.index} item={item} onSelect={select} onHover={setHovered} />
+                              ))}
+                            </div>
+                          </section>
+                        ) : (
+                          <p className="clear-note">
+                            <CheckCircle weight="fill" />
+                            {selected.status === 'FAILED'
+                              ? 'The server could not measure this shape, so it was not checked.'
+                              : result.issues_truncated
+                                ? 'No overlap in the listed details.'
+                                : 'No other parcel overlaps this one.'}
+                          </p>
+                        ))}
+                      <FeatureFacts item={selected} file={(selected.layer === LOOKS.boundary.name ? files.reference : files.survey).metadata} />
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="verdict">
+                    <h1>{outcome(result)}</h1>
+                    <p>
+                      {num(parcels.filter(item => item.status === 'MEASURED' && item.kind === 'polygon').length)} parcels were checked against each other.
+                      {result.issues_truncated && ` Details are listed for the first ${num(overlaps.length)} pairs in file order.`}
+                    </p>
+                    <SampleCheck check={work.check} />
+                  </div>
+                  {against ? (
+                    <ul className="gaps">
+                      {gaps.map(item => (
+                        <li key={item.gap}>
+                          <button
+                            type="button"
+                            disabled={!item.shape}
+                            onClick={() => select(item.index)}
+                            onPointerEnter={event => event.pointerType === 'mouse' && setHovered(item.index)}
+                            onPointerLeave={() => setHovered(null)}
+                          >
+                            <i className="swatch" data-mark={LOOKS[item.gap].mark} style={{ '--c': LOOKS[item.gap].colour }} />
+                            <span>
+                              {item.name}
+                              <small>{GAP[item.gap][0]}</small>
+                            </span>
+                            <b>{item.planar > 0 ? area(item.planar) : 'None'}</b>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <div className="add-boundary">
+                      <p>Gaps were not checked. Add the site boundary to find ground that no parcel covers.</p>
+                      <FileSlot work={work} role={ROLES[1]} />
+                    </div>
+                  )}
+                  <LeftOut groups={[['', result.excluded_features]]} />
+                  <div className="list-tools">
+                    <Choice
+                      label="List"
+                      value={list}
+                      options={[
+                        ['overlaps', `Overlaps ${num(overlaps.length)}`],
+                        ['parcels', `Parcels ${num(parcels.length)}`],
+                      ]}
+                      onChange={setList}
+                    />
+                    <label className="find">
+                      <MagnifyingGlass weight="bold" />
+                      <input
+                        type="search"
+                        value={query}
+                        onChange={event => setQuery(event.target.value)}
+                        placeholder="Parcel name or ID"
+                        aria-label="Search parcels and overlaps"
+                      />
+                    </label>
+                  </div>
+                  {list === 'overlaps' ? (
+                    tiles.length ? (
+                      <div className="tiles">
+                        {tiles.map(item => (
+                          <Tile key={item.index} item={item} onSelect={select} onHover={setHovered} />
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="none">
+                        {overlaps.length ? 'No overlap matches.' : 'Every parcel keeps to its own ground. Edges that only touch are not counted.'}
+                      </p>
+                    )
+                  ) : rows.length ? (
+                    <div className="rows">
+                      {rows.map(item => (
+                        <button
+                          key={item.index}
+                          type="button"
+                          className="result"
+                          style={{ '--c': conflicts.has(item.index) ? LOOKS.overlap.colour : LOOKS.parcel.colour }}
+                          onClick={() => select(item.index)}
+                          onPointerEnter={event => event.pointerType === 'mouse' && setHovered(item.index)}
+                          onPointerLeave={() => setHovered(null)}
+                        >
+                          <Thumb item={item} mark={conflicts.has(item.index) ? 'cross' : 'plain'} width={40} height={40} />
+                          <span>
+                            <b dir="auto">{item.name}</b>
+                            <small>
+                              {conflicts.has(item.index)
+                                ? `Overlaps ${num(conflicts.get(item.index).length)} ${conflicts.get(item.index).length === 1 ? 'parcel' : 'parcels'}`
+                                : item.status === 'FAILED'
+                                  ? 'Not checked'
+                                  : 'No overlap'}
+                              {item.planar != null && `, ${compact(item.planar, item.unit)}`}
+                            </small>
+                          </span>
+                          <CaretRight />
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="none">No parcel matches.</p>
+                  )}
+                  <Method
+                    result={result}
+                    how="The server moves all parcels onto one flat grid and measures the ground every pair shares. Gaps are found only against a site boundary that you supply. It does not decide which outline is right."
+                  />
+                </>
+              )}
+            </div>
+          </aside>
+          {!table && (
+            <ul className="legend" aria-label="Map key">
+              {(
+                legend ||
+                layers
+                  .filter(layer => shown.some(item => item.layer === layer.name))
+                  .map(layer => [Object.keys(LOOKS).find(key => LOOKS[key].name === layer.name), layer.name])
+              ).map(([key, label]) => (
+                <li key={key} data-off={hidden.has(LOOKS[key].name) || undefined}>
+                  <i className="swatch" data-mark={LOOKS[key].mark} style={{ '--c': LOOKS[key].colour }} />
+                  <span dir="auto">{label}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {table && (
+            <DataTable
+              items={items.filter(item => item.shape || item.issue || !item.result)}
+              columns={COLUMNS}
+              colours={COLOURS}
+              marks={MARKS}
+              selected={selected}
+              hoveredIndex={hovered}
+              onSelect={select}
+              onHover={setHovered}
+              onClose={() => setTable(false)}
+            />
+          )}
+        </>
+      )}
+    </Workspace>
+  );
+}

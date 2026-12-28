@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { CaretDown, ClockCounterClockwise, FileArrowUp, Plus, X } from '@phosphor-icons/react';
 import { getMeasurements } from '../../services/geospatialService';
 import { kindOf, num } from '../lib/geo';
+import { ChooseFile } from './choose';
 
 const NONE = { polygon: 'No areas in it', line: 'No lines in it' },
   known = new Map();
@@ -57,7 +58,8 @@ const count = (dataset, kind) => {
 };
 
 /** One input of a tool. `big` is the version on the start screen. It accepts an upload or a recent file with the right kind of shape. */
-export function FileSlot({ work, role, choose, big }) {
+export function FileSlot({ work, role, big }) {
+  const choose = useContext(ChooseFile);
   const dataset = work.files[role.key],
     waiting = work.loading[role.key],
     name = waiting?.filename || dataset?.metadata.filename;

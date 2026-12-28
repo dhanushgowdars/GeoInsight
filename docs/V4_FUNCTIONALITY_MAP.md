@@ -70,6 +70,20 @@ V3 features kept: counts, issue list, verified sample, both exports, the JSON re
 
 V3 features kept: both inputs, metrics, decision brief, map layers, verified sample, JSON and GeoJSON. New: the two paired views, swapping the files, the bar, the table. Not supplied by the API, so not claimed: matching single parcels, changed attributes, dates, or change seen in imagery. The page states this under Exact values.
 
+## Topology (`/geospatial/topology`)
+
+| In the interface | Source |
+|---|---|
+| Number of overlapping pairs | `POST /api/analysis/topology`: `overlap_pair_count` |
+| Picture, area, IDs and severity of each overlap | `overlap_issues[]` and the `overlap_area` shapes in `geojson`, which the server returns in the same order |
+| The two parcels of an overlap | `/measurements/`, matched by the returned IDs. If a file repeats an ID, the parcel that lies at the overlap is used. If that is still unclear, the page says so and names no parcel. |
+| Not covered, Outside the boundary | `boundary_comparison` and its two shapes, only with a site boundary. Without one the page says that gaps were not checked. |
+| "Details are listed for the first … pairs" | `issues_truncated` |
+| Left out features, method, warnings | `excluded_features`, `method`, `measurement_crs`, `warnings` |
+| Export: Topology report, Findings map | The two V3 files, with the same names and content |
+
+V3 features kept: survey and optional boundary, overlap list, map layers, verified sample, JSON and GeoJSON. New: pictures, moving between findings, all overlaps of one parcel, search, table. Not supplied by the API, so not claimed: which outline is right, gaps without a boundary, or a list of single gaps.
+
 ## Needs a backend change, so not built
 
 | Idea | Missing today |

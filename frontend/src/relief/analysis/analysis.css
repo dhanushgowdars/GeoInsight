@@ -20,6 +20,7 @@
     max-width: 640px;
   }
   .start-or .text {
+    flex: none;
     white-space: nowrap;
   }
   .start h1 {
@@ -37,6 +38,7 @@
     border-radius: 16px;
     overflow: clip;
   }
+  .side.east,
   .side.right {
     left: auto;
     right: 12px;
@@ -440,6 +442,10 @@
     }
     &[data-details] :is(.controls, .credit) {
       right: 12px;
+    }
+    .side.east {
+      left: 0;
+      right: 0;
     }
     .side.right,
     &[data-result] .side.right {

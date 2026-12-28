@@ -33,6 +33,7 @@ import { ToolMenu } from '../ui/ToolMenu';
 import { API_DOCS, TOOLS } from '../ui/tools';
 import { Failure } from './Failure';
 import { FileSlot } from './FileSlot';
+import { ChooseFile } from './choose';
 import '../relief.css';
 import '../workspace.css';
 import './analysis.css';
@@ -208,239 +209,241 @@ export function Workspace({
   ];
   const hovered = hoveredIndex == null || hoveredIndex === selected?.index ? null : items.find(item => item.index === hoveredIndex),
     credit = sketch ? '' : creditFor(open ? ground : null, narrow),
-    slots = roles.map(role => <FileSlot key={role.key} work={work} role={role} choose={choose} />);
+    slots = roles.map(role => <FileSlot key={role.key} work={work} role={role} />);
   return (
-    <Tips>
-      <MarkDefs />
-      <div
-        className={`app analysis ${className}`}
-        data-open={open || undefined}
-        style={style}
-        {...data}
-        onDragOver={event => roles.length > 1 && setAim(at(event))}
-      >
-        <input
-          ref={input}
-          type="file"
-          hidden
-          aria-label="Choose a geographic file"
-          accept=".kml,.kmz,.zip,.geojson"
-          onChange={event => {
-            work.upload(target.current, event.target.files[0]);
-            event.target.value = '';
-          }}
-        />
-        {(open ? panes : ONE).map((pane, index) => (
-          <ReliefMap
-            key={pane.key}
-            ground={ground}
-            start={!open}
-            items={items}
-            shown={pane.shown || shown}
-            fileId={roles.map(role => work.files[role.key]?.metadata.id).join()}
-            selected={marked}
-            focus={focus}
-            hoveredIndex={hoveredIndex}
-            hidden={hidden}
-            colourBy="layer"
-            colours={colours}
-            marks={marks}
-            padding={pane.padding || padding}
-            closest={closest}
-            loose
-            calm={calm}
-            light={light}
-            noGl={sketch}
-            look={mapLook}
-            refit={refit}
-            follow={index > 0 && !sketch}
-            label={pane.label}
-            style={pane.style}
-            mapRef={index ? pane.mapRef : map}
-            onReady={instance => {
-              if (!index) view.ready(instance);
-              // The warning sign stays readable when its feature is chosen.
-              instance.moveLayer('faults');
-              onMap?.(pane.key, instance);
-            }}
-            onSlow={view.reportSlow}
-            onSelect={next => {
-              if (open) onSelect(next);
-            }}
-            onHover={(next, point) => {
-              onHover(next);
-              setPointer(next != null && point ? { ...point, x: point.x + ((!sketch && pane.offset?.x) || 0) } : null);
+    <ChooseFile value={choose}>
+      <Tips>
+        <MarkDefs />
+        <div
+          className={`app analysis ${className}`}
+          data-open={open || undefined}
+          style={style}
+          {...data}
+          onDragOver={event => roles.length > 1 && setAim(at(event))}
+        >
+          <input
+            ref={input}
+            type="file"
+            hidden
+            aria-label="Choose a geographic file"
+            accept=".kml,.kmz,.zip,.geojson"
+            onChange={event => {
+              work.upload(target.current, event.target.files[0]);
+              event.target.value = '';
             }}
           />
-        ))}
-        <div className="scrim" aria-hidden="true" />
+          {(open ? panes : ONE).map((pane, index) => (
+            <ReliefMap
+              key={pane.key}
+              ground={ground}
+              start={!open}
+              items={items}
+              shown={pane.shown || shown}
+              fileId={roles.map(role => work.files[role.key]?.metadata.id).join()}
+              selected={marked}
+              focus={focus}
+              hoveredIndex={hoveredIndex}
+              hidden={hidden}
+              colourBy="layer"
+              colours={colours}
+              marks={marks}
+              padding={pane.padding || padding}
+              closest={closest}
+              loose
+              calm={calm}
+              light={light}
+              noGl={sketch}
+              look={mapLook}
+              refit={refit}
+              follow={index > 0 && !sketch}
+              label={pane.label}
+              style={pane.style}
+              mapRef={index ? pane.mapRef : map}
+              onReady={instance => {
+                if (!index) view.ready(instance);
+                // The warning sign stays readable when its feature is chosen.
+                instance.moveLayer('faults');
+                onMap?.(pane.key, instance);
+              }}
+              onSlow={view.reportSlow}
+              onSelect={next => {
+                if (open) onSelect(next);
+              }}
+              onHover={(next, point) => {
+                onHover(next);
+                setPointer(next != null && point ? { ...point, x: point.x + ((!sketch && pane.offset?.x) || 0) } : null);
+              }}
+            />
+          ))}
+          <div className="scrim" aria-hidden="true" />
 
-        <header className="top">
-          <ToolMenu current={work.tool} />
-          {open &&
-            (phone && roles.length > 1 ? (
-              <Popover.Root>
-                <Popover.Trigger className="slot" aria-label="Files">
-                  <Files />
-                  <span>
-                    <b>Files</b>
-                    <small>
-                      {work.missing.length
-                        ? `Add: ${work.missing[0].name.toLowerCase()}`
-                        : Object.values(work.files)
-                            .map(file => file.metadata.filename)
-                            .join(', ')}
-                    </small>
-                  </span>
-                  <CaretDown weight="bold" className="caret" />
-                </Popover.Trigger>
-                <Popover.Portal>
-                  <Popover.Positioner sideOffset={8} align="start" collisionPadding={10} className="over">
-                    <Popover.Popup className="pop slots-pop">
-                      {slots}
-                      {between && <div className="slots-between">{between}</div>}
-                    </Popover.Popup>
-                  </Popover.Positioner>
-                </Popover.Portal>
-              </Popover.Root>
-            ) : (
-              <div className="slots">
-                {slots[0]}
-                {between}
-                {slots.slice(1)}
-              </div>
-            ))}
-          <span className="gap" />
-          <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
-            <MagnifyingGlass weight="bold" />
-            <span>Search</span>
-            <kbd>
-              <CommandIcon />K
-            </kbd>
-          </button>
-          {work.result && documents.length > 0 && (
-            <Menu.Root>
-              <Menu.Trigger className="solid">
-                <DownloadSimple weight="bold" />
-                <span>Export</span>
-              </Menu.Trigger>
-              <Menu.Portal>
-                <Menu.Positioner sideOffset={8} align="end" className="over">
-                  <Menu.Popup className="pop exports">
-                    {documents.map(item => (
-                      <Menu.Item key={item.key} className="export" onClick={() => work.download(item.save)}>
-                        <span>
-                          <b>{item.label}</b>
-                          <small>{item.detail}</small>
-                        </span>
-                        <em>{item.format}</em>
-                      </Menu.Item>
-                    ))}
-                  </Menu.Popup>
-                </Menu.Positioner>
-              </Menu.Portal>
-            </Menu.Root>
-          )}
-        </header>
-
-        {open && (
-          <MapControls view={view} map={map} phone={phone} calm={calm} onFit={fit}>
-            {layerChoices}
-            {toggleLayer && layers.length > 0 && (
-              <>
-                <p className="pop-head">Layers</p>
-                <div className="layer-rows">
-                  {layers.map(layer => (
-                    <SwitchRow key={layer.name} on={!hidden.has(layer.name)} onClick={() => toggleLayer(layer.name)}>
-                      <i className="swatch" data-kind={layer.kind} data-mark={marks[layer.name]} style={{ '--c': colours[layer.name] }} />
-                      <span>{layer.label || layer.name}</span>
-                      <small>{num(layer.count)}</small>
-                    </SwitchRow>
-                  ))}
-                </div>
-              </>
-            )}
-          </MapControls>
-        )}
-
-        {hovered && pointer && !phone && (
-          <div className="hover-label" style={{ translate: `${pointer.x}px ${pointer.y}px` }}>
-            <b dir="auto">{hovered.name}</b>
-            <span>{hoverText?.(hovered)}</span>
-          </div>
-        )}
-
-        {open && failTitle && work.failure && (
-          <aside className="side" aria-label="Problem">
-            <Failure work={work} title={failTitle} />
-          </aside>
-        )}
-        {open && work.missing.length > 0 && !work.busy && (
-          <section className="side ask" aria-label="Next step">
-            <h1>Now choose the {work.missing.map(role => role.name.toLowerCase()).join(' and the ')}</h1>
-            <p>The result appears as soon as every file is here.</p>
-            {work.missing.map(role => (
-              <FileSlot key={role.key} big work={work} role={role} choose={choose} />
-            ))}
-          </section>
-        )}
-        {open ? (
-          children
-        ) : (
-          <main className="stage">
-            <section className="caption start">
-              {start}
-              {work.busy ? (
-                <Working name={work.busy.filename} stage={work.busy.stage} onCancel={work.cancel} />
+          <header className="top">
+            <ToolMenu current={work.tool} />
+            {open &&
+              (phone && roles.length > 1 ? (
+                <Popover.Root>
+                  <Popover.Trigger className="slot" aria-label="Files">
+                    <Files />
+                    <span>
+                      <b>Files</b>
+                      <small>
+                        {work.missing.length
+                          ? `Add: ${work.missing[0].name.toLowerCase()}`
+                          : Object.values(work.files)
+                              .map(file => file.metadata.filename)
+                              .join(', ')}
+                      </small>
+                    </span>
+                    <CaretDown weight="bold" className="caret" />
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Positioner sideOffset={8} align="start" collisionPadding={10} className="over">
+                      <Popover.Popup className="pop slots-pop">
+                        {slots}
+                        {between && <div className="slots-between">{between}</div>}
+                      </Popover.Popup>
+                    </Popover.Positioner>
+                  </Popover.Portal>
+                </Popover.Root>
               ) : (
+                <div className="slots">
+                  {slots[0]}
+                  {between}
+                  {slots.slice(1)}
+                </div>
+              ))}
+            <span className="gap" />
+            <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
+              <MagnifyingGlass weight="bold" />
+              <span>Search</span>
+              <kbd>
+                <CommandIcon />K
+              </kbd>
+            </button>
+            {work.result && documents.length > 0 && (
+              <Menu.Root>
+                <Menu.Trigger className="solid">
+                  <DownloadSimple weight="bold" />
+                  <span>Export</span>
+                </Menu.Trigger>
+                <Menu.Portal>
+                  <Menu.Positioner sideOffset={8} align="end" className="over">
+                    <Menu.Popup className="pop exports">
+                      {documents.map(item => (
+                        <Menu.Item key={item.key} className="export" onClick={() => work.download(item.save)}>
+                          <span>
+                            <b>{item.label}</b>
+                            <small>{item.detail}</small>
+                          </span>
+                          <em>{item.format}</em>
+                        </Menu.Item>
+                      ))}
+                    </Menu.Popup>
+                  </Menu.Positioner>
+                </Menu.Portal>
+              </Menu.Root>
+            )}
+          </header>
+
+          {open && (
+            <MapControls view={view} map={map} phone={phone} calm={calm} onFit={fit}>
+              {layerChoices}
+              {toggleLayer && layers.length > 0 && (
                 <>
-                  <div className="start-slots">
-                    {roles.map(role => (
-                      <FileSlot key={role.key} big work={work} role={role} choose={choose} />
+                  <p className="pop-head">Layers</p>
+                  <div className="layer-rows">
+                    {layers.map(layer => (
+                      <SwitchRow key={layer.name} on={!hidden.has(layer.name)} onClick={() => toggleLayer(layer.name)}>
+                        <i className="swatch" data-kind={layer.kind} data-mark={marks[layer.name]} style={{ '--c': colours[layer.name] }} />
+                        <span>{layer.label || layer.name}</span>
+                        <small>{num(layer.count)}</small>
+                      </SwitchRow>
                     ))}
                   </div>
-                  <p className="start-or">
-                    <button type="button" className="text" onClick={work.sample}>
-                      Try the sample
-                    </button>
-                    {!phone && <span>or drop a file anywhere on the page. KML, KMZ, GeoJSON or zipped Shapefile, up to 10 MB.</span>}
-                  </p>
                 </>
               )}
-            </section>
-          </main>
-        )}
+            </MapControls>
+          )}
 
-        {credit && <p className="credit">{credit}</p>}
-        {open && work.busy && <Working className="toast" name={work.busy.filename} stage={work.busy.stage} onCancel={work.cancel} />}
-        {work.problem && (
-          <Problem action={work.problem.again && { label: 'Try again', run: work.tryAgain }} onDismiss={() => work.setProblem(null)}>
-            {work.problem.text}
-          </Problem>
-        )}
-        {work.notice && <Notice>{work.notice}</Notice>}
-        {open && <GroundNote ground={ground} quiet={Boolean(work.notice || work.problem || work.busy)} />}
-        <SlowNote view={view} />
-        {over && (
-          <div className="drop" data-split={roles.length > 1 || undefined}>
-            {roles.map(role => (
-              <p key={role.key} data-aim={aim === role.key || undefined}>
-                {roles.length > 1 ? role.name : 'Drop to check'}
-              </p>
-            ))}
-          </div>
-        )}
-        <CommandMenu
-          open={command}
-          onOpenChange={next => {
-            setCommand(next);
-            if (!next) setAsked('');
-          }}
-          onQuery={setAsked}
-          groups={groups}
-          placeholder={open ? 'Find a result or run a command' : 'Open the sample or run a command'}
-        />
-      </div>
-    </Tips>
+          {hovered && pointer && !phone && (
+            <div className="hover-label" style={{ translate: `${pointer.x}px ${pointer.y}px` }}>
+              <b dir="auto">{hovered.name}</b>
+              <span>{hoverText?.(hovered)}</span>
+            </div>
+          )}
+
+          {open && failTitle && work.failure && (
+            <aside className="side" aria-label="Problem">
+              <Failure work={work} title={failTitle} />
+            </aside>
+          )}
+          {open && work.missing.length > 0 && !work.busy && (
+            <section className="side ask" aria-label="Next step">
+              <h1>Now choose the {work.missing.map(role => role.name.toLowerCase()).join(' and the ')}</h1>
+              <p>The result appears as soon as every file is here.</p>
+              {work.missing.map(role => (
+                <FileSlot key={role.key} big work={work} role={role} />
+              ))}
+            </section>
+          )}
+          {open ? (
+            children
+          ) : (
+            <main className="stage">
+              <section className="caption start">
+                {start}
+                {work.busy ? (
+                  <Working name={work.busy.filename} stage={work.busy.stage} onCancel={work.cancel} />
+                ) : (
+                  <>
+                    <div className="start-slots">
+                      {roles.map(role => (
+                        <FileSlot key={role.key} big work={work} role={role} />
+                      ))}
+                    </div>
+                    <p className="start-or">
+                      <button type="button" className="text" onClick={work.sample}>
+                        Try the sample
+                      </button>
+                      {!phone && <span>or drop a file anywhere on the page. KML, KMZ, GeoJSON or zipped Shapefile, up to 10 MB.</span>}
+                    </p>
+                  </>
+                )}
+              </section>
+            </main>
+          )}
+
+          {credit && <p className="credit">{credit}</p>}
+          {open && work.busy && <Working className="toast" name={work.busy.filename} stage={work.busy.stage} onCancel={work.cancel} />}
+          {work.problem && (
+            <Problem action={work.problem.again && { label: 'Try again', run: work.tryAgain }} onDismiss={() => work.setProblem(null)}>
+              {work.problem.text}
+            </Problem>
+          )}
+          {work.notice && <Notice>{work.notice}</Notice>}
+          {open && <GroundNote ground={ground} quiet={Boolean(work.notice || work.problem || work.busy)} />}
+          <SlowNote view={view} />
+          {over && (
+            <div className="drop" data-split={roles.length > 1 || undefined}>
+              {roles.map(role => (
+                <p key={role.key} data-aim={aim === role.key || undefined}>
+                  {roles.length > 1 ? role.name : 'Drop to check'}
+                </p>
+              ))}
+            </div>
+          )}
+          <CommandMenu
+            open={command}
+            onOpenChange={next => {
+              setCommand(next);
+              if (!next) setAsked('');
+            }}
+            onQuery={setAsked}
+            groups={groups}
+            placeholder={open ? 'Find a result or run a command' : 'Open the sample or run a command'}
+          />
+        </div>
+      </Tips>
+    </ChooseFile>
   );
 }
