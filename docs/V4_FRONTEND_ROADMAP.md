@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M1 round 1 rejected by the owner. Round 2 is in progress.** The [record](#m1-round-1-rejected) is in section 7. The application itself is unchanged.
+Status: **M1 round 1 rejected by the owner. Round 2 is ready for owner review.** Both [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
 
 | | |
 |---|---|
@@ -371,6 +371,16 @@ The owner asked for two new directions from a fresh foundation, treating GeoInsi
 
 Round 1 is kept unchanged as a checkpoint: commit `3e2c087`, folder `frontend/prototypes/v4-measure`, and [its design document](V4_M1_DESIGN_EXPLORATION.md).
 
+### M1 round 2: awaiting owner review
+
+Two new directions, built from a fresh foundation: Field (light) and Relief (dark, 3D terrain). Neither has been chosen. How to run them, their data and their packages are described in [the prototype README](../frontend/prototypes/v4-direction/README.md).
+
+| Field | Relief |
+|---|---|
+| ![Field, a selected reservoir on a drawn map](images/v4-round2/field-selected.webp) | ![Relief, a selected reservoir on satellite terrain](images/v4-round2/relief-selected.webp) |
+
+Taste Skill was read but not installed. It adds an automatic hook, which conflicts with keeping unnecessary hooks disabled, and its scripts target marketing pages.
+
 ## 8. Implementation milestones
 
 Each milestone is a separate set of commits, passes all tests, and leaves the app usable.
@@ -378,7 +388,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | Milestone | Work | Done when | Checkpoint |
 |---|---|---|---|
 | M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
-| M1. Mock-up (round 1 rejected, round 2 in progress) | Two new visual directions for the primary workspace | One is approved | 2 |
+| M1. Mock-up (round 1 rejected, round 2 awaiting review) | Two new visual directions for the primary workspace | One is approved | 2 |
 | M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
