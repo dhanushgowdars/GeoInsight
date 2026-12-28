@@ -55,6 +55,21 @@ Every page opens its files with the same requests as Measure (`POST /api/files/`
 
 V3 features kept: counts, issue list, verified sample, both exports, the JSON report. New: search, filters, grouping by cause, moving between findings, table, a sign on the map. Not supplied by the API, so not claimed: a quality score, a repair, or the outline of a failed feature.
 
+## Compare (`/geospatial/compare`)
+
+| In the interface | Source |
+|---|---|
+| Added, removed and unchanged ground on the map | `POST /api/analysis/compare`: `change_geojson`, one shape for each kind |
+| Earlier and later outlines, names, attributes | `/measurements/` of each file |
+| Overlap bar | `metrics`: the lengths of the parts are the returned areas divided by `union_area_m2`. A part thinner than 5 px is widened, and the page says so. |
+| Outcome sentence and share of the earlier survey | `surveyChangeBrief.mjs`, the tested V3 module |
+| Exact values | All ten `metrics`, unrounded, each with a copy button |
+| Left out features, method, warnings | `excluded_features`, `partial`, `method`, `measurement_crs`, `warnings` |
+| Before and after, Side by side | The same two files on two linked maps. Nothing is calculated for them. |
+| Export: Decision brief, Comparison report, Change map | The three V3 files, with the same names and content |
+
+V3 features kept: both inputs, metrics, decision brief, map layers, verified sample, JSON and GeoJSON. New: the two paired views, swapping the files, the bar, the table. Not supplied by the API, so not claimed: matching single parcels, changed attributes, dates, or change seen in imagery. The page states this under Exact values.
+
 ## Needs a backend change, so not built
 
 | Idea | Missing today |

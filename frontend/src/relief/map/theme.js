@@ -366,9 +366,11 @@ export const theme = {
     if (map.getLayer('tint')) map.setPaintProperty('tint', 'color-relief-opacity', quiet ? 0.45 : 1);
     ['labels-start', 'grid-labels'].filter(id => map.getLayer(id)).forEach(id => map.setLayoutProperty(id, 'visibility', names ? 'visible' : 'none'));
   },
-  move(map, { items, selected, focus, closest = 16.4, padding, instant }) {
+  move(map, { items, selected, focus, closest = 16.4, loose, padding, instant }) {
     const box = extentOf(focus || (selected ? [selected] : items));
     if (!box) return;
+    // The window may have changed size in the same step.
+    map.resize();
     // On a small window the padding must leave some map to fit into.
     const { clientWidth: across, clientHeight: down } = map.getContainer(),
       room = { ...padding };
@@ -392,11 +394,13 @@ export const theme = {
         { padding: room, maxZoom: selected?.kind === 'point' ? 14 : closest, bearing: flat ? 0 : selected ? 18 : 4 },
       );
     if (!target) return;
-    const level = flat || target.zoom < 7,
+    // Panels on both sides leave less room for the near edge of a tilted view, so those pages come less close.
+    const gain = loose ? (wide ? 0.4 : 0.08) : wide ? 0.86 : 0.5,
+      level = flat || target.zoom < 7,
       camera = {
         ...target,
         pitch: level ? 0 : phone ? (selected && !wide ? 44 : 24) : selected ? 56 : 42,
-        zoom: target.zoom + (level ? 0 : wide ? (phone ? 0.3 : 0.86) : phone ? 0.12 : 0.5),
+        zoom: target.zoom + (level ? 0 : wide ? (phone ? 0.3 : gain) : phone ? 0.12 : gain),
       };
     if (instant) map.jumpTo(camera);
     else map.flyTo({ ...camera, duration: Math.min(2200, 900 + Math.abs(map.getZoom() - camera.zoom) * 260), curve: 1.25, essential: true });

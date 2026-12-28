@@ -31,6 +31,7 @@ import { MarkDefs } from '../ui/MarkDefs';
 import { Tips } from '../ui/Tip';
 import { ToolMenu } from '../ui/ToolMenu';
 import { API_DOCS, TOOLS } from '../ui/tools';
+import { Failure } from './Failure';
 import { FileSlot } from './FileSlot';
 import '../relief.css';
 import '../workspace.css';
@@ -52,6 +53,7 @@ export function Workspace({
   shown = items,
   panes = ONE,
   selected,
+  marked = selected,
   focus,
   hidden = NOTHING,
   toggleLayer,
@@ -76,6 +78,8 @@ export function Workspace({
   setTable,
   style,
   data,
+  between,
+  failTitle,
   children,
 }) {
   useReliefPage();
@@ -234,7 +238,7 @@ export function Workspace({
             items={items}
             shown={pane.shown || shown}
             fileId={roles.map(role => work.files[role.key]?.metadata.id).join()}
-            selected={selected}
+            selected={marked}
             focus={focus}
             hoveredIndex={hoveredIndex}
             hidden={hidden}
@@ -243,6 +247,7 @@ export function Workspace({
             marks={marks}
             padding={pane.padding || padding}
             closest={closest}
+            loose
             calm={calm}
             light={light}
             noGl={sketch}
@@ -264,7 +269,7 @@ export function Workspace({
             }}
             onHover={(next, point) => {
               onHover(next);
-              setPointer(next != null && point ? { ...point, x: point.x + (pane.offset?.x || 0), y: point.y + (pane.offset?.y || 0) } : null);
+              setPointer(next != null && point ? { ...point, x: point.x + ((!sketch && pane.offset?.x) || 0) } : null);
             }}
           />
         ))}
@@ -291,12 +296,19 @@ export function Workspace({
                 </Popover.Trigger>
                 <Popover.Portal>
                   <Popover.Positioner sideOffset={8} align="start" collisionPadding={10} className="over">
-                    <Popover.Popup className="pop slots-pop">{slots}</Popover.Popup>
+                    <Popover.Popup className="pop slots-pop">
+                      {slots}
+                      {between && <div className="slots-between">{between}</div>}
+                    </Popover.Popup>
                   </Popover.Positioner>
                 </Popover.Portal>
               </Popover.Root>
             ) : (
-              <div className="slots">{slots}</div>
+              <div className="slots">
+                {slots[0]}
+                {between}
+                {slots.slice(1)}
+              </div>
             ))}
           <span className="gap" />
           <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
@@ -358,6 +370,20 @@ export function Workspace({
           </div>
         )}
 
+        {open && failTitle && work.failure && (
+          <aside className="side" aria-label="Problem">
+            <Failure work={work} title={failTitle} />
+          </aside>
+        )}
+        {open && work.missing.length > 0 && !work.busy && (
+          <section className="side ask" aria-label="Next step">
+            <h1>Now choose the {work.missing.map(role => role.name.toLowerCase()).join(' and the ')}</h1>
+            <p>The result appears as soon as every file is here.</p>
+            {work.missing.map(role => (
+              <FileSlot key={role.key} big work={work} role={role} choose={choose} />
+            ))}
+          </section>
+        )}
         {open ? (
           children
         ) : (

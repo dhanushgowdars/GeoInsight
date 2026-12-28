@@ -65,6 +65,20 @@ const crossed = (x, y, r, properties = {}) => ({
     ],
   },
 });
+/** Two surveys of one place. Row A loses a plot, row B moves, and one block is new. */
+const surveys = () => {
+  const plots = [0, 1, 2, 3, 4, 5].map(i => [8 + (i % 3) * 0.012, 46.5 + Math.floor(i / 3) * 0.009, i]);
+  return [
+    collection(
+      'test-2019.geojson',
+      plots.map(([x, y, i]) => area(x, y, 0.01, 0.007, { name: `Plot ${i + 1}` }, `A${i + 1}`)),
+    ),
+    collection('test-2024.geojson', [
+      ...plots.slice(2).map(([x, y, i]) => area(x, y + (i > 2 ? 0.001 : 0), 0.01, 0.007, { name: `Plot ${i + 1}` }, `B${i + 1}`)),
+      area(8.04, 46.503, 0.012, 0.009, { name: 'New block', owner: 'Test owner' }, 'B7'),
+    ]),
+  ];
+};
 /** Uploads a file through the slot with this name. */
 const put = async (page, slot, file) => {
   const chooser = page.waitForEvent('filechooser');
@@ -384,6 +398,291 @@ const groups = {
     await layout(page, 'a finding on a phone');
     const [map, side] = await page.evaluate(() => [innerHeight, document.querySelector('.side').getBoundingClientRect().top]);
     check('the map keeps close to half of the phone', side > map * 0.44, [side, map]);
+  },
+  async compare(page) {
+    await go(page, 'compare');
+    check(
+      'compare asks for an earlier and a later survey',
+      (await page.locator('.start .slot').allInnerTexts()).map(t => t.split('\n')[0]).join() === 'Earlier survey,Later survey',
+    );
+    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.locator('.dock').waitFor();
+    check('the sample matches its known values', /all 6 known values match/.test(await text(page.locator('.sample-check'))));
+    check('equal totals are not called “no change”', /Same total area, different ground/.test(await text(page.locator('.told h1'))));
+    const [first, second] = surveys();
+    await put(page, 'Earlier survey', first);
+    await page.locator('.top .slot', { hasText: first.name }).waitFor();
+    await put(page, 'Later survey', second);
+    await page.locator('.told h1', { hasText: /grew by|shrank by/ }).waitFor();
+    await page.locator('.top .slot', { hasText: second.name }).waitFor();
+    await page.locator('.toast.working').waitFor({ state: 'detached' });
+    check('other files no longer claim to be the sample', !(await page.locator('.sample-check').count()));
+    const [a, b] = (await ids(page)).slice(-2),
+      result = await json(page, '/api/analysis/compare', { baseline_file_id: a, current_file_id: b }),
+      { metrics } = result;
+    // Exact values.
+    await page.keyboard.press('e');
+    const values = (await page.locator('.values dd').allInnerTexts()).map(value => Number(value.replace('−', '-').replace(/[^\d.-]/g, '')));
+    check(
+      'all ten values are exactly the server’s',
+      values.join() ===
+        [
+          'baseline_area_m2',
+          'current_area_m2',
+          'added_area_m2',
+          'removed_area_m2',
+          'overlap_area_m2',
+          'union_area_m2',
+          'net_change_m2',
+          'overlap_pct_of_baseline',
+          'overlap_pct_of_current',
+          'intersection_over_union_pct',
+        ]
+          .map(key => metrics[key])
+          .join(),
+      values,
+    );
+    check(
+      'it says that parcels and imagery are not compared',
+      /does not match single parcels, names or attributes, and it does not look at imagery/.test(await text(page.locator('.side'))),
+    );
+    await layout(page, 'compare values');
+    await page.keyboard.press('Escape');
+    check('Escape closes the values', !(await page.locator('.side').count()));
+    // The ruler is to scale.
+    const widths = await page.locator('.bar button').evaluateAll(list => list.map(e => e.getBoundingClientRect().width)),
+      sum = widths.reduce((x, y) => x + y, 0),
+      want = [metrics.removed_area_m2, metrics.overlap_area_m2, metrics.added_area_m2].map(value => value / metrics.union_area_m2);
+    check(
+      'the bar is to scale',
+      widths.every((width, i) => Math.abs(width / sum - want[i]) < 0.004),
+      [widths, want],
+    );
+    await page.locator('.bar button').last().click();
+    check(
+      'a part of the bar selects that ground on the map',
+      /Added area: /.test(await text(page.locator('.told h1'))) && (await page.locator('.sketch g').count()) === 1 + 11,
+    );
+    await page.locator('.bar button').last().click();
+    check('pressing it again clears the selection', (await page.locator('.sketch g').count()) === 3 + 11);
+    // Views.
+    check('the change view uses one map', (await page.locator('.map').count()) === 1);
+    await page.keyboard.press('2');
+    await page.locator('.divider').waitFor();
+    const drawn = () => page.locator('.map').evaluateAll(maps => maps.map(map => map.querySelectorAll('.sketch g').length));
+    check('before and after shows each survey on its own map', (await drawn()).join() === '6,5', await drawn());
+    const divider = page.locator('.divider'),
+      box = await divider.boundingBox();
+    await page.mouse.move(box.x + 22, 300);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 322, 300, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    const at = Number(await divider.getAttribute('aria-valuenow'));
+    check('the divider can be dragged', at > 65 && at < 80, at);
+    check(
+      'the later map is cut at the divider',
+      /inset\(0(px)? 0(px)? 0(px)? 7\d/.test(
+        await page
+          .locator('.map')
+          .nth(1)
+          .evaluate(e => getComputedStyle(e).clipPath),
+      ),
+    );
+    await divider.focus();
+    await page.keyboard.press('ArrowLeft');
+    await page.waitForTimeout(150);
+    check(
+      'the divider works with the keyboard',
+      Number(await divider.getAttribute('aria-valuenow')) === at - 4 || Math.abs(Number(await divider.getAttribute('aria-valuenow')) - at + 4) <= 1,
+    );
+    await page.keyboard.press('3');
+    const halves = await page.locator('.map').evaluateAll(maps => maps.map(map => map.getBoundingClientRect().width));
+    check('side by side gives each survey half of the page', halves.length === 2 && Math.abs(halves[0] - halves[1]) < 2, halves);
+    await layout(page, 'side by side');
+    await page.keyboard.press('1');
+    check('returning to change leaves one map', (await page.locator('.map').count()) === 1);
+    // Table and search.
+    await page.keyboard.press('t');
+    check('the table lists the changes and every parcel', (await page.locator('.table').getAttribute('aria-rowcount')) === String(1 + 3 + 6 + 5));
+    await page.locator('.table').evaluate(e => e.scrollTo(0, 9999));
+    await page.locator('.table-row', { hasText: 'New block' }).click();
+    await page.keyboard.press('t');
+    check('a parcel says which survey it is from', /From the later survey/.test(await text(page.locator('.told'))));
+    await page.getByRole('button', { name: 'About New block' }).click();
+    check('its attributes can be read', /owner/.test(await text(page.locator('.side'))) && /Test owner/.test(await text(page.locator('.side'))));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+k');
+    await page.locator('[cmdk-input]').fill('plot 3');
+    check('search finds parcels of both surveys', await reach(page.locator('[cmdk-item]', { hasText: 'Plot 3' }), 2));
+    await page.keyboard.press('Escape');
+    // Downloads.
+    const report = await save(page, /^Comparison report/),
+      layers = [
+        [a, 'baseline_outline', 'baseline'],
+        [b, 'current_outline', 'current'],
+      ],
+      sources = (
+        await Promise.all(
+          layers.map(async ([id, category, role]) =>
+            (await json(page, `/api/files/${id}/geojson/`)).features
+              .filter(f => f.geometry)
+              .map((f, i) => ({ ...f, _category: category, _key: `${role}-${i}`, properties: { ...f.properties } })),
+          ),
+        )
+      ).flat();
+    check(
+      'the report has the V3 name and content',
+      report.name === 'geoinsight-compare-result.json' && report.body === JSON.stringify({ ...result, _sourceFeatures: sources }, null, 2),
+      report.name,
+    );
+    const map = await save(page, /^Change map/);
+    check(
+      'the change map has the V3 name and content',
+      map.name === 'geoinsight-compare.geojson' && map.body === JSON.stringify(result.change_geojson, null, 2),
+      map.name,
+    );
+    const brief = await save(page, /^Decision brief/),
+      { buildSurveyChangeBrief, changeBriefDownloadName } = await import(path.resolve(__dirname, '../src/pages/SpatialIntelligence/surveyChangeBrief.mjs')),
+      made = buildSurveyChangeBrief(result).brief;
+    check(
+      'the decision brief has the V3 name and content',
+      brief.name === changeBriefDownloadName(made) && brief.body === JSON.stringify(made, null, 2),
+      brief.name,
+    );
+    // Swap.
+    await page.getByRole('button', { name: 'Swap earlier and later' }).click();
+    await page.locator('.told h1', { hasText: metrics.net_change_m2 > 0 ? 'shrank by' : 'grew by' }).waitFor();
+    check('swapping the files reverses the change', (await page.locator('.top .slot').first().innerText()).includes(second.name));
+    await layout(page, 'compare');
+  },
+  async 'compare-cases'(page) {
+    await go(page, 'compare');
+    const [first] = surveys();
+    // A file without areas.
+    await put(
+      page,
+      'Earlier survey',
+      collection('only-lines.geojson', [
+        {
+          type: 'Feature',
+          properties: {},
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [8, 46],
+              [8.01, 46.01],
+            ],
+          },
+        },
+      ]),
+    );
+    await page.locator('.toast.bad').waitFor();
+    check('a file without areas is refused with the reason', /has no measured areas/.test(await text(page.locator('.toast.bad'))));
+    await page.keyboard.press('Escape');
+    await put(page, 'Later survey', first);
+    await page.locator('.ask').waitFor();
+    check(
+      'one file opens and the page asks for the other',
+      /Now choose the earlier survey/.test(await text(page.locator('.ask'))) && !(await page.getByRole('button', { name: 'Export' }).count()),
+    );
+    await page.locator('.ask .slot').click();
+    check('a recent file without areas cannot be chosen', await reach(page.locator('.line[data-disabled]', { hasText: 'only-lines' }), 1));
+    await page.getByRole('menuitem', { name: new RegExp(first.name) }).click();
+    await page.locator('.told').waitFor();
+    check(
+      'the same file twice is “no change”',
+      /The footprint did not change/.test(await text(page.locator('.told'))) && (await page.locator('.bar button').count()) === 1,
+    );
+    // Partial, and a sliver of change.
+    await put(
+      page,
+      'Later survey',
+      collection('test-partial.geojson', [area(8, 46.5, 0.03, 0.02, { name: 'Whole' }), crossed(8.05, 46.5, 0.01, { name: 'Broken' })]),
+    );
+    await page.locator('.partial').waitFor();
+    await page.locator('.partial').click();
+    check(
+      'left out features are listed with the reason',
+      /1 feature was left out/.test(await text(page.locator('.side'))) && /Self-intersection/i.test(await text(page.locator('.side'))),
+      await text(page.locator('.side')),
+    );
+    await put(page, 'Earlier survey', collection('test-thin.geojson', [area(8, 46.5, 0.03, 0.020002, { name: 'Whole' })]));
+    await page.locator('.ruler', { hasText: 'Very thin parts' }).waitFor();
+    const thin = await text(page.locator('.ruler'));
+    check('a very small change is never shown as nothing', !/ 0%| 0 m²/.test(thin), thin);
+    // No common ground, on the other side of the world from each other: the server refuses.
+    await put(page, 'Later survey', collection('test-far.geojson', [area(100, 10, 0.03, 0.02)]));
+    await page.locator('.failure').waitFor();
+    check(
+      'surveys of different places are explained and keep their files',
+      (await text(page.locator('.failure'))).length > 60 && /test-far/.test(await text(page.locator('.top'))),
+      await text(page.locator('.failure')),
+    );
+    await page.getByRole('button', { name: 'Start again with other files' }).click();
+    await page.locator('.start').waitFor();
+    // Two files dropped on their own half.
+    const drop = (file, x) =>
+      page.evaluate(
+        ([name, body, clientX]) => {
+          const data = new DataTransfer();
+          data.items.add(new File([body], name));
+          for (const type of ['dragenter', 'dragover', 'drop'])
+            document.querySelector('.app').dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX, clientY: 300, dataTransfer: data }));
+        },
+        [file.name, file.buffer.toString(), x],
+      );
+    await drop(first, 1100);
+    await page.locator('.ask').waitFor();
+    check('a dropped file goes to the half it was dropped on', /earlier survey/.test(await text(page.locator('.ask'))));
+  },
+  async 'compare-map'(page) {
+    await go(page, 'compare', '?graphics=light');
+    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.locator('.dock').waitFor();
+    await page.locator('.map[aria-busy=false]').waitFor({ timeout: 30000 });
+    await page.keyboard.press('3');
+    await page.locator('.map[aria-busy=false]').nth(1).waitFor({ timeout: 30000 });
+    await page.waitForTimeout(1500);
+    const shots = async () => {
+      const list = await page.locator('.map-canvas').evaluateAll(all => all.map(e => e.dataset.idle || 0));
+      return list.join();
+    };
+    const before = await shots();
+    await page.mouse.move(1000, 330);
+    await page.mouse.down();
+    await page.mouse.move(1080, 390, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      old => {
+        const now = [...document.querySelectorAll('.map-canvas')].map(e => e.dataset.idle || 0),
+          was = old.split(',');
+        return now.length === 2 && now.every((n, i) => Number(n) > Number(was[i]));
+      },
+      before,
+      { timeout: 25000 },
+    );
+    check('moving one map redraws the other', true);
+    await page.keyboard.press('1');
+    check('the second map is taken down', await reach(page.locator('.map'), 1));
+  },
+  async 'compare-phone'(page) {
+    await go(page, 'compare');
+    await layout(page, 'compare start on a phone');
+    await page.getByRole('button', { name: 'Try the sample' }).tap();
+    await page.locator('.dock').waitFor();
+    await layout(page, 'compare on a phone');
+    await page.getByRole('radio', { name: 'Side by side' }).tap();
+    await layout(page, 'side by side on a phone');
+    await page.getByRole('button', { name: 'Exact values' }).tap();
+    await page.locator('.side').waitFor();
+    await layout(page, 'exact values on a phone');
+    await page.getByRole('button', { name: 'Close', exact: true }).tap();
+    await page.getByRole('button', { name: 'Files' }).tap();
+    check(
+      'both files can be changed from the header',
+      (await page.locator('.slots-pop .slot').count()) === 2 && (await page.locator('.slots-pop').getByRole('button', { name: /Swap/ }).count()) === 1,
+    );
   },
 };
 (async () => {

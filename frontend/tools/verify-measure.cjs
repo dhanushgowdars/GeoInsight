@@ -889,7 +889,7 @@ const groups = {
             document.documentElement.scrollHeight > 0,
           ].join('|'),
         ),
-      want = { quality: /find what is wrong/i, compare: /compar/i, topology: /topolog/i, routes: /route/i, guide: /guide|method/i };
+      want = { quality: /find what is wrong/i, compare: /added and what was lost/i, topology: /topolog/i, routes: /route/i, guide: /guide|method/i };
     for (const [tool, words] of Object.entries(want)) {
       await page.goto(`${base}/geospatial/${tool}`);
       await page.locator('h1').first().waitFor();
@@ -902,7 +902,7 @@ const groups = {
       await page.locator('h1').first().waitFor();
       check(
         `${tool} looks the same when opened from Measure`,
-        (await look()) === alone && (await page.locator('.app').count()) === (tool === 'quality' ? 1 : 0),
+        (await look()) === alone && (await page.locator('.app').count()) === (['quality', 'compare'].includes(tool) ? 1 : 0),
         [alone, await look()],
       );
       await page.goBack();

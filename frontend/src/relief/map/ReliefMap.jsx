@@ -53,6 +53,7 @@ export function ReliefMap({
   mapRef,
   focus = null,
   closest,
+  loose = false,
   follow = false,
   label = 'Map of the survey',
   style,
@@ -189,7 +190,7 @@ export function ReliefMap({
     chosen = focus ? focus.map(item => item.index).join() : selected?.index;
   const move = useRef(null);
   useEffect(() => {
-    move.current = { items, selected, focus, closest };
+    move.current = { items, selected, focus, closest, loose };
   });
   useEffect(() => {
     if (map && !start && !follow) theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm });

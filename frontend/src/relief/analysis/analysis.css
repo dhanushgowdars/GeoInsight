@@ -37,6 +37,124 @@
     border-radius: 16px;
     overflow: clip;
   }
+  .side.right {
+    left: auto;
+    right: 12px;
+  }
+  .side-head > b {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  &[data-details] :is(.controls, .credit) {
+    right: 446px;
+  }
+  .ask {
+    padding: 22px 20px 20px;
+    gap: 10px;
+  }
+  .ask h1 {
+    font-size: 25px;
+    line-height: 1.15;
+    font-weight: 600;
+    font-stretch: 112%;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .ask p {
+    color: #dcd9ce;
+    margin-bottom: 8px;
+  }
+  .values div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    min-height: 38px;
+    border-top: 1px solid var(--line);
+  }
+  .values div:first-child {
+    border: 0;
+  }
+  .values dt {
+    color: #dcd9ce;
+  }
+  .values dd {
+    display: flex;
+    align-items: center;
+    font-weight: 550;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .side-body > .fault {
+    margin-top: 16px;
+  }
+  /* The result under the map. The page sets what is inside. */
+  .dock {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    background: rgb(18 21 18 / 0.97);
+    border-radius: 16px;
+    z-index: 1;
+  }
+  .dock-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline: -8px;
+  }
+  .dock-bar .labelled span {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .told h1 {
+    font-size: 29px;
+    line-height: 1.1;
+    font-weight: 550;
+    font-stretch: 114%;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+  .told p {
+    margin-top: 7px;
+    color: #dcd9ce;
+    text-wrap: pretty;
+    max-width: 62ch;
+  }
+  .partial {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-weight: 550;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.4);
+    text-underline-offset: 3px;
+  }
+  .partial svg {
+    color: var(--warn);
+    font-size: 18px;
+  }
+  &[data-result] .credit {
+    bottom: calc(var(--dock) + 20px);
+  }
+  &[data-result][data-table] .credit {
+    bottom: calc(46vh + 20px);
+  }
+  &[data-result] .side.right {
+    max-height: calc(100% - var(--dock) - 92px);
+  }
   .side-head {
     flex: none;
     display: flex;
@@ -320,6 +438,44 @@
       max-height: none;
       border-radius: 18px 18px 0 0;
     }
+    &[data-details] :is(.controls, .credit) {
+      right: 12px;
+    }
+    .side.right,
+    &[data-result] .side.right {
+      left: 0;
+      right: 0;
+      height: 72dvh;
+      background: #121512;
+      max-height: none;
+      z-index: 4;
+    }
+    .ask {
+      height: auto;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+    .ask .slot {
+      width: 100%;
+    }
+    .dock {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 50dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      border-radius: 18px 18px 0 0;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+    .dock-bar {
+      flex-wrap: wrap;
+    }
+    .told h1 {
+      font-size: 25px;
+    }
+    .partial {
+      min-height: 44px;
+    }
     .side-body {
       padding: 0 18px calc(24px + env(safe-area-inset-bottom));
     }
@@ -422,6 +578,14 @@
   }
   .slots-pop .slot > span {
     flex: 1;
+  }
+  .slots-between {
+    display: flex;
+    justify-content: center;
+  }
+  .slots .icon:disabled,
+  .slots-between .icon:disabled {
+    opacity: 0.4;
   }
   .files {
     max-width: min(420px, calc(100vw - 20px));
