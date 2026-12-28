@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief as the V4 visual direction, with refinements.** The [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
+Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief as the V4 visual direction, with refinements. The refined version is ready for owner review.** The [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
 
 | | |
 |---|---|
@@ -395,6 +395,13 @@ git worktree add ../relief-approved ebdde1b
 2. Show the large measurement in sensible units, with the exact API value within reach. Use the terms Planar and Geodesic. Improve attributes, CRS, evidence and warnings in the details.
 3. Work with any uploaded file, not only the samples: areas without prepared imagery, 2D maps, geometry only, weak graphics hardware, reduced motion, phones and large files.
 
+All three are built in the isolated prototype and await review. The stems became an optional chart with axes, units and an explanation. How Relief handles other files and devices, and what is still untested, is in [`V4_RELIEF_SUPPORT.md`](V4_RELIEF_SUPPORT.md).
+
+| A selected feature | A file from elsewhere (generated test data) |
+|---|---|
+| ![A selected reservoir with the Feature Explorer below](images/v4-relief/selected.webp) | ![Test parcels on live Alpine terrain](images/v4-relief/other-place.webp) |
+| ![The full feature table](images/v4-relief/table.webp) | ![Difference by longitude](images/v4-relief/west-to-east.webp) |
+
 No further visual exploration is planned. The other pages wait until the owner approves the refined Measure workspace.
 
 ## 8. Implementation milestones
@@ -404,7 +411,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | Milestone | Work | Done when | Checkpoint |
 |---|---|---|---|
 | M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
-| M1. Mock-up (round 1 rejected, Relief approved in round 2, refinement in progress) | Two new visual directions for the primary workspace | One is approved | 2 |
+| M1. Mock-up (round 1 rejected, Relief approved in round 2, refinement awaiting review) | Two new visual directions for the primary workspace | One is approved | 2 |
 | M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
