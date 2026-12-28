@@ -1,6 +1,6 @@
-# Measure: what the interface uses from the backend
+# What the interface uses from the backend
 
-This maps every part of the V4 Measure page (`/geospatial`) to the API that supplies it. The backend is unchanged. All measured values, totals, warnings and reports come from its responses; the page only formats, sorts and draws them.
+This maps every part of the V4 pages to the API that supplies it. Measure (`/geospatial`) comes first, then each analysis page. The backend is unchanged. All measured values, totals, warnings and reports come from its responses; the page only formats, sorts and draws them.
 
 ## Requests
 
@@ -33,6 +33,27 @@ This maps every part of the V4 Measure page (`/geospatial`) to the API that supp
 These use returned values and are not measurements: the order and filters, categories from an attribute, readable units, the lowest and highest difference among features of the same kind, and the shape pictures.
 
 The tested modules `surveyEvidence.mjs` and `csvCell.mjs` are still used. `measurementPagination.mjs` and `geodesic.mjs` are no longer used by Measure. They and their tests stay, because CI runs them.
+
+# Analysis pages
+
+Every page opens its files with the same requests as Measure (`POST /api/files/`, `GET /api/files/{id}/`, `/measurements/`, `/summary/`). The page then asks for its result once, as soon as the files it needs are chosen. A result is replaced only when the next one has arrived. If a file opens but its result fails, the file stays and the page shows the server's message with "Try again".
+
+"Try the sample" uses the V3 samples. The known answers stay in `demoContracts.mjs`, and the page lists each known value beside the value the server returned.
+
+## Survey quality (`/geospatial/quality`)
+
+| In the interface | Source |
+|---|---|
+| Verdict and counts | `GET /api/files/{id}/quality/`: `summary` |
+| Findings grouped by cause, severity, message | `issues[]`: `code`, `severity`, `message`, `feature_index` |
+| Strip of the whole file | The same findings, in file order. Height and colour show the most serious finding of a feature. |
+| Finding: what is wrong, what to do | A plain sentence for each code, written in the page. The server's message is always shown under it. |
+| Finding: value, attributes, evidence, coordinate systems, source record | `/measurements/` |
+| Position of a failed feature | Only when the server's message contains one. Otherwise the page says that the feature is not on the map. |
+| Export: Features, Map features | `/export/?format=csv` and `?format=geojson`, saved exactly as served |
+| Export: Quality report | `{info, quality, summary, measurements, geojson}`, the V3 file |
+
+V3 features kept: counts, issue list, verified sample, both exports, the JSON report. New: search, filters, grouping by cause, moving between findings, table, a sign on the map. Not supplied by the API, so not claimed: a quality score, a repair, or the outline of a failed feature.
 
 ## Needs a backend change, so not built
 

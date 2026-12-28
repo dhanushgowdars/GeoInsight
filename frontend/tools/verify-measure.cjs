@@ -885,10 +885,11 @@ const groups = {
             document.documentElement.className,
             getComputedStyle(document.body).fontFamily,
             getComputedStyle(document.body).backgroundColor,
+            getComputedStyle(document.querySelector('h1')).fontSize,
             document.documentElement.scrollHeight > 0,
           ].join('|'),
         ),
-      want = { quality: /quality/i, compare: /compar/i, topology: /topolog/i, routes: /route/i, guide: /guide|method/i };
+      want = { quality: /find what is wrong/i, compare: /compar/i, topology: /topolog/i, routes: /route/i, guide: /guide|method/i };
     for (const [tool, words] of Object.entries(want)) {
       await page.goto(`${base}/geospatial/${tool}`);
       await page.locator('h1').first().waitFor();
@@ -899,7 +900,11 @@ const groups = {
       await page.locator(`a[href="/geospatial/${tool}"]`).click();
       await page.waitForURL(`**/geospatial/${tool}`);
       await page.locator('h1').first().waitFor();
-      check(`${tool} looks the same when opened from Measure`, (await look()) === alone && !(await page.locator('.app').count()), [alone, await look()]);
+      check(
+        `${tool} looks the same when opened from Measure`,
+        (await look()) === alone && (await page.locator('.app').count()) === (tool === 'quality' ? 1 : 0),
+        [alone, await look()],
+      );
       await page.goBack();
       await page.locator('.samples').waitFor();
       check(`Back returns from ${tool}`, true);
