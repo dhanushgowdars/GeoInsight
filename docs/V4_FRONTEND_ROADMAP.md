@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief as the V4 visual direction, with refinements. The final corrections to Measure are ready for a brief owner review.** The [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
+Status: **The owner approved Relief and the Measure prototype (commit `5a1b9e0`). Measure is now part of the application (M2 to M4). Work has stopped at checkpoint 3, before the other pages.** The [integration record](#measure-integrated) is in section 7. Sections 1 to 3 describe V3 as it was measured.
 
 | | |
 |---|---|
@@ -8,8 +8,6 @@ Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief a
 | V4 branch | `design/geoinsight-v4`, created from `v3.0.0` |
 | Baseline tests | 276 passing: 182 GeoInsight API, 46 PostGIS platform, 48 frontend |
 | Baseline captured | 28 December 2026, Chromium, 1440 × 900 desktop and an emulated phone |
-
-M2 does not start before the owner approves a direction.
 
 Decided so far: GeoAsset Tracker stays in the V4 scope, and its redesign is not part of M1. Light mode only applied to round 1 and is no longer a requirement for concept exploration.
 
@@ -425,7 +423,56 @@ git worktree add ../relief-explorer d5df0bb
 
 ![The same corrections on a phone](images/v4-relief-final/phone.webp)
 
-Measure is not yet part of the application. That starts after the owner's final review, and the other pages follow.
+### Measure integrated
+
+The owner gave final approval to `5a1b9e0`, which stays in the branch history. The prototypes, including Field, are still in `frontend/prototypes/`. V3 is on `main` and in `v3.0.0`.
+
+What changed in the application:
+
+- `frontend/src/relief/` holds the shared foundations: variables and font, map workspace, menus, command menu, facts, sheet, messages and page guard. Its styles apply only while a Relief page is open, so the other pages keep their V3 look.
+- `frontend/src/pages/Measure/` replaces the V3 Measure page at the same address.
+- No API, calculation, schema or address changed. The [functionality map](V4_FUNCTIONALITY_MAP.md) lists what each part uses.
+
+| | |
+|---|---|
+| ![Start](images/v4-measure/start.webp) | ![Results](images/v4-measure/overview.webp) |
+| ![Measurement details](images/v4-measure/details.webp) | ![Survey Evidence Passport](images/v4-measure/passport.webp) |
+| ![Data table](images/v4-measure/table.webp) | ![Difference chart](images/v4-measure/chart.webp) |
+| ![A test file in the Alps, on live terrain](images/v4-measure/elsewhere.webp) | |
+
+| Phone | | | |
+|---|---|---|---|
+| ![Start](images/v4-measure/phone-start.webp) | ![Results](images/v4-measure/phone-overview.webp) | ![Selected](images/v4-measure/phone-selected.webp) | ![Details](images/v4-measure/phone-details.webp) |
+
+**Test results, 28 December 2026**
+
+| Check | Result |
+|---|---|
+| GeoInsight API tests | 182 passed |
+| PostGIS platform tests | 46 passed |
+| Frontend unit tests | 48 passed |
+| Browser checks on the production build and the real API | 149 passed, in Chromium |
+| Lint, clean install and production build | Passed |
+| Direct opening and refresh of every GeoInsight address, on the production server | Passed |
+| Verified samples in Quality, Compare, Topology and Routes | Ran without errors |
+| Known vulnerabilities in production packages | None |
+
+The browser checks are in `frontend/tools/verify-measure.cjs`. They cover KML (Iceland), KMZ (Kenya), a zipped Shapefile in a projected system (Australia), GeoJSON (Brazil, the Alps, the 180° line), 5,000 features, every export, every error state, keyboard use, a phone, missing map services and no WebGL. They need Playwright, which is not a project dependency, and are not yet part of CI.
+
+**Not tested:** Firefox, Safari, real phones and real graphics hardware, because only Chromium with software graphics was available. The Docker image was not built; the same production server was run directly instead.
+
+**Packages added**
+
+| Package | Used for | Licence | Loaded |
+|---|---|---|---|
+| `maplibre-gl` | Terrain map | BSD-3-Clause | 990 KB (263 KB compressed) and a 505 KB worker, only when a map is shown |
+| `@base-ui/react` | Accessible menus, dialogs, sheets | MIT | With Measure |
+| `cmdk` | Command menu | MIT | With Measure |
+| `@phosphor-icons/react` | Icons | MIT | Only the icons used |
+
+The main bundle went from 527 KB to 334 KB. Measure adds 454 KB (143 KB compressed) when it opens. The saved imagery, heights and streets add about 6 MB to the repository and load only when needed.
+
+`react-leaflet`, already used by V3, has the Hippocratic 2.1 licence, which is not a standard open-source licence. Moving the analysis pages to the Relief map would remove it.
 
 ## 8. Implementation milestones
 
@@ -434,16 +481,33 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | Milestone | Work | Done when | Checkpoint |
 |---|---|---|---|
 | M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
-| M1. Mock-up (round 1 rejected, Relief approved in round 2, refinement awaiting review) | Two new visual directions for the primary workspace | One is approved | 2 |
-| M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
-| M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
-| M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
+| M1. Mock-up (**done**, `5a1b9e0` approved) | Two new visual directions for the primary workspace | One is approved | 2 |
+| M2. Foundations (**done**) | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
+| M3. Workspace shell (**done**) | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
+| M4. Measure (**done**, awaiting owner review; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
 | M5. Analysis pages | Quality, Compare, Topology, Routes | Every item in 1.2 passes; samples match | 4 |
 | M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
 
 M7 stays in scope by the owner's decision. The 10-asset fault in [3.5](#35-geoasset-tracker-faults) is corrected separately and does not wait for M7.
+
+### Plan for the remaining pages
+
+Every page uses the same foundations: map, menus, command menu, details panel, messages and phone sheets. Each has its own layout, because each answers a different question. All of them use only the endpoints in [1.5](#15-api-dependencies).
+
+| Step | Page | The question | Workflow and layout |
+|---|---|---|---|
+| 1 | Survey quality | What must be fixed before this survey is used? | One file. A list of findings, most serious first, beside the map. Choosing one flies to the feature and shows the cause and the affected value. CSV, GeoJSON and JSON exports. |
+| 2 | Compare | What changed between two surveys? | Two named slots, earlier and later. The map shows added, removed and unchanged areas, with a switch between before, after and change. The change brief leads, followed by totals and coverage advisories. |
+| 3 | Topology | Where do parcels overlap or leave gaps? | One file and an optional boundary. A list of overlapping pairs; choosing one isolates both parcels and their overlap. Uncovered and outside areas appear when there is a boundary. |
+| 4 | Routes and zones | How much of each route is inside a restricted zone? | Routes and zones as two slots. Each route is drawn as a line divided into inside and outside lengths, linked to the map. |
+| 5 | Guide | How do I use this, and can I trust it? | A reading page. Shorter text, searchable questions, methods and limits, and links that open the right tool. No map workspace. |
+| 6 | GeoAsset Tracker | What do we own, and where is it? | Behind login. Asset list and map together, forms in a panel, clear delete confirmation. All existing asset, user and role rules stay. |
+
+Shared work for steps 1 to 4 comes first: a file slot that takes an upload or a recent file of the right shape, a run and result state, and a result list linked to the map. The page with one file is first because it tests this with the least risk. `SpatialIntelligence.jsx` stays until all four pages have moved.
+
+Each step finishes when its items in section 1 work, its verified sample gives the same values, its downloads are unchanged, and it has browser checks for desktop and phone. For the Tracker, the 10-asset fault is corrected first, and figures appear only where the API supplies them.
 
 ## 9. Browser testing and visual acceptance criteria
 
@@ -475,7 +539,7 @@ M7 stays in scope by the owner's decision. The 10-asset fault in [3.5](#35-geoas
 | Colour as the only signal | Yes, in places | Never |
 | Distinct colours in CSS | 878 | At most 40, all named variables |
 | Sideways page scrolling, 320–1920 px | None | None |
-| Main JavaScript bundle | 527 KB | Under 500 KB |
+| Main JavaScript bundle | 527 KB | Under 500 KB (now 334 KB) |
 
 Also required: full keyboard use with visible focus, Escape closes dialogs and returns focus, reduced motion respected, and 200% zoom usable.
 
@@ -535,6 +599,15 @@ cd frontend
 npm ci
 npm run dev -- --host localhost --port 5173 --strictPort
 ```
+
+Measure needs only the GeoInsight API and the frontend. To try the production build on one address instead:
+
+```bash
+(cd frontend && npm ci && npm run build)
+AEREO_FRONTEND_DIR="$PWD/frontend/dist" python -m uvicorn aereo.production:create_production_app --factory --host 127.0.0.1 --port 8000
+```
+
+Then open `http://127.0.0.1:8000`.
 
 Open `http://localhost:5173/geospatial`. Keep port 5173: the GeoAsset Tracker API accepts browser requests only from that address.
 

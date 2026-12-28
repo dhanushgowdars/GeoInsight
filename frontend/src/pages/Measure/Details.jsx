@@ -240,7 +240,7 @@ function File({ work }) {
             ],
           ]}
         />
-        <div className="passport-actions">
+        <div className="fold-actions">
           <button type="button" className="labelled" onClick={() => work.download('pdf')}>
             <FilePdf />
             Survey report, PDF

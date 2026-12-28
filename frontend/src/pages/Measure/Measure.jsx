@@ -206,7 +206,7 @@ export default function Measure() {
             : 140;
   const beside = table && !panelOpen,
     padding = phone
-      ? { top: 124, bottom: strip + (selected ? (selected.name.length > 30 ? 285 : 260) : 200), left: 36, right: 36 }
+      ? { top: 124, bottom: Math.min(strip + (selected ? (selected.name.length > 30 ? 350 : 325) : 200), innerHeight - 214), left: 36, right: 36 }
       : { top: 90, bottom: strip + (beside || (panelOpen && selected) ? 40 : 210), left: beside ? 560 : 80, right: (panelOpen ? panel.size : 0) + 90 };
   const totals = dataset?.summary?.totals,
     measured = useMemo(() => items.filter(item => item.status === 'MEASURED').length, [items]),

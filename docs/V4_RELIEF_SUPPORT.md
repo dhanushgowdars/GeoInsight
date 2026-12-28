@@ -1,6 +1,6 @@
 # Relief with any file, on any device
 
-Relief's satellite terrain is prepared for two sample areas only. This page records how the workspace behaves everywhere else, what was tested, and what is still open. Nothing here changes the backend, its calculations or its API.
+This page describes the integrated Measure page. Relief's satellite terrain is prepared for two sample areas only. This page records how the workspace behaves everywhere else, what was tested, and what is still open. Nothing here changes the backend, its calculations or its API.
 
 ## Which ground the map uses
 
@@ -74,6 +74,22 @@ With the live API: the three samples, `quality_demo.geojson`, and generated test
 
 ## Decisions for later
 
-1. **Satellite imagery everywhere** needs a provider, with its cost, licence and key. Terrain covers the gap until then.
+1. **Satellite imagery everywhere** needs a provider. The options are below. Terrain covers the gap until then.
 2. **Tile services in production.** The public OpenStreetMap and AWS tile servers have usage policies and no guarantee. A production release should review them or use a paid service.
 3. **Many points.** Points are not grouped at low zoom, so thousands of them overlap.
+
+## Options for satellite imagery everywhere
+
+Nothing here is switched on. Prices and limits were read from search results in December 2026, not from a quotation. Confirm them on the linked pages before deciding.
+
+| Option | Detail | Cost and key | Conditions |
+|---|---|---|---|
+| Keep terrain only | None beyond the prepared areas | None | Works today |
+| [EOX Sentinel-2 cloudless](https://cloudless.eox.at/documentation/license) | 10 m, worldwide. Fields and lakes are clear, buildings are not. | No fee for non-commercial use; a paid licence for commercial use | CC BY-NC-SA 4.0 with a required credit |
+| [Esri World Imagery](https://location.arcgis.com/pricing/) | Usually well under 1 m in towns | Account and key. About 2 million tiles a month free, then about $0.15 per 1,000 | Esri credit. A request limit is needed to control cost. |
+| [MapTiler Satellite](https://www.maptiler.com/cloud/pricing/) | High in many countries | Account and key. Free plan for non-commercial use; paid plans from roughly $25 to $30 a month | MapTiler credit; the free plan stops at its quota |
+| [Mapbox Satellite](https://www.mapbox.com/pricing/) | High in many countries | Account and token, charged by request after a free amount | Use with MapLibre was not confirmed |
+| [NASA GIBS](https://www.earthdata.nasa.gov/data/tools/gibs) | Coarse, for regions rather than parcels | Open data | Suitable layers were not confirmed |
+| Own Sentinel-2 images | 10 m, as in the prepared areas | No key; processing and hosting costs | Copernicus credit. Most work to run. |
+
+**Recommendation:** EOX if GeoInsight stays non-commercial, because it needs no key and matches the present look. For commercial use, or where buildings must be visible, Esri. Any provider learns roughly where a survey is, so it should stay a choice under Map layers.

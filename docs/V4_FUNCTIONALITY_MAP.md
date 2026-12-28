@@ -1,0 +1,43 @@
+# Measure: what the interface uses from the backend
+
+This maps every part of the V4 Measure page (`/geospatial`) to the API that supplies it. The backend is unchanged. All measured values, totals, warnings and reports come from its responses; the page only formats, sorts and draws them.
+
+## Requests
+
+| In the interface | Request | Fields used | If it fails |
+|---|---|---|---|
+| Choose, drop or try a sample | `POST /api/files/` | `id`, `filename`, `status`, `created_at` | The server's own message. "Try again" for no connection, 429 and 5xx, with the waiting time from `Retry-After`. The open file stays. |
+| Open a file or a recent file | `GET /api/files/{id}/` and `/measurements/` | File details; per feature `geometry`, `measurement`, `geodesic_measurement`, `measurement_crs`, `status`, `issues`, `evidence`, `properties` | As above |
+| Totals | `GET /api/files/{id}/summary/` | `totals`, `geodesic_totals` | Everything else still opens. The page says the totals are missing and offers to load them again. |
+| Export: Map features | `/export/?format=geojson` | Saved exactly as served | Message with "Try again" |
+| Export: Survey report | `/verification-report.pdf` | Saved exactly as served | Same |
+| Export: Verification record | `/verification-report/` | Saved exactly as served, after its file ID, SHA-256 and feature count match the open file | Refused if they do not match |
+| Export: Measurements | None. Built in the browser from the measurements, as in V3 | Full precision, spreadsheet formulas neutralised | |
+
+## V3 capabilities
+
+| V3 | V4 |
+|---|---|
+| Upload checks, stages, cancel | Kept. The drop area is now the whole page. |
+| Planar and geodesic values, difference, percent | Kept, with exact values and copy buttons |
+| Map: fit, all or selected only, streets or shapes only, tooltips, click to select | Kept: Fit features, layers, "Show only the selected feature", Streets, Shapes only |
+| Search by ID, type or property; filter by type of shape or failed | Kept, and can be combined with categories |
+| Table, 50 rows a page | One table with every feature. Only visible rows are drawn, so there are no pages. |
+| Inspector: CRS, methods, provenance, attributes, errors, warnings | Kept in Measurement details |
+| Survey Evidence Passport | Kept in About the file, with both downloads |
+| Recent analyses | Kept, with the same browser storage, so V3 entries still open |
+| Reset analysis | "Close this file" in the file menu |
+
+## Worked out in the browser
+
+These use returned values and are not measurements: the order and filters, categories from an attribute, readable units, the lowest and highest difference among features of the same kind, and the shape pictures.
+
+The tested modules `surveyEvidence.mjs` and `csvCell.mjs` are still used. `measurementPagination.mjs` and `geodesic.mjs` are no longer used by Measure. They and their tests stay, because CI runs them.
+
+## Needs a backend change, so not built
+
+| Idea | Missing today |
+|---|---|
+| List every stored file, or open one from another computer | No endpoint lists files. Recent files live in one browser. |
+| Reopen or share a finished Compare, Topology or Routes result | Analysis results are returned once and not stored |
+| Measure mixed geometry collections | The API marks them unsupported |

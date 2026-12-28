@@ -572,6 +572,9 @@ const groups = {
   },
   async phone(page) {
     await open(page);
+    await page.locator('.map[aria-busy=false]').waitFor();
+    const credit = await page.locator('.credit').boundingBox();
+    check('the map credit is shown whole', credit.x >= 0 && credit.x + credit.width <= 390, credit);
     check('no sideways scroll', (await page.evaluate(() => document.documentElement.scrollWidth)) === 390);
     await page.locator('.tile').nth(1).tap();
     check('tapping a tile selects', (await page.locator('.caption.chosen').count()) === 1);
@@ -851,6 +854,18 @@ const groups = {
     await page.getByRole('menuitem', { name: /nugu-command-area/ }).click();
     await page.locator('.app[data-open]').waitFor();
     check('a recent file opens after a refresh, without uploading again', uploads.length === 0 && /43 of 56/.test(await text(page.locator('.caption'))));
+    await open(page, '?graphics=none', '100 m square');
+    await page.locator('.tile').click();
+    await page.keyboard.press('i');
+    await panel.locator('.details-title').waitFor();
+    const square = await text(panel);
+    check(
+      'the 100 m square: 10,000 m² planar, 10,008.005 m² geodesic, −8.005 m²',
+      /Planar 10,000(\.0+\d*)? m²/.test(square) && /Geodesic 10,008\.00[45]\d* m²/.test(square) && /−8\.00[45]\d* m²/.test(square) && /−0\.0800%/.test(square),
+      square.slice(0, 300),
+    );
+    await page.goto(`${url}?graphics=none`);
+    await page.locator('.samples').waitFor();
     await upload(page, 'hidden.geojson', [box(76.4, 11.9, 0.01, { name: 'Shown', _parse_error: 'internal' })]);
     await page.waitForFunction(() => /hidden/.test(document.querySelector('.top').innerText));
     await page.locator('.tile').click();
