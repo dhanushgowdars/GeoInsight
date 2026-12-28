@@ -28,7 +28,7 @@ Targeted upgrade of the existing project. No rebuild, no new services, no AI fea
 | # | Milestone | Acceptance criteria | Status |
 | --- | --- | --- | --- |
 | 1 | Repository cleanup | Stray files removed; `.env.example` not ignored | Done |
-| 2 | Database and CI | Tests cannot target a non-`_test` database; migrations upgrade, check and downgrade cleanly; CI runs both suites | Planned |
+| 2 | Database and CI | Tests cannot target a non-`_test` database; migrations upgrade, check and downgrade cleanly; CI runs both suites | Done; CI result pending PR |
 | 3 | Geodesic measurements | Additive field, planar values unchanged, independent reference tests, antimeridian fixed | Planned |
 | 4 | Reliability and persistence | Restart persistence tested; storage backend reported without credentials | Planned |
 | 5 | Product identity and UI | The two applications documented separately; UI shows the geodesic comparison | Planned |

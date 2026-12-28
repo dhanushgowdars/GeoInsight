@@ -19,6 +19,8 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    # Required before any geometry column; a no-op when already installed.
+    op.execute("CREATE EXTENSION IF NOT EXISTS postgis")
     op.add_column(
         "assets",
         sa.Column(

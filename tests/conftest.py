@@ -1,9 +1,21 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
-from app.config.test_settings import test_settings
+from app.config.test_settings import resolve_test_database_url
+
+# Point the application itself at the test database before it is imported, so
+# no code path can reach a developer or production database from a test run.
+TEST_DATABASE_URL = resolve_test_database_url()
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ.setdefault("SECRET_KEY", "test-only-secret-key")
+os.environ.setdefault("POSTGRES_USER", "test-only")
+os.environ.setdefault("POSTGRES_PASSWORD", "test-only")
+os.environ.setdefault("POSTGRES_DB", "test-only")
+
 from app.database.base import Base
 from app.database.session import get_db
 from app.main import app
@@ -11,8 +23,6 @@ from app.main import app
 from app.models.user import User
 from app.models.asset import Asset
 from app.core.enums.roles import UserRole
-
-TEST_DATABASE_URL = test_settings.database_url
 
 engine = create_engine(
     TEST_DATABASE_URL,
@@ -28,6 +38,8 @@ TestingSessionLocal = sessionmaker(
 
 @pytest.fixture(scope="session", autouse=True)
 def setup_database():
+    with engine.begin() as connection:
+        connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
 
