@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **proposal, waiting for the owner's decision.** No redesign work has started. This branch contains the design tools, a dev-server security patch, baseline screenshots and this document.
+Status: **M1 delivered, waiting for the owner's decision at checkpoint 2.** Two prototypes of Measure are ready to compare: [`V4_M1_DESIGN_EXPLORATION.md`](V4_M1_DESIGN_EXPLORATION.md). The application itself is unchanged.
 
 | | |
 |---|---|
@@ -9,7 +9,9 @@ Status: **proposal, waiting for the owner's decision.** No redesign work has sta
 | Baseline tests | 276 passing: 182 GeoInsight API, 46 PostGIS platform, 48 frontend |
 | Baseline captured | 28 December 2026, Chromium, 1440 × 900 desktop and an emulated phone |
 
-**Decision needed first:** choose a visual direction in [section 6](#6-alternative-design-concepts). The recommendation is concept A's look on concept B's layout.
+**Decision needed:** choose Concept A, Concept B or changes to either. M2 does not start before that.
+
+Decided at checkpoint 1: light mode only for the prototypes, and GeoAsset Tracker stays in the V4 scope. Its redesign is not part of M1.
 
 ## Contents
 
@@ -159,7 +161,7 @@ Selecting a feature scrolls the page away from where the user was.
 
 ### 3.5 GeoAsset Tracker faults
 
-- **Only the first 10 assets load.** With 12 assets, the table shows 10 and the dashboard says "Total Assets 10". Search covers only those 10.
+- **Only the first 10 assets load.** With 12 assets, the table shows 10 and the dashboard says "Total Assets 10". Search covers only those 10. **To be corrected separately from the redesign**, in its own commit with a test that uses more than 10 assets. Status: open, not started.
 - Edit and Delete are cut off at 1440 px.
 - From the code, a failed delete appears in a success-styled notification.
 - The page-not-found screen has no styling.
@@ -332,7 +334,9 @@ The map fills the screen and a bottom sheet holds the content. The sheet has thr
 
 **Recommendation: A's look on B's layout.** B's arrangement fixes the main problem, because map, table and inspector are visible together. A gives it an identity that no other GIS tool has and puts the evidence where surveyors expect it. The Compare brief can borrow C's plain-language opening sentence.
 
-Light mode only is recommended for V4. A dark theme would double the visual testing.
+Light mode only is recommended for V4. A dark theme would double the visual testing. The owner has approved it for the prototypes.
+
+M1 developed these ideas into two prototypes: Concept A joins the survey sheet's look to the instrument layout, and Concept B builds on the guided report. See [`V4_M1_DESIGN_EXPLORATION.md`](V4_M1_DESIGN_EXPLORATION.md).
 
 ## 7. Owner approval checkpoints
 
@@ -356,7 +360,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | Milestone | Work | Done when | Checkpoint |
 |---|---|---|---|
 | M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
-| M1. Mock-up | Two variations of Measure in the chosen direction | One is approved | 2 |
+| M1. Mock-up (delivered, awaiting approval) | [Two prototypes of Measure](V4_M1_DESIGN_EXPLORATION.md) | One is approved | 2 |
 | M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
@@ -365,7 +369,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
 
-If the owner wants a smaller V4, M7 can be left out: that product is not on the public site.
+M7 stays in scope by the owner's decision. The 10-asset fault in [3.5](#35-geoasset-tracker-faults) is corrected separately and does not wait for M7.
 
 ## 9. Browser testing and visual acceptance criteria
 
