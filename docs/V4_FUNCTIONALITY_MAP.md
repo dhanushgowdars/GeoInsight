@@ -38,15 +38,19 @@ The tested modules `surveyEvidence.mjs` and `csvCell.mjs` are still used. `measu
 
 Every page opens its files with the same requests as Measure (`POST /api/files/`, `GET /api/files/{id}/`, `/measurements/`, `/summary/`). The page then asks for its result once, as soon as the files it needs are chosen. A result is replaced only when the next one has arrived. If a file opens but its result fails, the file stays and the page shows the server's message with "Try again".
 
-"Try the sample" uses the V3 samples. The known answers stay in `demoContracts.mjs`, and the page lists each known value beside the value the server returned.
+"Check with known values" uses the V3 samples. The known answers stay in `demoContracts.mjs`, and the page lists each known value beside the value the server returned. "Open the example" uploads the files in `frontend/public/samples/examples` in the normal way, and the page says which parts are invented.
+
+The map opens from above. This and 3D terrain change only the drawing, never a position or a value. The scale on the map and on the plans is for reading distances by eye and is not a measurement.
 
 ## Survey quality (`/geospatial/quality`)
 
 | In the interface | Source |
 |---|---|
 | Verdict and counts | `GET /api/files/{id}/quality/`: `summary` |
+| Kind of finding: Invalid geometry, Measurement unavailable, Non-measurable type, Needs review, No findings | `code` and `severity` of the same issues, and features without any. The table of terms is in the [roadmap](V4_FRONTEND_ROADMAP.md#checkpoint-4-visual-refinement). |
+| Numbered signs on the map | Findings close together on the screen. Only the drawing is grouped; the list and the counts are complete. |
 | Findings grouped by cause, severity, message | `issues[]`: `code`, `severity`, `message`, `feature_index` |
-| Strip of the whole file | The same findings, in file order. Height and colour show the most serious finding of a feature. |
+| Strip of the whole file | The same findings, in file order. In a large file a column covers several records and rises with the number of findings. |
 | Finding: what is wrong, what to do | A plain sentence for each code, written in the page. The server's message is always shown under it. |
 | Finding: value, attributes, evidence, coordinate systems, source record | `/measurements/` |
 | Position of a failed feature | Only when the server's message contains one. Otherwise the page says that the feature is not on the map. |
@@ -59,7 +63,7 @@ V3 features kept: counts, issue list, verified sample, both exports, the JSON re
 
 | In the interface | Source |
 |---|---|
-| Added, removed and unchanged ground on the map | `POST /api/analysis/compare`: `change_geojson`, one shape for each kind |
+| Added, removed and unchanged area on the map | `POST /api/analysis/compare`: `change_geojson`, one shape for each kind |
 | Earlier and later outlines, names, attributes | `/measurements/` of each file |
 | Overlap bar | `metrics`: the lengths of the parts are the returned areas divided by `union_area_m2`. A part thinner than 5 px is widened, and the page says so. |
 | Outcome sentence and share of the earlier survey | `surveyChangeBrief.mjs`, the tested V3 module |
@@ -75,14 +79,14 @@ V3 features kept: both inputs, metrics, decision brief, map layers, verified sam
 | In the interface | Source |
 |---|---|
 | Number of overlapping pairs | `POST /api/analysis/topology`: `overlap_pair_count` |
-| Picture, area, IDs and severity of each overlap | `overlap_issues[]` and the `overlap_area` shapes in `geojson`, which the server returns in the same order |
+| Plan, area, IDs and severity of each overlap | `overlap_issues[]` and the `overlap_area` shapes in `geojson`, which the server returns in the same order |
 | The two parcels of an overlap | `/measurements/`, matched by the returned IDs. If a file repeats an ID, the parcel that lies at the overlap is used. If that is still unclear, the page says so and names no parcel. |
-| Not covered, Outside the boundary | `boundary_comparison` and its two shapes, only with a site boundary. Without one the page says that gaps were not checked. |
+| Not covered, Outside the boundary | `boundary_comparison` and its two shapes, only with a site boundary. Without one the page says that coverage was not checked. |
 | "Details are listed for the first … pairs" | `issues_truncated` |
 | Left out features, method, warnings | `excluded_features`, `method`, `measurement_crs`, `warnings` |
 | Export: Topology report, Findings map | The two V3 files, with the same names and content |
 
-V3 features kept: survey and optional boundary, overlap list, map layers, verified sample, JSON and GeoJSON. New: pictures, moving between findings, all overlaps of one parcel, search, table. Not supplied by the API, so not claimed: which outline is right, gaps without a boundary, or a list of single gaps.
+V3 features kept: survey and optional boundary, overlap list, map layers, verified sample, JSON and GeoJSON. New: pictures, moving between findings, all overlaps of one parcel, search, table. Not supplied by the API, so not claimed: which outline is right, gaps without a boundary, who owns the land, or a list of single gaps.
 
 ## Routes and zones (`/geospatial/routes`)
 

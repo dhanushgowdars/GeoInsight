@@ -478,7 +478,7 @@ The main bundle went from 527 KB to 334 KB. Measure adds 454 KB (143 KB compress
 
 ### Analysis pages integrated
 
-**Waits for the owner at checkpoint 4.** Survey quality, Compare, Topology, and Routes and zones now use the Relief design. Each is its own commit, so each can be undone alone:
+Survey quality, Compare, Topology, and Routes and zones now use the Relief design. Each is its own commit, so each can be undone alone:
 
 | Part | Commit |
 |---|---|
@@ -488,35 +488,95 @@ The main bundle went from 527 KB to 334 KB. Measure adds 454 KB (143 KB compress
 | Topology | `5094ca6` |
 | Routes and zones | `005824d` |
 
-| Survey quality | Compare |
+The owner accepted the implementation at `dd710f2`, but not yet the look. That commit stays in the history. The corrections follow.
+
+### Checkpoint 4: visual refinement
+
+**Waits for the owner's visual review.**
+
+| Owner's feedback | Correction |
 |---|---|
-| ![Survey quality](images/v4-analysis/quality.webp) | ![Compare](images/v4-analysis/compare-change.webp) |
-| **Topology** | **Routes and zones** |
-| ![Topology](images/v4-analysis/topology.webp) | ![Routes and zones](images/v4-analysis/routes.webp) |
+| Topology looks too basic | Thin boundaries, a calmer palette with patterns, and plans drawn to scale from the real outlines. The two parcels are A and B, with the shared area between them. A very thin overlap gets a close-up and a small plan that shows where it is. The map can frame the overlap or both parcels. |
+| Overlaps must not suggest an ownership dispute | "These parcel boundaries overlap by 1.08 ha", with the server's exact value below. The page says that this is about geometry only. |
+| Blurred imagery at high zoom | In the analysis pages the imagery fades out as the map zooms in. Roads and buildings stay on a plain ground. |
+| Warning signs make Survey quality chaotic | Nearby findings are gathered into one numbered sign. Choosing it moves closer and lists exactly those findings. A switch leaves only features with findings, a key counts each kind, and every finding stays in the list. |
+| The file-order strip is unclear | It is now titled "Where in the file the findings are", has record numbers, and names the records under the pointer. |
+| "Cannot be used" is too broad | See the terms below. |
+| Terrain under test polygons looks awkward | All four pages open from above, with a scale. Terrain is one button away. Measure still opens in 3D. |
+| Compare, and Routes and zones | Same review: calmer colours, "area" and "outlines" instead of ground gained or lost, and a readable top bar. Compare keeps its overlap bar and linked maps. Routes keeps its lines to scale. |
+| Better examples | "Open the example" loads real places near Nugu. The page says which parts are invented. "Check with known values" keeps the V3 samples. |
 
-More pictures, also from phones, are in `docs/images/v4-analysis`. The parcels, routes and zones near Hallare in them are invented test data. Measurements come from the running application.
+**Terms, each decided by the server's answer**
 
-**Checked on the production build**
+| Term | Server's answer |
+|---|---|
+| Invalid geometry | An error with the code `INVALID_GEOMETRY` |
+| Measurement unavailable | Any other error, for example empty geometry or a failed transformation |
+| Non-measurable type | `UNSUPPORTED_GEOMETRY`: mixed geometry, drawn but not measured |
+| Needs review | A measured feature with a warning. Its value is shown. |
+| No findings | No issue was returned for the feature |
+| Measured, Position only, Not measured | The counts `measured`, `not_applicable` and `failed` |
+
+| Survey quality | Topology |
+|---|---|
+| ![Survey quality](images/v4-analysis/quality-1-overview.webp) | ![Topology](images/v4-analysis/topology-1-overview.webp) |
+| ![A group of findings opened](images/v4-analysis/quality-2-group-opened.webp) | ![One overlap](images/v4-analysis/topology-2-overlap.webp) |
+| ![One finding](images/v4-analysis/quality-3-finding.webp) | ![A thin overlap with its close-up](images/v4-analysis/topology-3-thin-overlap.webp) |
+| **Compare** | **Routes and zones** |
+| ![Compare](images/v4-analysis/compare-1-overview.webp) | ![Routes and zones](images/v4-analysis/routes-1-overview.webp) |
+| ![The removed area](images/v4-analysis/compare-2-removed-area.webp) | ![One route](images/v4-analysis/routes-2-route.webp) |
+| ![Side by side](images/v4-analysis/compare-3-side-by-side.webp) | ![One crossing](images/v4-analysis/routes-3-crossing.webp) |
+
+| Phone | | | |
+|---|---|---|---|
+| ![Survey quality](images/v4-analysis/quality-4-phone.webp) | ![Topology](images/v4-analysis/topology-4-phone.webp) | ![Compare](images/v4-analysis/compare-4-phone.webp) | ![Routes and zones](images/v4-analysis/routes-4-phone.webp) |
+
+**What is real in the examples**
+
+They are in `frontend/public/samples/examples`, built by `frontend/tools/make-examples.py`. Every invented or changed feature says so in its `note` attribute. Map data: Overture Maps and OpenStreetMap contributors, ODbL.
+
+| Example | Real | Invented |
+|---|---|---|
+| Survey quality | 834 records from Hura, mostly buildings and roads | 46 outlines damaged on purpose, and a few test records |
+| Topology | The place | All 25 fields and the site boundary. They are not land records. |
+| Compare | The first reservoir outline | The second outline, so the change did not happen |
+| Routes and zones | Six roads and Bandipur National Park | The buffer around the reservoir |
+
+The generated files with extreme cases stay in the automated checks.
+
+**Checked on the production build, 28 December 2026**
 
 | Check | Result |
 |---|---|
 | Backend tests | 182 passed |
 | PostGIS tests | 46 passed |
-| Frontend unit tests | 56 passed, 8 of them new |
-| Browser checks of the analysis pages (`frontend/tools/verify-analysis.cjs`) | 162 passed |
-| Browser checks of Measure (`frontend/tools/verify-measure.cjs`) | 149 passed |
+| Frontend unit tests | 56 passed |
+| Browser checks of the analysis pages (`frontend/tools/verify-analysis.cjs`) | 201 passed, 39 of them new |
+| Browser checks of Measure (`frontend/tools/verify-measure.cjs`) | 149 passed. One failed on the first run because the check read the page too early; the check now waits, and passed three times. |
 | Measure compared with pictures from before this work | 13 of 14 identical, one differs only in text smoothing |
-| Lint, production build, opening every address directly | Passed |
+| Lint and production build | Passed |
 
-The browser checks compare the numbers shown with the server's answers and the downloads with the V3 files. No backend file changed.
+The browser checks compare the counts and numbers shown with the server's answers, and the downloads with the V3 files. No backend file changed. In Measure, only one shared sentence about outlines that cross themselves was reworded.
 
 **Limits**
 
 - Only Chromium was tested. Firefox, Safari, real phones, a real graphics card and the Docker image were not.
 - Compare looks at outlines only. Imagery is background and is never compared.
 - Topology finds gaps only against a boundary file.
+- A failed feature has no outline in the server's answer. It has a sign on the map only if the server's message names a position. Otherwise only the list shows it, and the page says how many.
 - A route's crossings are drawn in order from the returned shapes. If that picture would differ from the server's length by more than 2% of the route, only shares are drawn.
 - The limits of the server stay: 250 features per file, 120 parcels or routes, and 150 route crossings. The pages explain them when they are reached.
+
+### Later: two separate repositories
+
+**Decided by the owner, not started.** It begins after the analysis pages and the Guide are finished and verified.
+
+1. Keep a complete checkpoint of the combined repository.
+2. Audit what GeoInsight and GeoAsset Tracker share.
+3. Move GeoAsset Tracker to a new, independent repository, at first with its existing frontend and backend.
+4. Check that each project builds, runs and deploys without the other.
+
+GeoInsight keeps this repository, its history, the Relief frontend and the geospatial backend. Renaming this repository needs separate approval, after the independent checks and deployment checks. GeoAsset Tracker is not redesigned during the GeoInsight milestone.
 
 ## 8. Implementation milestones
 
@@ -529,12 +589,12 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M2. Foundations (**done**) | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell (**done**) | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure (**done**, `d03dbd5` approved; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
-| M5. Analysis pages (**waits for approval**) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
+| M5. Analysis pages (**refined, waits for approval**) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
 | M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
 
-M7 stays in scope by the owner's decision. The 10-asset fault in [3.5](#35-geoasset-tracker-faults) is corrected separately and does not wait for M7.
+M7 stays in scope by the owner's decision, but now waits for the [separation of the repositories](#later-two-separate-repositories). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) is corrected separately and does not wait for M7.
 
 ### Plan for the remaining pages
 
@@ -556,9 +616,9 @@ Shared work for steps 1 to 4 comes first: a file slot that takes an upload or a 
 | Part | State | What is special to it | What the API does not supply, so the page does not claim it |
 |---|---|---|---|
 | M5.0 Shared parts | Done | Map controls, messages, file slots, data table and saving, taken out of Measure without changing how Measure looks | |
-| M5.1 Survey quality | Done | Findings grouped by cause in a panel on the left. A strip under the map shows every feature in file order, so clusters of problems are visible. | No quality score and no repair. A failed feature has no geometry; its position is shown only when the server's message contains one. |
+| M5.1 Survey quality | Done | Findings grouped by cause in a panel on the left. Nearby findings share one sign on the map. A strip shows where in the file the findings are. | No quality score and no repair. A failed feature has no geometry; its position is shown only when the server's message contains one. |
 | M5.2 Compare | Done | Three map views: change, before and after with a divider, and side by side with linked movement. One bar shows how the earlier and later footprints overlap, to scale. | Footprints only. No matching of individual parcels or attributes, and no comparison of images. |
-| M5.3 Topology | Done | A contact sheet of overlaps drawn from their real outlines. Choosing one isolates both parcels and the shared area, and choosing a parcel lists its overlaps. | Gaps are found only against a boundary file. At most 120 polygons, and details for the first 150 pairs. |
+| M5.3 Topology | Done | A contact sheet of overlaps drawn from their real outlines. Choosing one shows both parcels and the shared area on a plan to scale, and choosing a parcel lists its overlaps. | Gaps are found only against a boundary file. At most 120 polygons, and details for the first 150 pairs. |
 | M5.4 Routes and zones | Done | Each route is a line to scale, with the parts inside zones marked in order along it and linked to the map. | Only lengths per route and zone. No direction, travel time, traffic or better route. |
 
 All four run as soon as the needed files are chosen, keep the last result while a new one is prepared, and share the recent files with Measure.
@@ -656,7 +716,7 @@ npm ci
 npm run dev -- --host localhost --port 5173 --strictPort
 ```
 
-Measure needs only the GeoInsight API and the frontend. To try the production build on one address instead:
+Measure and the analysis pages need only the GeoInsight API and the frontend. To try the production build on one address instead:
 
 ```bash
 (cd frontend && npm ci && npm run build)
