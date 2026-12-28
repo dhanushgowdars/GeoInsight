@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 // Development-only reverse proxy. Production serves FastAPI and React under one origin.
 export default defineConfig({
   plugins: [react()],
+  // The design prototypes have their own packages, so only the application is scanned for dependencies.
+  optimizeDeps: { entries: ['index.html'] },
   server: {
     proxy: {
       '/api/files': 'http://127.0.0.1:18130',
