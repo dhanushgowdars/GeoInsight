@@ -43,3 +43,5 @@ Thumbs.db
 coverage.xml
 .coverage.*
 *.log
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
