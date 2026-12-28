@@ -492,7 +492,7 @@ The owner accepted the implementation at `dd710f2`, but not yet the look. That c
 
 ### Checkpoint 4: visual refinement
 
-**Waits for the owner's visual review.**
+**Visual direction approved by the owner at commit `ed57288`.** This is the checkpoint to return to if the final refinement has to be undone. Its 16 pictures stay in `docs/images/v4-analysis`.
 
 | Owner's feedback | Correction |
 |---|---|
@@ -566,6 +566,22 @@ The browser checks compare the counts and numbers shown with the server's answer
 - A failed feature has no outline in the server's answer. It has a sign on the map only if the server's message names a position. Otherwise only the list shows it, and the page says how many.
 - A route's crossings are drawn in order from the returned shapes. If that picture would differ from the server's length by more than 2% of the route, only shares are drawn.
 - The limits of the server stay: 250 features per file, 120 parcels or routes, and 150 route crossings. The pages explain them when they are reached.
+
+### Final refinement
+
+The owner approved the direction and asked for a last pass over the whole application. It is not a redesign, and it adds no features that the server does not support.
+
+**Kept:** the full-screen map, the dark look and type, the colours and patterns, routes drawn to scale with their zone crossings, the area breakdown, the side-by-side maps, the finding groups and signs, the small overlap plans, the detail panels, the server's own values, and the notes about invented examples.
+
+| Area | Owner's request |
+|---|---|
+| Whole application | A compact workspace switcher that shows the current workspace. Easier choice of files. Smaller map controls. Panels that scroll on their own, can be collapsed and, where useful, resized without covering the map or its credits. |
+| Routes | See more rows, the selected route and the crossings clearly. Map and panel stay in step. Better framing, moving between routes, and phone layout. |
+| Compare | Linked maps verified, smoother change of view, clear units, percentage bases, and rounded or exact values. |
+| Survey quality | Easier to scan. Clear counts, categories, active filters and records. Less text at once. Readable technical messages and record strip. Phone filters checked. |
+| Topology | Clearer categories, selected item, measurements and scrolling. The way of working stays. |
+| Review | Every other screen and state looked at, and every V3 feature confirmed. |
+| Verification | 1534 × 729, 1366 × 768 and 390 × 844, all suites, and the cause of the blank map in an earlier picture. |
 
 ### Later: two separate repositories
 
