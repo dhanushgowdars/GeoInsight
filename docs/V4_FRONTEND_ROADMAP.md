@@ -1,0 +1,465 @@
+# GeoInsight V4 frontend roadmap
+
+Status: **proposal, waiting for the owner's decision.** No redesign work has started. This branch contains the design tools, a dev-server security patch, baseline screenshots and this document.
+
+| | |
+|---|---|
+| Stable baseline | `v3.0.0` = `main` = `d3fc5b8258ad27f72beac582480922e17ff96944` |
+| V4 branch | `design/geoinsight-v4`, created from `v3.0.0` |
+| Baseline tests | 276 passing: 182 GeoInsight API, 46 PostGIS platform, 48 frontend |
+| Baseline captured | 28 December 2026, Chromium, 1440 × 900 desktop and an emulated phone |
+
+**Decision needed first:** choose a visual direction in [section 6](#6-alternative-design-concepts). The recommendation is concept A's look on concept B's layout.
+
+## Contents
+
+1. [Existing functionality](#1-existing-functionality)
+2. [Baseline screenshots](#2-baseline-screenshots)
+3. [Current design weaknesses](#3-current-design-weaknesses)
+4. [Backend preservation requirements](#4-backend-preservation-requirements)
+5. [Visual design research](#5-visual-design-research)
+6. [Alternative design concepts](#6-alternative-design-concepts)
+7. [Owner approval checkpoints](#7-owner-approval-checkpoints)
+8. [Implementation milestones](#8-implementation-milestones)
+9. [Browser testing and visual acceptance criteria](#9-browser-testing-and-visual-acceptance-criteria)
+10. [Rollback strategy](#10-rollback-strategy)
+11. [Development environment](#11-development-environment)
+
+## 1. Existing functionality
+
+The React app contains two products. V4 must keep every item below unless the owner agrees to remove it.
+
+| Product | Routes | Backend | Public site |
+|---|---|---|---|
+| GeoInsight | `/geospatial` and its sub-pages | `aereo.api` (FastAPI, Shapely, PROJ) | Yes |
+| GeoAsset Tracker | `/`, `/register`, `/dashboard`, `/assets`, `/map`, `/settings` | `app.main` (FastAPI, PostGIS, JWT) | No, local only |
+
+### 1.1 Measure (`/geospatial`)
+
+- **Upload:** drag and drop or file chooser for `.kml`, `.kmz`, `.zip` and `.geojson`. The browser checks extension, empty files and the 10 MiB limit first. Two sample files go through the real API.
+- **Progress and errors:** staged loading text, dismissible error message, and cancellation of a request that a newer one replaces.
+- **Results header:** file name, feature count, source CRS, status, Reset analysis, Export CSV. The CSV includes geodesic columns and neutralises spreadsheet formulas.
+- **Survey Evidence Passport:** measured and warning counts, source CRS, projection, SHA-256, survey PDF, and a verification JSON whose ID and SHA are checked before download.
+- **Totals:** features, area, length, measured count, plus a warning when some features failed.
+- **Map:** fit all, show all or selected only, streets or geometry only, legend, tooltips, click to select, zoom to selection.
+- **Feature table:** search by ID, type or property; filter by all, polygon, line, point or failed; 50 rows a page; keyboard selection.
+- **Inspector:** measurement, status, source and measurement CRS, planar and geodesic values with their difference in units and percent, provenance, source attributes, errors and warnings.
+- **Recent analyses:** stored in the browser and reopened through the API.
+
+### 1.2 Survey quality, Compare, Topology, Routes and zones
+
+All four pages share one component, `SpatialIntelligence.jsx`.
+
+- **Inputs:** each role takes a saved dataset (filtered by geometry type) or a new upload.
+- **Actions:** Analyze, Reset workspace, and Try verified sample, which checks actual results against known values.
+- **Results:** totals, map, record table, inspector with CRS details and calculation evidence, method notes, limits and warnings.
+- **Partial results:** a caution appears when some features could not be included.
+
+| Page | Specific features |
+|---|---|
+| Quality | List of findings that selects the affected feature; server-side CSV and GeoJSON export |
+| Compare | Added, removed and unchanged areas; plain-language change brief; stacked bar; coverage and advisories; decision-brief JSON |
+| Topology | Overlapping pairs table; optional reference boundary for uncovered and outside areas |
+| Routes and zones | Length inside and outside each zone; breakdown per route |
+
+Every page downloads a JSON report. Compare, Topology and Routes also download map GeoJSON.
+
+### 1.3 Guide (`/geospatial/guide`)
+
+Five-step tour, quick start, page summaries, reviewer walkthrough with five checks, engineering approach, limits, REST reference, and 12 searchable FAQ entries in four categories.
+
+### 1.4 GeoAsset Tracker
+
+- **Access:** login, registration with a password-strength meter, protected routes, logout confirmation.
+- **Dashboard:** four figures and a status card. Two of the figures show "—" because they are not connected.
+- **Assets:** search, create, edit, delete, field validation, loading skeleton, error with retry, empty and no-match states.
+- **Map:** a "coming soon" placeholder.
+- **Settings:** profile details.
+
+### 1.5 API dependencies
+
+| Used by | Endpoints |
+|---|---|
+| Uploads and saved datasets | `POST /api/files/`, `GET /api/files/{id}/`, `/measurements/`, `/geojson/`, `/quality/`, `/summary/` |
+| Exports and reports | `GET /api/files/{id}/export/?format=csv` or `geojson`, `/verification-report/`, `/verification-report.pdf` |
+| Analysis | `POST /api/analysis/compare`, `/topology`, `/route-zones` |
+| Samples and API docs | `/samples/*`, `/docs`, `/openapi.json` |
+| GeoAsset Tracker | `POST /users/register`, `POST /users/login`, `GET /users/me`, `GET` and `POST /assets/`, `PUT` and `DELETE /assets/{id}` |
+
+Responses the interface must keep handling: 401, 404, 413, 415, 422, 429 and 503. The last two can carry `Retry-After`.
+
+## 2. Baseline screenshots
+
+There are 79 screenshots: 39 desktop and 40 mobile, using the same names in [`desktop`](images/v4-baseline/desktop) and [`mobile`](images/v4-baseline/mobile). All data is synthetic.
+
+| Area | Desktop | Mobile |
+|---|---|---|
+| Measure, empty | [view](images/v4-baseline/desktop/01-measure-empty.webp) | [view](images/v4-baseline/mobile/01-measure-empty.webp) |
+| Measure, loading | [view](images/v4-baseline/desktop/04-measure-loading.webp) | [view](images/v4-baseline/mobile/04-measure-loading.webp) |
+| Measure, invalid file | [view](images/v4-baseline/desktop/03-measure-error-invalid-file.webp) | [view](images/v4-baseline/mobile/03-measure-error-invalid-file.webp) |
+| Measure, results | [view](images/v4-baseline/desktop/05-measure-results.webp) | [view](images/v4-baseline/mobile/05-measure-results.webp) |
+| Map with selection | [view](images/v4-baseline/desktop/06-measure-map-selected.webp) | [view](images/v4-baseline/mobile/06-measure-map-selected.webp) |
+| Table and planar vs geodesic | [view](images/v4-baseline/desktop/07-measure-table-geodesic.webp) | [view](images/v4-baseline/mobile/07-measure-table-geodesic.webp) |
+| 120 features | [view](images/v4-baseline/desktop/11-measure-120-features.webp) | [view](images/v4-baseline/mobile/11-measure-120-features.webp) |
+| Partial failure | [view](images/v4-baseline/desktop/12-measure-partial-failure.webp) | [view](images/v4-baseline/mobile/12-measure-partial-failure.webp) |
+| Survey quality | [view](images/v4-baseline/desktop/21-quality-results.webp) | [view](images/v4-baseline/mobile/21-quality-results.webp) |
+| Compare | [view](images/v4-baseline/desktop/23-compare-results.webp) | [view](images/v4-baseline/mobile/23-compare-results.webp) |
+| Compare, map layers | [view](images/v4-baseline/desktop/28-compare-map-layers.webp) | [view](images/v4-baseline/mobile/28-compare-map-layers.webp) |
+| Topology | [view](images/v4-baseline/desktop/25-topology-results.webp) | [view](images/v4-baseline/mobile/25-topology-results.webp) |
+| Server busy (503) | [view](images/v4-baseline/desktop/30-topology-error-busy.webp) | [view](images/v4-baseline/mobile/30-topology-error-busy.webp) |
+| Routes and zones | [view](images/v4-baseline/desktop/27-routes-results.webp) | [view](images/v4-baseline/mobile/27-routes-results.webp) |
+| Guide | [view](images/v4-baseline/desktop/31-guide.webp) | [view](images/v4-baseline/mobile/31-guide.webp) |
+| Login | [view](images/v4-baseline/desktop/40-login.webp) | [view](images/v4-baseline/mobile/40-login.webp) |
+| Assets | [view](images/v4-baseline/desktop/45-assets-table.webp) | [view](images/v4-baseline/mobile/45-assets-table.webp) |
+| Dashboard | [view](images/v4-baseline/desktop/50-dashboard.webp) | [view](images/v4-baseline/mobile/50-dashboard.webp) |
+| Page not found | [view](images/v4-baseline/desktop/32-not-found.webp) | [view](images/v4-baseline/mobile/32-not-found.webp) |
+
+Two limits affect these images:
+
+- **Street basemap is grey.** The capture environment blocks OpenStreetMap tiles. This is not an app fault.
+- **Text may look different on your computer.** The CSS asks for Inter but the app does not ship it. The capture machine has it installed; many computers do not.
+
+## 3. Current design weaknesses
+
+### 3.1 The map is not the workspace
+
+This is the main problem. Users must scroll past everything else to reach the map, and never see the map, table and inspector together.
+
+| Page, with results | Map starts at (desktop) | Page length (desktop) | Map starts at (mobile) | Page length (mobile) |
+|---|---|---|---|---|
+| Measure | 1,780 px | 3.6 screens | 3,464 px | 6.8 screens |
+| Compare | 2,560 px | 4.6 screens | 5,169 px | 9.0 screens |
+| Guide | no map | 8.8 screens | no map | 20.2 screens |
+
+Selecting a feature scrolls the page away from where the user was.
+
+### 3.2 It looks generic
+
+- The pages rely on all-caps labels above headings, numbered markers, two-colour headlines, identical rounded cards and soft gradients.
+- Nothing visual refers to surveying. The strongest ideas in the product, traceable evidence and planar versus geodesic measurement, look like ordinary cards.
+- Figures repeat. Compare shows the same areas in cards and again in the brief.
+- Some text describes the implementation ("FastAPI") instead of the user's task.
+
+### 3.3 Legibility and accessibility
+
+- On Measure, 43 of 145 text elements on desktop are smaller than 12 px; some are 8–9 px.
+- 13 text styles on Measure have low contrast, down to 2.97:1. The usual minimum for body text is 4.5:1.
+- On mobile, 24 of 33 controls are less than 44 px high.
+- Compare uses red and green for removed and added, which many colour-blind users cannot separate.
+- GeoAsset Tracker dialogs have no code for closing with Escape or keeping keyboard focus inside.
+
+### 3.4 Interaction faults
+
+- At 1440 × 900 the upload error appears below the visible area.
+- The inspector keeps showing a feature after a filter hides it from the table.
+- Selecting a point zooms to the maximum level.
+- "Not measured" is shown as a large headline for points, where no measurement applies.
+- Units change between views: 12,04,520.801 m² in one place and 1.205 km² in another.
+- On mobile, the legend covers the attribution, tables cut off columns, and the navigation scrolls sideways with no hint.
+
+### 3.5 GeoAsset Tracker faults
+
+- **Only the first 10 assets load.** With 12 assets, the table shows 10 and the dashboard says "Total Assets 10". Search covers only those 10.
+- Edit and Delete are cut off at 1440 px.
+- From the code, a failed delete appears in a success-styled notification.
+- The page-not-found screen has no styling.
+
+### 3.6 The CSS is hard to change safely
+
+- There are 878 distinct hex colours, 131 font-size declarations, 38 corner radii and 28 distinct media queries.
+- Three separate sets of design variables exist, with duplicate map, table and totals implementations.
+- `SpatialIntelligence.css` alone is 64 KB. An unused legacy header is still rendered but hidden.
+- The main JavaScript bundle is 527 KB (163 KB compressed), above Vite's warning level.
+
+## 4. Backend preservation requirements
+
+V4 is a frontend-only project.
+
+**Do not change:** API paths, request or response shapes, database schemas and migrations, geospatial calculations, tolerances, rounding, status and issue codes, report content, or anything in `aereo/`, `app/` and `alembic/`.
+
+**Rules for the frontend:**
+
+1. **Keep every existing URL.** `aereo/production.py` serves only a fixed list: `/geospatial` and its `intelligence`, `quality`, `compare`, `topology`, `routes` and `guide` sub-pages. A new path would work locally but return 404 on refresh in production. Use query parameters for new view state.
+2. **Keep `/assets` and `/samples` in the build output.** Production serves both folders.
+3. **Keep the browser storage keys** `token` and `aereo:geospatial:recent:v1`, so that users stay signed in and keep recent analyses.
+4. **Keep the tested logic modules** (`.mjs`) and their tests at their current paths. CI runs those tests by exact path.
+5. **Show API values as returned.** Format numbers for display only; never recalculate, and always state whether a value is planar or geodesic.
+6. **Keep every download** identical in name and content.
+7. **Keep the caveats:** partial results, planar versus geodesic, overlapping polygons counted twice in totals, and the limits text.
+
+Loading all assets, instead of the first 10, should use the pagination that the existing API supports. If it needs a backend change, it needs separate approval.
+
+## 5. Visual design research
+
+These findings come from search summaries of the linked pages; not every page was read in full.
+
+| Finding | Source | Use in V4 |
+|---|---|---|
+| Professional map tools put layers on the left, tools on top, and details in a panel that opens on selection | [Felt interface tour](https://help.felt.com/getting-started/tour-the-interface), [Felt UI update](https://felt.com/blog/ui-upgrades), [ArcGIS app layouts](https://developers.arcgis.com/javascript/latest/creating-app-layouts/) | Map fills the workspace; inspector opens on selection |
+| The data table belongs beside the map and follows its filter | [Felt table view](https://help.felt.com/layers/table-view.md) | Shared selection and filtering between map and table |
+| On phones, details move to a bottom panel | [SAP Fiori map](https://www.sap.com/design-system/fiori-design-ios/v26-4/patterns/map/usage), [Felt field app](https://help.felt.com/field-app/tour-the-field-app.md) | Bottom sheet with small, half and full heights |
+| Map content needs a text alternative and a sensible focus order | [Admiralty design system](https://designsystem.admiralty.co.uk/patterns/find-a-location) | The table stays a complete alternative to the map |
+| Survey plats carry a bar scale, north or bearing reference, title information and a legend of line types | [Iowa Code 355.8](https://www.legis.iowa.gov/docs/code/2025/355.8.pdf), [Ohio 4733-37-05](https://codes.ohio.gov/ohio-administrative-code/rule-4733-37-05), [Georgia 180-7-.07](https://www.law.cornell.edu/regulations/georgia/Ga-Comp-R-Regs-R-180-7-.07) | Source for concept A's visual language |
+| Pink is the APWA colour for temporary survey markings | [APWA colour code](https://www.apwa.org/wp-content/uploads/Uniform-Color-Code-1.pdf) | Concept A's selection colour |
+| Red and green should not carry meaning alone; blue and orange are safer, with line patterns added | [Esri colour-blind maps](https://www.esri.com/about/newsroom/arcuser/design-your-maps-for-color-blind-readability), [NCEAS palettes](https://nceas.ucsb.edu/sites/default/files/2022-06/Colorblind%20Safe%20Color%20Schemes.pdf) | Added is blue with a solid line, removed is orange with a dashed line |
+| Public OpenStreetMap tiles are not for heavy use and access can be withdrawn | [OSM tile policy](https://operations.osmfoundation.org/policies/tiles/) | Geometry-only view must look finished; street tiles stay optional |
+
+## 6. Alternative design concepts
+
+All three keep the same URLs, features and API. The hex values are starting points. Each text colour was checked at 4.5:1 or better on its concept's background. Fonts would be self-hosted files, not new packages; licences and equal-width numerals must be confirmed before use.
+
+### Concept A: Survey sheet
+
+The workspace looks like a survey drawing. A title block holds the file name, CRS, projection, feature count and SHA-256, as it would on a printed sheet. This makes the evidence the most memorable part of the product.
+
+| Role | Colour |
+|---|---|
+| Drafting film (background) | `#EAF0F1` |
+| Sheet (panels) | `#FFFFFF` |
+| Survey ink (text, boundaries) | `#17324A` |
+| Pencil (secondary text) | `#4A6172` |
+| Flagging pink (selection only) | `#B8145F` |
+| Added / removed | `#1F6FA8` / `#A85200` |
+
+**Type:** [Barlow](https://github.com/jpt/barlow), based on California highway signs and number plates, in normal and semi-condensed widths.
+
+```text
++-----------------------------------------------------------------+
+| GeoInsight   Measure  Quality  Compare  Topology  Routes  Guide |
++-----------------------------------------------------------------+
+| N                                                               |
+| ^            +---------------+                                  |
+|              |   Parcel 14   |         map fills the sheet      |
+|              +---------------+                                  |
+|                                                                 |
+| 0 ---- 50 ---- 100 m                +---------------------------+
+|                                     | village-north.kml         |
+|                                     | EPSG:32643    3 features  |
+|                                     | SHA-256 9f2c...     PDF   |
++-------------------------------------+---------------------------+
+| ID     Type      Planar        Geodesic      Difference         |
++-----------------------------------------------------------------+
+```
+
+- **Strength:** the most distinctive, and specific to surveying.
+- **Risk:** it becomes a costume if overdone. No paper textures, stamps or fake signatures, and it must never suggest a certified survey.
+
+### Concept B: Instrument
+
+A dense workspace for repeated professional use, like the software that runs a total station. Data on the left, map in the centre, inspector on the right, table below.
+
+| Role | Colour |
+|---|---|
+| Housing (background) | `#E6E9E4` |
+| Panel | `#FFFFFF` |
+| Graphite (text) | `#22302B` |
+| Secondary text | `#53625B` |
+| Instrument green (selection, actions) | `#0B6B57` |
+| Added / removed | `#2F5D9B` / `#8A5A00` |
+
+**Type:** Atkinson Hyperlegible Next, designed so that similar characters are easy to tell apart.
+
+```text
++------------+------------------------------------+---------------+
+| Data       |                                    | Parcel 14     |
+|  file.kml  |                                    | 10,000.000 m2 |
+|            |                map                 | planar        |
+| Layers     |                                    | 10,008.005 m2 |
+|  [x] Areas |                                    | geodesic      |
+|  [x] Lines |                                    | -0.08 %       |
+|            +------------------------------------+               |
+| Recent     | table, resizable                   | Evidence      |
++------------+------------------------------------+---------------+
+```
+
+- **Strength:** the fastest to work in; map, table and details stay visible together.
+- **Risk:** intimidating for a first visit, and closest to other GIS tools.
+
+### Concept C: Guided report
+
+Results read as a report. The text runs down one side and the map stays fixed beside it, changing as each finding comes into view.
+
+| Role | Colour |
+|---|---|
+| Page | `#FFFFFF` |
+| Aubergine (text) | `#2B2440` |
+| Secondary text | `#625B75` |
+| Violet (selection, actions) | `#5B3FA0` |
+| Added / removed | `#0F6E84` / `#9A4B00` |
+
+**Type:** Source Serif 4 for findings, Source Sans 3 for controls and data.
+
+```text
++--------------------------------+--------------------------------+
+| 5,000 m2 was added and         |                                |
+| 5,000 m2 was removed.          |                                |
+|                                |       map stays in place       |
+| Added to the east              |       and shows the finding    |
+| Two parcels extend past ...    |       being read               |
+|                                |                                |
+| Evidence and downloads         |                                |
++--------------------------------+--------------------------------+
+```
+
+- **Strength:** the easiest for reviewers and non-specialists; prints well.
+- **Risk:** weak for large files and repeated work; scrolling remains.
+
+### On a phone, for all concepts
+
+The map fills the screen and a bottom sheet holds the content. The sheet has three heights and opens with buttons as well as by dragging. Selecting a feature shows its name and measurement without covering it.
+
+```text
++------------------+     +------------------+
+|                  |     |       map        |
+|       map        |     +------------------+
+|                  |     | Parcel 14        |
+|                  |     | 10,000.000 m2    |
++------------------+     | Geodesic  -0.08% |
+| Parcel 14        |     | CRS, attributes  |
+| 10,000.000 m2    |     | Table  Evidence  |
++------------------+     +------------------+
+     small                      half
+```
+
+### Comparison and recommendation
+
+| | A: Survey sheet | B: Instrument | C: Guided report |
+|---|---|---|---|
+| Distinctive look | High | Medium | Medium |
+| Large files, repeated work | Medium | High | Low |
+| First-time reviewers | High | Medium | High |
+| Build effort | Medium | High | Medium |
+
+**Recommendation: A's look on B's layout.** B's arrangement fixes the main problem, because map, table and inspector are visible together. A gives it an identity that no other GIS tool has and puts the evidence where surveyors expect it. The Compare brief can borrow C's plain-language opening sentence.
+
+Light mode only is recommended for V4. A dark theme would double the visual testing.
+
+## 7. Owner approval checkpoints
+
+Work stops at each checkpoint until the owner approves.
+
+| # | Owner receives | Owner decides |
+|---|---|---|
+| 1 | This roadmap | Visual direction, scope of GeoAsset Tracker, light mode only |
+| 2 | Working mock-up of Measure with real sample data, desktop and phone, kept outside the app | Look, fonts, colours, density |
+| 3 | Measure built in the app, before and after screenshots | Whether to apply it to the other pages |
+| 4 | Compare, Quality, Topology, Routes | Analysis pages and change brief |
+| 5 | Guide, supporting pages and GeoAsset Tracker | Wording and remaining pages |
+| 6 | Full test results and release candidate | Whether to merge into `main` and deploy |
+
+These always need separate approval: a new dependency, a backend change, a feature removal, a new URL, a different map-tile provider, and any production deployment.
+
+## 8. Implementation milestones
+
+Each milestone is a separate set of commits, passes all tests, and leaves the app usable.
+
+| Milestone | Work | Done when | Checkpoint |
+|---|---|---|---|
+| M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
+| M1. Mock-up | Two variations of Measure in the chosen direction | One is approved | 2 |
+| M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
+| M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
+| M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
+| M5. Analysis pages | Quality, Compare, Topology, Routes | Every item in 1.2 passes; samples match | 4 |
+| M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
+| M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
+| M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
+
+If the owner wants a smaller V4, M7 can be left out: that product is not on the public site.
+
+## 9. Browser testing and visual acceptance criteria
+
+### Tests for every milestone
+
+- All 276 existing tests pass, and lint and the production build succeed.
+- The same journey as the baseline runs in Chromium on desktop and phone, with no uncaught page errors.
+- Firefox and WebKit are added from M4, plus one check on a real phone before release.
+- The production Docker image is tested by opening and refreshing each public URL.
+
+### Behaviour
+
+- Verified samples match in full: Quality 5 of 5, Compare 6 of 6, Topology 2 of 2, Routes 5 of 5.
+- The 100 m square shows 10,000 m² planar and 10,008.005 m² geodesic, a difference of −8.005 m² (−0.08%).
+- All 13 baseline downloads work and keep their names and content.
+- Loading, empty, partial, invalid file, too large, rate limited and server busy each have a clear state and next step.
+- 120 features stay responsive; the largest accepted file is also tried.
+
+### Visual and accessibility targets
+
+| Check | V3 | V4 target |
+|---|---|---|
+| Map visible after results, 1440 × 900 | No, starts at 1,780 px | Yes, without scrolling |
+| Map visible after results, phone | No, starts at 3,464 px | Yes, without scrolling |
+| Map, table and inspector together on desktop | No | Yes, from 1280 px wide |
+| Smallest text | 8–9 px | 12 px; 16 px in phone inputs |
+| Low-contrast text styles on Measure | 13 | 0 (4.5:1 body, 3:1 large text and controls) |
+| Phone controls under 44 px high | 24 of 33 | 0, except links within text |
+| Colour as the only signal | Yes, in places | Never |
+| Distinct colours in CSS | 878 | At most 40, all named variables |
+| Sideways page scrolling, 320–1920 px | None | None |
+| Main JavaScript bundle | 527 KB | Under 500 KB |
+
+Also required: full keyboard use with visible focus, Escape closes dialogs and returns focus, reduced motion respected, and 200% zoom usable.
+
+Screenshots are compared with the approved mock-up at 360, 768, 1280, 1440 and 1920 px. The owner makes the final visual decision.
+
+## 10. Rollback strategy
+
+- **V3 stays untouched.** `main` and the `v3.0.0` tag do not change during V4 work. The tag is never moved.
+- **Each milestone can be undone.** Commits are grouped by milestone and tagged, for example `v4-m4`. Undo with `git revert`, not by rewriting history.
+- **Dependency patches are separate.** Commit `5502bc0` updates only the dev-server packages and can be kept or reverted on its own.
+- **No data to roll back.** V4 changes no database, API or stored browser format, so V3 and V4 can read the same data.
+- **Before release:** build and keep a V3 Docker image, record the current production deployment, and check whether the host deploys automatically when `main` changes.
+- **After release:** redeploy the V3 image or `v3.0.0` if uploads, measurements, downloads or page refreshes fail. Then revert the merge on `main`.
+
+## 11. Development environment
+
+### Design tools
+
+All are project-level in `.claude/skills`. Restart Claude Code after checking out this branch so that it loads them.
+
+| Tool | Version | Notes |
+|---|---|---|
+| Impeccable | 4.13.21 | Copied from its official repository, because its installer's download site was blocked. Its optional hooks and helper agents are not installed. |
+| Anthropic Frontend Design | plugin | Enabled in the Claude account, so it is not in this repository. |
+| Emil Kowalski's skills | 14 skills | Versions recorded in `skills-lock.json`. Expo, Swift and Sonner skills were left out as unrelated. |
+| Playwright CLI | 0.1.27 | The command itself is a global install: `npm install -g @playwright/cli@latest`. |
+
+### Run locally
+
+Use throwaway databases only. Never point these commands at production. Start with the test database, from the repository root:
+
+```bash
+docker run -d --name geoinsight-v4-testdb -e POSTGRES_USER=geouser -e POSTGRES_PASSWORD=geopass -e POSTGRES_DB=geoinsight_v4_dev -p 127.0.0.1:5433:5432 postgis/postgis:16-3.4
+```
+
+If port 5433 is already used by the project's normal `geoasset_db` container, choose another port here and in `DATABASE_URL`.
+
+GeoInsight API, in its own terminal (uses local SQLite under `.aereo/`):
+
+```bash
+python -m uvicorn aereo.api:app --host 127.0.0.1 --port 18130
+```
+
+GeoAsset Tracker API, in its own terminal:
+
+```bash
+export POSTGRES_USER=geouser POSTGRES_PASSWORD=geopass POSTGRES_DB=geoinsight_v4_dev
+export DATABASE_URL=postgresql://geouser:geopass@127.0.0.1:5433/geoinsight_v4_dev SECRET_KEY=local-development-only
+python -m alembic upgrade head
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend, in its own terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev -- --host localhost --port 5173 --strictPort
+```
+
+Open `http://localhost:5173/geospatial`. Keep port 5173: the GeoAsset Tracker API accepts browser requests only from that address.
+
+### Known security notices
+
+`npm audit` went from seven notices to five. The remaining five (one high, four moderate) come from ESLint, which runs only when checking code. They are not in the dev server or the built app. Production dependencies have none.
