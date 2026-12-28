@@ -1,6 +1,6 @@
 # GeoInsight V4, milestone M1: Measure design exploration
 
-Status: **ready for owner approval (checkpoint 2).** No design has been chosen and the application is unchanged. Roadmap: [`V4_FRONTEND_ROADMAP.md`](V4_FRONTEND_ROADMAP.md).
+Status: **both concepts rejected by the owner on 28 December 2026.** Kept as a record. The reasons are in the [roadmap](V4_FRONTEND_ROADMAP.md#m1-round-1-rejected).
 
 | | Concept A: Cartographic Instrument | Concept B: Spatial Intelligence Studio |
 |---|---|---|

@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M1 delivered, waiting for the owner's decision at checkpoint 2.** Two prototypes of Measure are ready to compare: [`V4_M1_DESIGN_EXPLORATION.md`](V4_M1_DESIGN_EXPLORATION.md). The application itself is unchanged.
+Status: **M1 round 1 rejected by the owner. Round 2 is in progress.** The [record](#m1-round-1-rejected) is in section 7. The application itself is unchanged.
 
 | | |
 |---|---|
@@ -9,9 +9,9 @@ Status: **M1 delivered, waiting for the owner's decision at checkpoint 2.** Two 
 | Baseline tests | 276 passing: 182 GeoInsight API, 46 PostGIS platform, 48 frontend |
 | Baseline captured | 28 December 2026, Chromium, 1440 × 900 desktop and an emulated phone |
 
-**Decision needed:** choose Concept A, Concept B or changes to either. M2 does not start before that.
+M2 does not start before the owner approves a direction.
 
-Decided at checkpoint 1: light mode only for the prototypes, and GeoAsset Tracker stays in the V4 scope. Its redesign is not part of M1.
+Decided so far: GeoAsset Tracker stays in the V4 scope, and its redesign is not part of M1. Light mode only applied to round 1 and is no longer a requirement for concept exploration.
 
 ## Contents
 
@@ -353,6 +353,24 @@ Work stops at each checkpoint until the owner approves.
 
 These always need separate approval: a new dependency, a backend change, a feature removal, a new URL, a different map-tile provider, and any production deployment.
 
+### M1 round 1: rejected
+
+On 28 December 2026 the owner reviewed the desktop and phone screenshots of Concept A (Cartographic Instrument) and Concept B (Spatial Intelligence Studio) and **rejected both visual directions**. A resembles legacy surveying software; B resembles a conventional GIS analytics interface. Both work, but working is not the acceptance criterion.
+
+Reasons given:
+
+- Weak visual identity, branding and product personality
+- Ordinary typography and unrefined controls and icons
+- Rigid, box-heavy layouts and spreadsheet-like data
+- Outdated navigation patterns
+- Too little visual hierarchy; too much information without progressive disclosure
+- Repeated headings and awkward composition on phones
+- Not enough craft in the interactions
+
+The owner asked for two new directions from a fresh foundation, treating GeoInsight as a contemporary, premium spatial intelligence product and not as a digital surveying instrument. Cosmetic changes to A or B are not wanted.
+
+Round 1 is kept unchanged as a checkpoint: commit `3e2c087`, folder `frontend/prototypes/v4-measure`, and [its design document](V4_M1_DESIGN_EXPLORATION.md).
+
 ## 8. Implementation milestones
 
 Each milestone is a separate set of commits, passes all tests, and leaves the app usable.
@@ -360,7 +378,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | Milestone | Work | Done when | Checkpoint |
 |---|---|---|---|
 | M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
-| M1. Mock-up (delivered, awaiting approval) | [Two prototypes of Measure](V4_M1_DESIGN_EXPLORATION.md) | One is approved | 2 |
+| M1. Mock-up (round 1 rejected, round 2 in progress) | Two new visual directions for the primary workspace | One is approved | 2 |
 | M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
