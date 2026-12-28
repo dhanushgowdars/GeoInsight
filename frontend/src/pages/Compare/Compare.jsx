@@ -7,6 +7,7 @@ import { exact } from '../../relief/lib/units';
 import { useDock } from '../../relief/lib/useDock';
 import { DataTable } from '../../relief/analysis/DataTable';
 import { LeftOut, Method } from '../../relief/analysis/Notes';
+import { ExampleNote } from '../../relief/analysis/ExampleNote';
 import { SampleCheck } from '../../relief/analysis/SampleCheck';
 import { Workspace } from '../../relief/analysis/Workspace';
 import { resultItem, saveResult, sourceItems } from '../../relief/analysis/sources';
@@ -162,7 +163,7 @@ function Details({ result, item, file, files, onClose, onClear }) {
   );
 }
 
-/** Compare: how the ground covered by two surveys changed. */
+/** Compare: how the outlines of two surveys differ. */
 export default function Compare() {
   const work = useAnalysis({ tool: 'compare', roles: ROLES, execute }),
     { files, result } = work,
@@ -359,8 +360,11 @@ export default function Compare() {
       setTable={result ? setTable : undefined}
       start={
         <>
-          <h1>See what ground was added and what was lost.</h1>
-          <p>Choose two surveys of the same place. The server compares the areas they cover and returns every gain, loss and overlap in square metres.</p>
+          <h1>See how two outlines of one place differ.</h1>
+          <p>
+            Choose two surveys of the same place. The server compares their outlines and measures the area that was added, removed or unchanged. It compares
+            shapes, not photographs.
+          </p>
         </>
       }
     >
@@ -398,7 +402,7 @@ export default function Compare() {
                   <h1 dir="auto">{selected.result ? `${selected.name}: ${ground(selected.planar)}` : selected.name}</h1>
                   <p>
                     {selected.result
-                      ? `${CHANGE[selected.change].where}. ${part((selected.planar / metrics.union_area_m2) * 100)} of the ground in either survey.`
+                      ? `${CHANGE[selected.change].where}. ${part((selected.planar / metrics.union_area_m2) * 100)} of the area in either survey.`
                       : `From the ${selected.layer.toLowerCase()}${selected.planar == null ? '' : `, ${compact(selected.planar, selected.unit)}`}. Parcels are not matched between the files.`}
                   </p>
                 </>
@@ -419,6 +423,7 @@ export default function Compare() {
                 </button>
               )}
               <SampleCheck check={work.check} />
+              <ExampleNote work={work} />
             </div>
             <OverlapRuler
               metrics={metrics}

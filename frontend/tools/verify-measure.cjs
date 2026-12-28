@@ -890,9 +890,9 @@ const groups = {
           ].join('|'),
         ),
       want = {
-        quality: /find what is wrong/i,
-        compare: /added and what was lost/i,
-        topology: /claim the same ground/i,
+        quality: /check every feature/i,
+        compare: /how two outlines/i,
+        topology: /boundaries that overlap/i,
         routes: /how much of a route/i,
         guide: /guide|method/i,
       };
@@ -905,6 +905,8 @@ const groups = {
       await page.locator('.brand').click();
       await page.locator(`a[href="/geospatial/${tool}"]`).click();
       await page.waitForURL(`**/geospatial/${tool}`);
+      // The address changes before the page does, so wait until the start screen of Measure is gone.
+      await page.locator('.samples').waitFor({ state: 'detached' });
       await page.locator('h1').first().waitFor();
       check(
         `${tool} looks the same when opened from Measure`,

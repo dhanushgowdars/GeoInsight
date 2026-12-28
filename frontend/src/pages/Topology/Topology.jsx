@@ -4,6 +4,7 @@ import { compact, num } from '../../relief/lib/geo';
 import { usePhone } from '../../relief/lib/hooks';
 import { saveJson } from '../../relief/lib/save';
 import { exact } from '../../relief/lib/units';
+import { ExampleNote } from '../../relief/analysis/ExampleNote';
 import { DataTable } from '../../relief/analysis/DataTable';
 import { FileSlot } from '../../relief/analysis/FileSlot';
 import { LeftOut, Method } from '../../relief/analysis/Notes';
@@ -19,7 +20,7 @@ import { Tip } from '../../relief/ui/Tip';
 import { Choice } from '../../relief/ui/controls';
 import { analyse } from '../../services/geospatialService';
 import { PairPicture } from './PairPicture';
-import { LOOKS, area, outcome, relationsOf } from './relations';
+import { LOOKS, area, frameOf, outcome, relationsOf } from './relations';
 import './topology.css';
 
 const ROLES = [
@@ -45,8 +46,16 @@ const COLUMNS = [
   },
 ];
 const GAP = {
-  uncovered: ['Inside the site boundary, but in no parcel', 'The parcels leave part of the site uncovered.', 'The parcels cover the whole site.'],
-  outside: ['In a parcel, but outside the site boundary', 'Some parcels reach over the site boundary.', 'No parcel reaches over the site boundary.'],
+  uncovered: [
+    'Inside the site boundary, but in no parcel',
+    'This part of the site lies in none of the parcels that were checked.',
+    'The parcels cover the whole site.',
+  ],
+  outside: [
+    'In a parcel, but outside the site boundary',
+    'These parts of the parcels lie beyond the site boundary.',
+    'No parcel extends beyond the site boundary.',
+  ],
 };
 
 const Value = ({ value }) => (
@@ -58,33 +67,56 @@ const Value = ({ value }) => (
   </div>
 );
 
-/** One overlap: how much ground is shared, by which parcels, and what that means. */
-function Overlap({ item, result, onSelect }) {
+const Letter = ({ second }) => (
+  <i className="letter" style={{ '--c': LOOKS[second ? 'second' : 'first'].colour }} aria-hidden="true">
+    {second ? 'B' : 'A'}
+  </i>
+);
+
+/** One overlap: how large it is, between which parcels, and what the finding does and does not say. */
+function Overlap({ item, result, frame, setFrame, onSelect }) {
   const { issue, pair } = item;
   return (
     <>
-      <div className="pair-large">
-        <PairPicture item={item} width={380} height={190} />
-      </div>
-      <Value value={item.planar} />
-      <p className="meaning">
-        {pair ? 'Both parcels claim this ground.' : 'Two parcels claim this ground.'} At least one of the two outlines needs correcting, unless the ground
-        really is shared. Edges that only touch are not counted.
+      <p className="statement">
+        These parcel boundaries overlap by <b>{area(item.planar)}</b>.
       </p>
+      <p className="exact">
+        {exact(item.planar)} m² <Copy value={item.planar} label="Copy the exact value" />
+      </p>
+      <PairPicture item={item} width={380} height={230} detail />
+      {item.shape && pair && (
+        <Choice
+          label="Map view"
+          value={frame}
+          options={[
+            ['overlap', 'Zoom to overlap'],
+            ['pair', 'Zoom to both parcels'],
+          ]}
+          onChange={setFrame}
+        />
+      )}
       {pair ? (
         <ul className="pair-list">
           {pair.map((parcel, i) => (
             <li key={parcel.index}>
-              <button type="button" className="result" style={{ '--c': LOOKS[i ? 'second' : 'first'].colour }} onClick={() => onSelect(parcel.index)}>
-                <Thumb item={parcel} mark="plain" width={40} height={40} />
+              <button type="button" className="result" onClick={() => onSelect(parcel.index)}>
+                <Letter second={i === 1} />
                 <span>
                   <b dir="auto">{parcel.name}</b>
-                  <small>{parcel.planar == null ? parcel.geometry_type : `${compact(parcel.planar, parcel.unit)} in total`}</small>
+                  <small>{parcel.planar == null ? parcel.geometry_type : `Whole parcel ${compact(parcel.planar, parcel.unit)}`}</small>
                 </span>
                 <CaretRight />
               </button>
             </li>
           ))}
+          <li className="shared-row">
+            <i className="swatch" data-mark="strong" style={{ '--c': LOOKS.overlap.colour }} />
+            <span>
+              <b>Shared area</b>
+              <small>Inside both boundaries, {area(item.planar)}</small>
+            </span>
+          </li>
         </ul>
       ) : (
         <p className="soft">
@@ -92,6 +124,10 @@ function Overlap({ item, result, onSelect }) {
           parcels are meant.
         </p>
       )}
+      <p className="soft limits">
+        This is a finding about geometry only. It does not say which boundary is correct, or anything about ownership. Boundaries that only touch are not
+        counted.
+      </p>
       <Fold title="Finding as recorded" open>
         <Facts
           rows={[
@@ -113,6 +149,7 @@ function Overlap({ item, result, onSelect }) {
   );
 }
 
+/** One overlap in the list: its plan, its size, and the two parcels in the colours of the plan. */
 function Tile({ item, onSelect, onHover }) {
   return (
     <button
@@ -122,14 +159,21 @@ function Tile({ item, onSelect, onHover }) {
       onPointerEnter={event => event.pointerType === 'mouse' && onHover(item.index)}
       onPointerLeave={() => onHover(null)}
     >
-      <PairPicture item={item} width={180} height={104} />
-      <b>{area(item.planar)}</b>
-      <small dir="auto">{item.name}</small>
+      <PairPicture item={item} width={132} height={92} />
+      <span>
+        <b className="amount">{area(item.planar)}</b>
+        {item.names.map((name, i) => (
+          <small key={i} style={{ '--c': LOOKS[i ? 'second' : 'first'].colour }} dir="auto">
+            {name}
+          </small>
+        ))}
+      </span>
+      <CaretRight />
     </button>
   );
 }
 
-/** Topology: which parcels claim the same ground, and how well they fill a site. */
+/** Topology: where parcel boundaries overlap, and how the parcels fit a site boundary. */
 export default function Topology() {
   const work = useAnalysis({ tool: 'topology', roles: ROLES, execute }),
     { files, result } = work,
@@ -140,6 +184,7 @@ export default function Topology() {
     [list, setList] = useState('overlaps'),
     [query, setQuery] = useState(''),
     [table, setTable] = useState(false),
+    [frame, setFrame] = useState('overlap'),
     asked = useDeferredValue(query);
   const [seen, setSeen] = useState(result);
   if (seen !== result) {
@@ -168,10 +213,13 @@ export default function Topology() {
     mine = selected && conflicts.get(selected.index),
     order = selected?.issue ? sorted : null,
     place = order ? order.indexOf(selected) : -1;
-  const select = useCallback(index => setChosen(index), []);
+  const select = useCallback(index => {
+    setChosen(index);
+    setFrame('overlap');
+  }, []);
   const step = by => {
     const all = order || sorted;
-    if (all.length) setChosen(all[place < 0 ? (by > 0 ? 0 : all.length - 1) : (place + by + all.length) % all.length].index);
+    if (all.length) select(all[place < 0 ? (by > 0 ? 0 : all.length - 1) : (place + by + all.length) % all.length].index);
   };
   // An open overlap is shown with its own two parcels in two colours, and an open parcel with what overlaps it.
   const shown = useMemo(() => {
@@ -181,10 +229,11 @@ export default function Topology() {
     if (selected && mine) return [...new Set(mine.flatMap(item => item.pair)), ...mine];
     return items;
   }, [selected, mine, items, parcels, boundary]);
+  // An overlap is framed with room around it, so its two parcels can be recognised.
   const focus = selected?.issue
-    ? selected.shape
-      ? [selected, ...(selected.pair && selected.planar * 40 > Math.min(...selected.pair.map(parcel => parcel.planar || Infinity)) ? selected.pair : [])]
-      : selected.pair
+    ? !selected.shape || (frame === 'pair' && selected.pair)
+      ? selected.pair
+      : [frameOf(selected, 2.4)]
     : selected?.gap && selected.shape
       ? [selected]
       : null;
@@ -208,7 +257,7 @@ export default function Topology() {
       ? [
           ['first', selected.names[0]],
           ['second', selected.names[1]],
-          ['overlap', 'Shared ground'],
+          ['overlap', 'Shared area'],
         ]
       : null;
   const documents = result && [
@@ -252,7 +301,7 @@ export default function Topology() {
       hoveredIndex={hovered}
       hoverText={item =>
         item.issue
-          ? `Both claim ${area(item.planar)}`
+          ? `Overlap of ${area(item.planar)}`
           : item.gap
             ? area(item.planar)
             : [
@@ -268,7 +317,7 @@ export default function Topology() {
       padding={
         phone
           ? { top: 124, bottom: Math.round(innerHeight * 0.52) + 60, left: 34, right: 34 }
-          : { top: 96, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 90, left: 170, right: result ? 640 : 210 }
+          : { top: 96, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 90, left: 90, right: result ? 640 : 210 }
       }
       style={{ '--dock': '0px' }}
       data={{ 'data-details': Boolean(result) || undefined, 'data-table': table || undefined }}
@@ -293,8 +342,11 @@ export default function Topology() {
       setTable={result ? setTable : undefined}
       start={
         <>
-          <h1>Find parcels that claim the same ground.</h1>
-          <p>Every parcel is checked against every other. Add the site boundary as well to see what the parcels leave out and where they reach over it.</p>
+          <h1>Find parcel boundaries that overlap.</h1>
+          <p>
+            Every parcel is compared with every other. Add a site boundary as well to see which parts of the site lie in no parcel, and which parcels extend
+            beyond it.
+          </p>
         </>
       }
     >
@@ -339,7 +391,7 @@ export default function Topology() {
                     )}
                     {selected.gap && <p>{GAP[selected.gap][0]}</p>}
                   </div>
-                  {selected.issue && <Overlap item={selected} result={result} onSelect={select} />}
+                  {selected.issue && <Overlap item={selected} result={result} frame={frame} setFrame={setFrame} onSelect={select} />}
                   {selected.gap && (
                     <>
                       <Value value={selected.planar} />
@@ -364,7 +416,7 @@ export default function Topology() {
                           <p className="clear-note">
                             <CheckCircle weight="fill" />
                             {selected.status === 'FAILED'
-                              ? 'The server could not measure this shape, so it was not checked.'
+                              ? 'This geometry was not measured, so it was not compared with the others.'
                               : result.issues_truncated
                                 ? 'No overlap in the listed details.'
                                 : 'No other parcel overlaps this one.'}
@@ -383,6 +435,7 @@ export default function Topology() {
                       {result.issues_truncated && ` Details are listed for the first ${num(overlaps.length)} pairs in file order.`}
                     </p>
                     <SampleCheck check={work.check} />
+                    <ExampleNote work={work} />
                   </div>
                   {against ? (
                     <ul className="gaps">
@@ -407,7 +460,7 @@ export default function Topology() {
                     </ul>
                   ) : (
                     <div className="add-boundary">
-                      <p>Gaps were not checked. Add the site boundary to find ground that no parcel covers.</p>
+                      <p>Coverage was not checked. Add a site boundary to find the parts that no parcel covers.</p>
                       <FileSlot work={work} role={ROLES[1]} />
                     </div>
                   )}
@@ -428,7 +481,7 @@ export default function Topology() {
                         type="search"
                         value={query}
                         onChange={event => setQuery(event.target.value)}
-                        placeholder="Parcel name or ID"
+                        placeholder="Name or ID"
                         aria-label="Search parcels and overlaps"
                       />
                     </label>
@@ -436,13 +489,14 @@ export default function Topology() {
                   {list === 'overlaps' ? (
                     tiles.length ? (
                       <div className="tiles">
+                        <p>Largest first</p>
                         {tiles.map(item => (
                           <Tile key={item.index} item={item} onSelect={select} onHover={setHovered} />
                         ))}
                       </div>
                     ) : (
                       <p className="none">
-                        {overlaps.length ? 'No overlap matches.' : 'Every parcel keeps to its own ground. Edges that only touch are not counted.'}
+                        {overlaps.length ? 'No overlap matches.' : 'No parcel boundaries overlap. Boundaries that only touch are not counted.'}
                       </p>
                     )
                   ) : rows.length ? (
@@ -457,7 +511,7 @@ export default function Topology() {
                           onPointerEnter={event => event.pointerType === 'mouse' && setHovered(item.index)}
                           onPointerLeave={() => setHovered(null)}
                         >
-                          <Thumb item={item} mark={conflicts.has(item.index) ? 'cross' : 'plain'} width={40} height={40} />
+                          <Thumb item={item} mark="plain" width={40} height={40} />
                           <span>
                             <b dir="auto">{item.name}</b>
                             <small>
@@ -478,7 +532,7 @@ export default function Topology() {
                   )}
                   <Method
                     result={result}
-                    how="The server moves all parcels onto one flat grid and measures the ground every pair shares. Gaps are found only against a site boundary that you supply. It does not decide which outline is right."
+                    how="The server moves all parcels onto one flat grid and measures the area each pair shares. Uncovered parts are found only against a site boundary that you supply. It does not decide which boundary is correct."
                   />
                 </>
               )}

@@ -12,6 +12,7 @@ import {
   Files,
   Flask,
   MagnifyingGlass,
+  MapTrifold,
   StackSimple,
   Table,
   X,
@@ -26,6 +27,7 @@ import { CommandMenu } from '../ui/CommandMenu';
 import { SwitchRow } from '../ui/controls';
 import { Notice, Problem, Working } from '../ui/feedback';
 import { MapControls } from '../ui/MapControls';
+import { ScaleBar } from '../ui/ScaleBar';
 import { GroundNote, SlowNote } from '../ui/MapNotes';
 import { MarkDefs } from '../ui/MarkDefs';
 import { Tips } from '../ui/Tip';
@@ -66,6 +68,7 @@ export function Workspace({
   hoverText,
   onSelect,
   onHover,
+  onGroup,
   padding,
   closest = 18,
   mapRef,
@@ -98,9 +101,9 @@ export function Workspace({
     [refit, setRefit] = useState(0),
     [aim, setAim] = useState(null);
   const { open, roles } = work,
-    view = useGround(items, !open),
+    view = useGround(items, !open, true),
     { ground, look, light, sketch, height } = view;
-  const mapLook = useMemo(() => (open ? { ...look, height } : START_LOOK), [open, look, height]);
+  const mapLook = useMemo(() => (open ? { ...look, height, plan: true } : START_LOOK), [open, look, height]);
 
   const choose = useCallback(role => {
     target.current = role;
@@ -165,7 +168,8 @@ export function Workspace({
           icon: <FileArrowUp />,
           run: () => choose(role.key),
         })),
-        { id: 'sample', label: 'Try the sample', detail: 'Known values, checked for you', icon: <Flask />, run: work.sample },
+        { id: 'sample', label: 'Check with known values', detail: 'A small test with worked-out answers', icon: <Flask />, run: work.sample },
+        { id: 'example', label: 'Open the example', detail: 'A real place near the Nugu reservoir', icon: <MapTrifold />, run: work.example },
         ...(roles.length === 1
           ? work.recent.map(file => ({
               id: `recent-${file.id}`,
@@ -250,6 +254,8 @@ export function Workspace({
               padding={pane.padding || padding}
               closest={closest}
               loose
+              plan={open}
+              onGroup={onGroup}
               calm={calm}
               light={light}
               noGl={sketch}
@@ -261,8 +267,6 @@ export function Workspace({
               mapRef={index ? pane.mapRef : map}
               onReady={instance => {
                 if (!index) view.ready(instance);
-                // The warning sign stays readable when its feature is chosen.
-                instance.moveLayer('faults');
                 onMap?.(pane.key, instance);
               }}
               onSlow={view.reportSlow}
@@ -402,8 +406,11 @@ export function Workspace({
                       ))}
                     </div>
                     <p className="start-or">
+                      <button type="button" className="text" onClick={work.example}>
+                        Open the example
+                      </button>
                       <button type="button" className="text" onClick={work.sample}>
-                        Try the sample
+                        Check with known values
                       </button>
                       {!phone && <span>or drop a file anywhere on the page. KML, KMZ, GeoJSON or zipped Shapefile, up to 10 MB.</span>}
                     </p>
@@ -413,7 +420,12 @@ export function Workspace({
             </main>
           )}
 
-          {credit && <p className="credit">{credit}</p>}
+          {(credit || (open && !sketch)) && (
+            <p className="credit">
+              {open && !sketch && <ScaleBar map={map} mapKey={ground.key} />}
+              {credit}
+            </p>
+          )}
           {open && work.busy && <Working className="toast" name={work.busy.filename} stage={work.busy.stage} onCancel={work.cancel} />}
           {work.problem && (
             <Problem action={work.problem.again && { label: 'Try again', run: work.tryAgain }} onDismiss={() => work.setProblem(null)}>

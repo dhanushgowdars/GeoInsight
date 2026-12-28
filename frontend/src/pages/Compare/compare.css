@@ -1,7 +1,10 @@
 /* Compare: the maps fill the page and the answer sits under them, with both footprints on one scale. */
 .relief .compare {
   &[data-open] .scrim {
-    background: linear-gradient(to bottom, rgb(14 17 14 / 0.62), transparent 130px);
+    background: linear-gradient(to bottom, rgb(14 17 14 / 0.92), rgb(14 17 14 / 0.84) 52px, transparent 116px);
+  }
+  &[data-open] .scrim::after {
+    display: none;
   }
   .dock {
     padding: 8px 20px 18px;

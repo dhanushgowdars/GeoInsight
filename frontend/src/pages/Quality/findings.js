@@ -1,38 +1,67 @@
 import { num } from '../../relief/lib/geo';
+import { SIGNS } from '../../relief/lib/marks';
 
 // One plain title and a next step for each code the API can return. The server's own message is always shown with the feature.
 const CAUSES = {
-  INVALID_GEOMETRY: ['The outline is not valid', 'Repair the outline in the source file.'],
-  EMPTY_GEOMETRY: ['The shape has no coordinates', 'Check that the shape was included when the file was exported.'],
-  CRS_MISSING: ['No coordinate system', 'Add the missing .prj file to the zip.'],
-  VERTEX_LIMIT_EXCEEDED: ['Too many points in one shape', 'Simplify or split the shape.'],
-  TRANSFORM_FAILED: ['The coordinates are not on the earth', 'Check the order of longitude and latitude, and that they are in degrees.'],
-  PARSE_FAILED: ['The geometry could not be read', 'Export the file again from its source.'],
-  FEATURE_PROCESSING_FAILED: ['The server could not measure it', 'Read the server’s message for the feature.'],
-  UNSUPPORTED_GEOMETRY: ['A mixed shape with no single area or length', 'Split it into areas, lines and points.'],
-  PROJECTION_DISTORTION_WARNING: ['The map projection stretches this shape', 'Compare the planar and geodesic values before you use either.'],
-  MEASUREMENT_WARNING: ['The server advises care with this value', 'Read the server’s message for the feature.'],
+  INVALID_GEOMETRY: ['Invalid geometry', 'The outline breaks a geometry rule, for example by crossing itself. Repair it in the source file.'],
+  EMPTY_GEOMETRY: ['No coordinates', 'The feature has no coordinates to measure. Check that its shape was included when the file was exported.'],
+  CRS_MISSING: ['No coordinate system', 'The file does not say which system its coordinates use. Add the missing .prj file to the zip.'],
+  VERTEX_LIMIT_EXCEEDED: ['More points than the server accepts', 'The shape may be valid, but it was not measured. Simplify or split it.'],
+  TRANSFORM_FAILED: [
+    'Coordinates could not be converted',
+    'They may lie outside the range of the coordinate system. Check the order of longitude and latitude, and that they are in degrees.',
+  ],
+  PARSE_FAILED: ['Geometry could not be read', 'Export the file again from its source.'],
+  FEATURE_PROCESSING_FAILED: ['The measurement failed', 'Read the server’s message for the feature.'],
+  UNSUPPORTED_GEOMETRY: [
+    'No single measurement for this type',
+    'The geometry can be drawn, but it mixes types. Split it into areas, lines and points to measure each.',
+  ],
+  PROJECTION_DISTORTION_WARNING: ['Measured, with a projection warning', 'Compare the planar and geodesic values before you choose one.'],
+  MEASUREMENT_WARNING: ['Measured, with a warning', 'Read the server’s message for the feature.'],
 };
+/**
+ * What the findings of a feature mean for it. INVALID and ERROR both come from the server's severity ERROR, which it gives only
+ * to features it could not measure. UNSUPPORTED and WARNING come from its severity WARNING.
+ */
 export const LEVELS = {
-  ERROR: { name: 'Cannot be used', one: 'cannot be used', colour: '#ff9a85', mark: 'plain', state: 'bad' },
-  WARNING: { name: 'Check first', one: 'needs a check', colour: '#ffec3a', mark: 'hatch', state: 'warning' },
-  CLEAR: { name: 'No findings', one: 'has no findings', colour: '#bddeff', mark: 'plain', state: 'ok' },
+  INVALID: { name: 'Invalid geometry', colour: SIGNS.INVALID.colour, mark: 'plain', state: 'bad', about: 'Not measured. The outline breaks a geometry rule.' },
+  ERROR: { name: 'Measurement unavailable', colour: SIGNS.ERROR.colour, mark: 'plain', state: 'bad', about: 'Not measured for another reason.' },
+  UNSUPPORTED: {
+    name: 'Non-measurable type',
+    colour: SIGNS.UNSUPPORTED.colour,
+    mark: 'hatch',
+    state: 'warning',
+    about: 'Mixed geometry without one area or length.',
+  },
+  WARNING: { name: 'Needs review', colour: SIGNS.WARNING.colour, mark: 'dots', state: 'warning', about: 'Measured, and the server adds a warning.' },
+  CLEAR: { name: 'No findings', colour: '#c6d6e2', mark: 'faint', state: 'ok', about: 'The checks reported nothing.' },
 };
+export const STATUS = { MEASURED: 'Measured', NOT_APPLICABLE: 'Position only', FAILED: 'Not measured', UNSUPPORTED: 'Non-measurable type' };
 export const causeOf = code => CAUSES[code] || [String(code).replaceAll('_', ' ').toLowerCase(), 'Read the server’s message for the feature.'];
 
-/** Attaches the findings to the features they belong to. The level is that of the most serious finding. */
+export function levelOf(findings) {
+  const errors = findings.filter(issue => issue.severity === 'ERROR');
+  if (errors.length) return errors.some(issue => issue.code === 'INVALID_GEOMETRY') ? 'INVALID' : 'ERROR';
+  if (findings.some(issue => issue.code === 'UNSUPPORTED_GEOMETRY')) return 'UNSUPPORTED';
+  return findings.length ? 'WARNING' : 'CLEAR';
+}
+
+/** Attaches the server's findings to the features they belong to. */
 export function withFindings(items, report) {
   const found = new Map();
   report?.issues.forEach(issue => found.set(issue.feature_index, [...(found.get(issue.feature_index) || []), issue]));
   return items.map(item => {
     const findings = found.get(item.index) || [],
-      level = findings.some(issue => issue.severity === 'ERROR') ? 'ERROR' : findings.length ? 'WARNING' : 'CLEAR';
+      level = levelOf(findings);
     return {
       ...item,
       findings,
       level,
       layer: LEVELS[level].name,
       state: LEVELS[level].state,
+      sign: level === 'CLEAR' ? undefined : level,
+      signText: findings.length ? causeOf(findings[0].code)[0] : '',
       text: `${item.id} ${item.name} ${item.geometry_type} ${findings.map(issue => `${issue.code} ${causeOf(issue.code)[0]} ${issue.message}`).join(' ')} ${JSON.stringify(item.properties ?? {})}`.toLowerCase(),
     };
   });
@@ -52,12 +81,20 @@ export function causesOf(items) {
   return [...groups.values()].sort((a, b) => (a.severity === b.severity ? b.items.length - a.items.length : a.severity === 'ERROR' ? -1 : 1));
 }
 
-/** The first thing a surveyor needs to know, in one sentence. Counts are the server's. */
-export function verdict({ total_features: total, error_features: errors, warning_features: warnings }) {
+/** How many features have findings, in one sentence. A feature with several findings counts once. */
+export function verdict({ summary: { total_features: total }, issues }) {
+  const found = new Set(issues.map(issue => issue.feature_index)).size;
   if (!total) return 'This file has no features';
-  const of = total === 1 ? 'The only feature' : null;
-  if (errors === total) return of ? `${of} cannot be used` : `None of the ${num(total)} features can be used`;
-  if (errors) return `${num(errors)} of ${num(total)} features cannot be used`;
-  if (warnings) return of ? `${of} needs a check` : `${num(warnings)} of ${num(total)} features ${warnings === 1 ? 'needs' : 'need'} a check`;
-  return of ? `${of} passed every check` : `All ${num(total)} features passed every check`;
+  if (total === 1) return found ? 'The only feature has a finding' : 'No findings for the only feature';
+  if (!found) return `No findings for any of the ${num(total)} features`;
+  return `${num(found)} of ${num(total)} features ${found === 1 ? 'has' : 'have'} findings`;
 }
+
+/** Every feature is counted once here, by what the server could do with it. */
+export const resultsOf = summary =>
+  [
+    ['MEASURED', summary.measured, 'An area or a length was returned'],
+    ['NOT_APPLICABLE', summary.not_applicable, 'Points have no area or length'],
+    ['FAILED', summary.failed, 'No measurement is available'],
+    ['UNSUPPORTED', summary.unsupported, 'Mixed geometry, drawn but not measured'],
+  ].filter(([, count]) => count);

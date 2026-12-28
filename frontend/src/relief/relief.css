@@ -477,6 +477,40 @@
   .sketch [data-over] path {
     stroke-width: 3;
   }
+  .sketch [data-mark='strong'] path {
+    fill-opacity: 0.55;
+  }
+  .sketch [data-mark='faint'] path {
+    fill-opacity: 0.06;
+    stroke-opacity: 0.8;
+  }
+  .sketch .sign-mark path {
+    stroke: #121512;
+    stroke-width: 1.4;
+    fill-opacity: 1;
+  }
+  .sketch .sign-mark .sign-cut {
+    fill: #121512;
+    stroke: none;
+  }
+  .sketch .sign-mark .sign-ring {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+  }
+  .sketch .sign-group {
+    cursor: pointer;
+  }
+  .sketch .sign-group circle {
+    fill: #171b17;
+    stroke-width: 2.4;
+  }
+  .sketch .sign-group text {
+    fill: #fff;
+    font-size: 13px;
+    font-weight: 550;
+    pointer-events: none;
+  }
   .sketch .fault-mark {
     fill: #ff9a85;
     stroke: #121512;
@@ -914,6 +948,12 @@
     border: 1.8px solid var(--c);
     --in: color-mix(in srgb, var(--c) 36%, transparent);
     background: var(--in);
+  }
+  .swatch[data-mark='strong'] {
+    --in: color-mix(in srgb, var(--c) 72%, transparent);
+  }
+  .swatch[data-mark='faint'] {
+    --in: color-mix(in srgb, var(--c) 10%, transparent);
   }
   .swatch[data-mark='hatch'] {
     background: repeating-linear-gradient(135deg, var(--c) 0 1.5px, transparent 1.5px 4.2px);

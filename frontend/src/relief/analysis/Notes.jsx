@@ -14,7 +14,7 @@ export function LeftOut({ groups }) {
         <Warning weight="fill" />
         <b>{total === 1 ? '1 feature was left out of this result' : `${num(total)} features were left out of this result`}</b>
       </p>
-      <p>The server could not use them, so the totals are incomplete. Correct them in the source file, then open it again.</p>
+      <p>The server gives a reason for each one below. The totals do not include them.</p>
       <ul className="left-out">
         {list.flatMap(([name, features]) =>
           features.map((feature, index) => (

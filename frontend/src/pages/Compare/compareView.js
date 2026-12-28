@@ -3,9 +3,9 @@ import { compact, num } from '../../relief/lib/geo';
 /** Below this many square metres a difference is rounding, not change. The tested change brief uses the same limit. */
 export const ROUNDING = 0.0001;
 export const CHANGE = {
-  removed: { name: 'Removed area', colour: '#ff6b5e', mark: 'hatch', where: 'Ground covered in the earlier survey only' },
-  unchanged_overlap: { name: 'Unchanged area', colour: '#1b8dff', mark: 'plain', where: 'Ground covered in both surveys' },
-  added: { name: 'Added area', colour: '#26e4b0', mark: 'cross', where: 'Ground covered in the later survey only' },
+  removed: { name: 'Removed area', colour: '#ff9176', mark: 'hatch', where: 'Inside the earlier outlines only' },
+  unchanged_overlap: { name: 'Unchanged area', colour: '#86b4f8', mark: 'plain', where: 'Inside the outlines of both surveys' },
+  added: { name: 'Added area', colour: '#5fe3a4', mark: 'cross', where: 'Inside the later outlines only' },
 };
 export const SURVEYS = {
   baseline: { name: 'Earlier survey', colour: '#ffe2b8', mark: 'outline-dash' },
@@ -27,13 +27,13 @@ export function outcome({ interpretation, metrics }) {
   const net = ground(Math.abs(metrics.net_change_m2)),
     more = metrics.net_change_m2 > 0;
   return {
-    unchanged: ['The footprint did not change', 'Both surveys cover the same ground, within the precision of the calculation.'],
-    redistributed: ['Same total area, different ground', 'As much ground was added as was removed, so the totals match. The boundaries still moved.'],
-    expanded: [`The footprint grew by ${net}`, 'The later survey covers extra ground, and none was removed.'],
-    contracted: [`The footprint shrank by ${net}`, 'Part of the earlier survey is no longer covered, and nothing was added.'],
+    unchanged: ['The footprint did not change', 'Both surveys outline the same area, within the precision of the calculation.'],
+    redistributed: ['Same total area, different outlines', 'The added and removed areas are the same size, so the totals match. The outlines still differ.'],
+    expanded: [`The footprint grew by ${net}`, 'The later outlines include everything in the earlier ones, and more.'],
+    contracted: [`The footprint shrank by ${net}`, 'The later outlines lie inside the earlier ones, and nothing was added.'],
     mixed: [
       `The footprint ${more ? 'grew' : 'shrank'} by ${net} overall`,
-      'Ground was both added and removed. The overall figure alone does not show how much moved.',
+      'Some areas were added and others removed. The overall figure alone does not show both.',
     ],
   }[interpretation.category];
 }

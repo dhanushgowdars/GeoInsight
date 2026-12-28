@@ -4,9 +4,9 @@ import { resultItem, sourceItems } from '../../relief/analysis/sources';
 import { rowsOf, sectionsAlong } from './routePosition.mjs';
 
 export const LOOKS = {
-  inside: { name: 'Inside a zone', colour: '#ff4fbc', mark: 'plain', kind: 'line' },
-  route: { name: 'Routes', colour: '#ffec3a', mark: 'plain', kind: 'line' },
-  zone: { name: 'Zones', colour: '#26e4b0', mark: 'dots', kind: 'polygon' },
+  inside: { name: 'Inside a zone', colour: '#ff8f73', mark: 'plain', kind: 'line' },
+  route: { name: 'Routes', colour: '#f3ecd2', mark: 'plain', kind: 'line' },
+  zone: { name: 'Zones', colour: '#7fd8b6', mark: 'dots', kind: 'polygon' },
 };
 const measured = (items, kind) => items.filter(item => item.status === 'MEASURED' && item.kind === kind);
 const touches = (a, b) => a && b && a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];

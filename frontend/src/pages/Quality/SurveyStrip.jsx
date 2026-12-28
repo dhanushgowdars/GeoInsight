@@ -1,63 +1,69 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { num } from '../../relief/lib/geo';
 import { useSize } from '../../relief/lib/useSize';
 import { LEVELS } from './findings';
 
 const TALL = 30,
-  RISE = { ERROR: 30, WARNING: 20, CLEAR: 9 },
-  WORST = ['ERROR', 'WARNING', 'CLEAR'];
+  BASE = 3,
+  WORST = ['INVALID', 'ERROR', 'WARNING', 'UNSUPPORTED', 'CLEAR'],
+  FAILED = ['INVALID', 'ERROR'];
+const STEPS = [1, 2, 5].flatMap((_, i, all) => [1, 10, 100, 1000, 10000].map(power => all[i] * power)).sort((a, b) => a - b);
 
 /**
- * Every feature of the file as one mark, in file order. Height shows how serious it is, so the picture works without colour.
- * Long files put several features in one mark, which then shows the most serious of them.
+ * Where in the file the findings are. The file runs from left to right, and a column rises where there are findings.
+ * A long file puts several features in one column. It is then as high as the number of findings in it.
  */
 export function SurveyStrip({ items, selected, hoveredIndex, onSelect, onHover }) {
   const [ref, width] = useSize(),
+    [aim, setAim] = useState(-1),
     slots = Math.min(items.length, Math.max(1, Math.floor(width / 5))),
-    step = Math.min(width / slots, 26);
-  const cells = useMemo(
-    () =>
-      Array.from({ length: slots }, (_, slot) => {
-        const from = Math.floor((slot * items.length) / slots),
-          group = items.slice(from, Math.max(from + 1, Math.floor(((slot + 1) * items.length) / slots))),
-          level = WORST.find(key => group.some(item => item.level === key));
-        return { from, to: from + group.length, level, pick: group.find(item => item.level === level) };
-      }),
-    [items, slots],
-  );
-  const cellAt = index => (index == null ? -1 : cells.findIndex(cell => index >= cell.from && index < cell.to)),
-    place = item => items.indexOf(item),
-    on = cellAt(selected ? place(items.find(item => item.index === selected.index)) : null),
-    over = cellAt(hoveredIndex == null ? null : place(items.find(item => item.index === hoveredIndex)));
-  const find = event => {
-    const box = event.currentTarget.getBoundingClientRect();
-    return cells[Math.min(cells.length - 1, Math.max(0, Math.floor((event.clientX - box.left) / step)))];
+    grouped = slots < items.length,
+    step = width / slots;
+  const cells = useMemo(() => {
+    const list = Array.from({ length: slots }, (_, slot) => {
+      const from = Math.floor((slot * items.length) / slots),
+        group = items.slice(from, Math.max(from + 1, Math.floor(((slot + 1) * items.length) / slots))),
+        level = WORST.find(key => group.some(item => item.level === key));
+      return { from, to: from + group.length, level, count: group.filter(item => item.findings.length).length, pick: group.find(item => item.level === level) };
+    });
+    const most = Math.max(...list.map(cell => cell.count), 1);
+    return list.map(cell => ({
+      ...cell,
+      high: !cell.count ? BASE : grouped ? 10 + (20 * cell.count) / most : FAILED.includes(cell.level) ? TALL : 18,
+    }));
+  }, [items, slots, grouped]);
+  const cellAt = index => {
+    const place = index == null ? -1 : items.findIndex(item => item.index === index);
+    return place < 0 ? -1 : cells.findIndex(cell => place >= cell.from && place < cell.to);
   };
-  const mark = (cell, index, extra) => (
-    <rect
-      key={index}
-      x={index * step + 0.5}
-      y={TALL - RISE[cell.level]}
-      width={Math.max(step - (step > 8 ? 2.5 : 1.2), 1.5)}
-      height={RISE[cell.level]}
-      rx={Math.min(1.5, step / 4)}
-      fill={LEVELS[cell.level].colour}
-      {...extra}
-    />
-  );
+  const on = cellAt(selected?.index),
+    over = aim >= 0 && aim < cells.length ? aim : cellAt(hoveredIndex),
+    shown = cells[over >= 0 ? over : on];
+  const at = event => Math.min(cells.length - 1, Math.max(0, Math.floor((event.clientX - event.currentTarget.getBoundingClientRect().left) / step)));
+  const every = STEPS.find(size => (size / items.length) * width >= 90) || items.length,
+    ticks = [1, ...Array.from({ length: Math.floor(items.length / every) }, (_, i) => (i + 1) * every)].filter(
+      record => record === 1 || (record / items.length) * width > 70,
+    );
+  const says = cell =>
+    cell.to - cell.from === 1
+      ? `Record ${num(cell.from + 1)}, ${cell.pick.name}: ${LEVELS[cell.level].name.toLowerCase()}`
+      : `Records ${num(cell.from + 1)} to ${num(cell.to)}: ${cell.count ? `${num(cell.count)} with findings` : 'no findings'}`;
   return (
     <figure className="survey-strip">
       <figcaption>
-        <b>The whole file, in file order</b>
+        <b>Where in the file the findings are</b>
         <span>
-          {slots < items.length ? `Each mark is about ${num(Math.round(items.length / slots))} features and shows the most serious. ` : ''}Tall marks cannot be
-          used, medium marks need a check.
+          {shown
+            ? says(shown)
+            : grouped
+              ? `Each column is about ${num(Math.round(items.length / slots))} records. The higher it is, the more of them have findings.`
+              : 'Each column is one record. Raised columns have findings.'}
         </span>
       </figcaption>
       <div ref={ref}>
         <svg
           width={width}
-          height={TALL + 6}
+          height={TALL + 22}
           role="slider"
           tabIndex={0}
           aria-label="Feature in file order"
@@ -67,9 +73,16 @@ export function SurveyStrip({ items, selected, hoveredIndex, onSelect, onHover }
           aria-valuetext={
             selected ? `${selected.name}, ${LEVELS[items.find(item => item.index === selected.index)?.level || 'CLEAR'].name}` : 'Nothing selected'
           }
-          onClick={event => onSelect(find(event).pick.index)}
-          onPointerMove={event => event.pointerType === 'mouse' && onHover(find(event).pick.index)}
-          onPointerLeave={() => onHover(null)}
+          onClick={event => onSelect(cells[at(event)].pick.index)}
+          onPointerMove={event => {
+            if (event.pointerType !== 'mouse') return;
+            setAim(at(event));
+            onHover(cells[at(event)].pick.index);
+          }}
+          onPointerLeave={() => {
+            setAim(-1);
+            onHover(null);
+          }}
           onKeyDown={event => {
             const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key],
               now = selected ? items.findIndex(item => item.index === selected.index) : by > 0 ? -1 : items.length;
@@ -79,12 +92,40 @@ export function SurveyStrip({ items, selected, hoveredIndex, onSelect, onHover }
             onSelect(items[next].index);
           }}
         >
-          {cells.map((cell, index) => mark(cell, index, { opacity: on >= 0 && on !== index && over !== index ? 0.6 : 1 }))}
+          {cells.map((cell, index) => {
+            const hollow = cell.count > 0 && !FAILED.includes(cell.level),
+              inset = hollow ? 0.8 : 0;
+            return (
+              <rect
+                key={index}
+                data-level={cell.level}
+                x={index * step + 0.5 + inset}
+                y={TALL - cell.high + inset}
+                width={Math.max(step - (step > 8 ? 2.5 : 1.2) - inset * 2, 1.5)}
+                height={cell.high - inset * 2}
+                rx={Math.min(1.5, step / 4)}
+                fill={hollow ? 'none' : LEVELS[cell.level].colour}
+                stroke={hollow ? LEVELS[cell.level].colour : undefined}
+                strokeWidth={hollow ? 1.6 : undefined}
+                opacity={cell.count ? 1 : 0.42}
+              />
+            );
+          })}
           {[...new Set([over, on])]
             .filter(index => index >= 0)
             .map(index => (
-              <path key={`at-${index}`} d={`M${index * step + step / 2 - 4} ${TALL + 6}l4 -4l4 4z`} fill="#fff" />
+              <path key={`at-${index}`} d={`M${index * step + step / 2 - 4.5} ${TALL + 6.5}l4.5 -4.5l4.5 4.5z`} fill="#fff" />
             ))}
+          {ticks.map(record => (
+            <text
+              key={record}
+              x={record === 1 ? 0 : (record / items.length) * width - step / 2}
+              y={TALL + 19}
+              textAnchor={record === 1 ? 'start' : record > items.length * 0.97 ? 'end' : 'middle'}
+            >
+              {record === 1 ? 'Record 1' : num(record)}
+            </text>
+          ))}
         </svg>
       </div>
     </figure>

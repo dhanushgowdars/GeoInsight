@@ -44,9 +44,11 @@ export function marksFor(layers) {
 export const DASHES = { dash: [5, 1.1], dots: [0.1, 2], plain: [1, 0] };
 
 const pictures = new Map();
-/** A small tile the map repeats inside an area: a light tint of the colour with its pattern on top. */
-export function tile(mark, colour) {
-  const key = `${mark}:${colour}`;
+// How strongly a finely drawn area is tinted. A pattern sits on a light tint; `strong` is for the result itself.
+const TINT = { faint: 0.05, plain: 0.2, strong: 0.5 };
+/** A small tile the map repeats inside an area: a light tint of the colour with its pattern on top. `fine` is for plans. */
+export function tile(mark, colour, fine = false) {
+  const key = `${mark}:${colour}:${fine}`;
   if (pictures.has(key)) return pictures.get(key);
   const size = 20,
     canvas = document.createElement('canvas');
@@ -58,12 +60,12 @@ export function tile(mark, colour) {
     pictures.set(key, none);
     return none;
   }
-  c.globalAlpha = mark === 'plain' ? 0.46 : 0.42;
+  c.globalAlpha = fine ? (TINT[mark] ?? 0.16) : mark === 'plain' ? 0.46 : 0.42;
   c.fillStyle = colour;
   c.fillRect(0, 0, size, size);
-  c.globalAlpha = 0.95;
+  c.globalAlpha = fine ? 0.7 : 0.95;
   c.strokeStyle = colour;
-  c.lineWidth = 3.4;
+  c.lineWidth = fine ? 2 : 3.4;
   if (mark === 'hatch') {
     c.beginPath();
     [
@@ -78,11 +80,11 @@ export function tile(mark, colour) {
   }
   if (mark === 'dots') {
     c.beginPath();
-    c.arc(10, 10, 3.4, 0, 7);
+    c.arc(10, 10, fine ? 2.4 : 3.4, 0, 7);
     c.fill();
   }
   if (mark === 'cross') {
-    c.lineWidth = 2.8;
+    c.lineWidth = fine ? 1.6 : 2.8;
     c.beginPath();
     c.moveTo(10, 0);
     c.lineTo(10, 20);
@@ -93,6 +95,36 @@ export function tile(mark, colour) {
   const image = c.getImageData(0, 0, size, size);
   pictures.set(key, image);
   return image;
+}
+/**
+ * The signs for findings, on a 16 unit square. Each has its own form, so they can be told apart without colour.
+ * `cut` is drawn in the dark of the page. The map, the list and the key use the same drawings.
+ */
+export const SIGNS = {
+  INVALID: { colour: '#ff9176', shape: 'M8 1L15 8L8 15L1 8Z' },
+  ERROR: { colour: '#ff9176', shape: 'M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13Z', cut: 'M4.6 6.9H11.4V9.1H4.6Z' },
+  UNSUPPORTED: { colour: '#c0a2ff', shape: 'M2.5 2.5H13.5V13.5H2.5Z', cut: 'M5.6 5.6H10.4V10.4H5.6Z' },
+  WARNING: { colour: '#f3c843', shape: 'M8 1.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13Z', cut: 'M8 4.9a3.1 3.1 0 1 0 0 6.2a3.1 3.1 0 1 0 0-6.2Z' },
+};
+export function signPicture(kind) {
+  const { colour, shape, cut } = SIGNS[kind],
+    canvas = document.createElement('canvas'),
+    size = 40;
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  c.translate(5, 5);
+  c.scale(30 / 16, 30 / 16);
+  c.lineJoin = 'round';
+  c.lineWidth = 3;
+  c.strokeStyle = '#121512';
+  c.stroke(new Path2D(shape));
+  c.fillStyle = colour;
+  c.fill(new Path2D(shape));
+  if (cut) {
+    c.fillStyle = '#121512';
+    c.fill(new Path2D(cut));
+  }
+  return c.getImageData(0, 0, size, size);
 }
 /** The warning sign placed where a feature could not be drawn. */
 export function warningSign() {

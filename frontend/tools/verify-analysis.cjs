@@ -233,15 +233,11 @@ const groups = {
     await go(page, 'quality');
     check(
       'quality starts with one clear input',
-      (await page.locator('.start .slot').count()) === 1 && /Find what is wrong/.test(await text(page.locator('h1'))),
+      (await page.locator('.start .slot').count()) === 1 && /Check every feature/.test(await text(page.locator('h1'))),
     );
-    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.getByRole('button', { name: 'Check with known values' }).click();
     await page.locator('.verdict').waitFor();
-    check(
-      'the sample opens with the verdict',
-      /1 of 3 features cannot be used/.test(await text(page.locator('.verdict'))),
-      await text(page.locator('.verdict')),
-    );
+    check('the sample opens with the verdict', /1 of 3 features has findings/.test(await text(page.locator('.verdict'))), await text(page.locator('.verdict')));
     check('the sample matches its known values', /all 5 known values match/.test(await text(page.locator('.sample-check'))));
     await page.locator('.sample-check').click();
     check(
@@ -259,7 +255,9 @@ const groups = {
       facts = await text(page.locator('.verdict'));
     check(
       'counts are the server’s',
-      facts.includes(`${summary.measured} measured`) && facts.includes(`${summary.not_applicable} points`) && facts.includes(`${summary.failed} not measured`),
+      facts.includes(`${summary.measured} Measured`) &&
+        facts.includes(`${summary.not_applicable} Position only`) &&
+        facts.includes(`${summary.failed} Not measured`),
       facts,
     );
     check('a new file no longer claims to be the sample', !(await page.locator('.sample-check').count()));
@@ -291,7 +289,10 @@ const groups = {
     check('arrow keys step through the list', !/Nugu Reservoir/.test(await text(page.locator('.side h2'))));
     await page.keyboard.press('Escape');
     check('Escape goes back to the list', (await page.locator('.verdict').count()) === 1);
-    await page.getByRole('button', { name: /^No findings/ }).click();
+    await page
+      .locator('.chips')
+      .getByRole('button', { name: /^No findings/ })
+      .click();
     const search = page.getByLabel('Search the features');
     await search.fill('self-intersection');
     await page.waitForFunction(() => document.querySelectorAll('.result').length === 1);
@@ -348,12 +349,12 @@ const groups = {
     await page.locator('.verdict').waitFor();
     check(
       'a clean Shapefile passes',
-      /The only feature passed every check/.test(await text(page.locator('.verdict'))) &&
-        /not whether the survey is right on the ground/.test(await text(page.locator('.side'))),
+      /No findings for the only feature/.test(await text(page.locator('.verdict'))) &&
+        /not whether the survey is accurate on the ground/.test(await text(page.locator('.side'))),
     );
     await put(page, 'Survey file', sample('mixed.kml'));
     await page.locator('.verdict', { hasText: '3 features' }).waitFor();
-    check('KML works', /All 3 features passed/.test(await text(page.locator('.verdict'))));
+    check('KML works', /No findings for any of the 3 features/.test(await text(page.locator('.verdict'))));
     const long = 'ನುಗು ಜಲಾಶಯದ ಎಡದಂಡೆ ಕಾಲುವೆಯ ಅತಿ ಉದ್ದವಾದ ಹೆಸರು '.repeat(4);
     await put(
       page,
@@ -377,6 +378,31 @@ const groups = {
       (await page.locator('.cause header').count()) === new Set(report.issues.map(issue => issue.code)).size,
       report.issues.map(issue => issue.code),
     );
+    const level = issue =>
+      issue.code === 'INVALID_GEOMETRY'
+        ? 'Invalid geometry'
+        : issue.severity === 'ERROR'
+          ? 'Measurement unavailable'
+          : issue.code === 'UNSUPPORTED_GEOMETRY'
+            ? 'Non-measurable type'
+            : 'Needs review';
+    const expected = {};
+    report.issues.forEach(issue => {
+      expected[level(issue)] = (expected[level(issue)] || 0) + 1;
+    });
+    expected['No findings'] = report.summary.total_features - new Set(report.issues.map(issue => issue.feature_index)).size;
+    const key = Object.fromEntries(
+      await page
+        .locator('.key button[aria-pressed]')
+        .evaluateAll(all => all.map(e => [e.querySelector('span').innerText, Number(e.querySelector('small').innerText)])),
+    );
+    check(
+      'the key counts each kind of finding as the server reports it',
+      JSON.stringify(Object.entries(key).sort()) === JSON.stringify(Object.entries(expected).sort()),
+      [key, expected],
+    );
+    check('an unavailable measurement is not called an invalid shape', key['Measurement unavailable'] >= 2 && key['Invalid geometry'] === 1, key);
+    check('no wording says a feature is useless', !/cannot be used|useless|trusted/i.test(side), side);
     check('no code is shown raw', !/[A-Z]+_[A-Z]+/.test(side), side);
     await page.locator('.result', { hasText: 'No shape' }).click();
     check('a feature without a place says so', /not on the map/.test(await text(page.locator('.side'))));
@@ -387,6 +413,17 @@ const groups = {
     await page.waitForFunction(() => document.querySelectorAll('.result').length === 2);
     await page.locator('.result', { hasText: 'Repeated ID' }).click();
     check('repeated IDs are kept apart', /record 8 of 8/.test(await text(page.locator('.side-title'))));
+    // A shape that was measured, but with a warning.
+    await put(page, 'Survey file', collection('test-wide.geojson', [area(0, 40, 9, 6, { name: 'Wide' }), area(1, 41, 0.01, 0.01, { name: 'Small' })]));
+    await page.locator('.verdict', { hasText: '1 of 2' }).waitFor();
+    const wide = await json(page, `/api/files/${(await ids(page)).at(-1)}/quality/`);
+    check(
+      'a measured feature with a warning needs review, and is still counted as measured',
+      /Needs review 1/.test(await text(page.locator('.key'))) && wide.summary.measured === 2 && /2 Measured/.test(await text(page.locator('.verdict'))),
+      wide.issues,
+    );
+    await page.locator('.result').first().click();
+    check('its value is shown together with the warning', /measured with the warning above/.test(await text(page.locator('.side'))));
     // A large file.
     const many = [];
     for (let i = 0; i < 3000; i += 1)
@@ -398,11 +435,128 @@ const groups = {
     await put(page, 'Survey file', collection('test-large.geojson', many));
     await page.locator('.verdict', { hasText: '60 of 3,000' }).waitFor({ timeout: 40000 });
     check('3,000 features open', await reach(page.locator('.result'), 40));
-    check('the strip says it groups features', /Each mark is about \d+ features/.test(await text(page.locator('.survey-strip'))));
+    check('the strip says it groups features', /Each column is about \d+ records/.test(await text(page.locator('.survey-strip'))));
     const started = Date.now();
     await page.getByLabel('Search the features').fill('plot 2008');
     await page.locator('.result', { hasText: 'Plot 2008' }).waitFor();
     check('search in 3,000 features answers quickly', Date.now() - started < 1500, Date.now() - started);
+  },
+  /** Grouped signs, isolation and the key, on the example with 49 findings close together. */
+  async 'quality-groups'(page) {
+    await go(page, 'quality');
+    await page.getByRole('button', { name: 'Open the example' }).click();
+    await page.locator('.verdict').waitFor();
+    const report = await json(page, `/api/files/${(await ids(page)).at(-1)}/quality/`),
+      found = new Set(report.issues.map(issue => issue.feature_index)).size;
+    check('the example says what is invented', /damaged on purpose/.test(await text(page.locator('.example-note'))));
+    check(
+      'the headline counts features with findings',
+      (await text(page.locator('.verdict h1'))) === `${found} of ${report.summary.total_features} features have findings`,
+    );
+    const signs = () =>
+      page.evaluate(() => ({
+        groups: [...document.querySelectorAll('.sign-group text')].reduce((sum, e) => sum + Number(e.textContent), 0),
+        many: document.querySelectorAll('.sign-group').length,
+        single: document.querySelectorAll('.sign-mark').length,
+      }));
+    const first = await signs(),
+      missing = Number(/(\d+) features? with findings ha(?:s|ve) no position/.exec(await text(page.locator('.verdict')))?.[1] || 0);
+    check('every finding is on the map, in a group, or named as having no position', first.groups + first.single + missing === found, [first, missing, found]);
+    check('close findings are gathered', first.many > 0 && first.many + first.single < found / 3, first);
+    check(
+      'every finding is in the list',
+      (await page.locator('.cause small').evaluateAll(all => all.filter(e => e.closest('header')).reduce((sum, e) => sum + Number(e.innerText), 0))) ===
+        report.issues.length,
+    );
+    const all = await page.locator('.sketch > g').count();
+    await page.getByRole('switch', { name: 'Only features with findings' }).click();
+    const after = await signs();
+    check(
+      'the rest can be taken off the map without losing a finding',
+      (await page.locator('.sketch > g').count()) < all / 5 && after.groups + after.single === first.groups + first.single,
+      after,
+    );
+    await page.locator('.key button', { hasText: 'Invalid geometry' }).click();
+    const fewer = await signs();
+    check('each kind of finding has its own switch', fewer.groups + fewer.single < after.groups + after.single, fewer);
+    await page.locator('.key button', { hasText: 'Invalid geometry' }).click();
+    const group = page.locator('.sign-group').first(),
+      size = Number(await group.locator('text').textContent());
+    await group.locator('circle').click();
+    await page.locator('.near').waitFor();
+    check(
+      'opening a group lists exactly its findings',
+      (await page.locator('.cause .result').count()) === size && (await text(page.locator('.near'))).startsWith(`${size} findings`),
+      size,
+    );
+    const open = await signs();
+    check('and moves close enough to tell them apart', open.many + open.single > 3, open);
+    await layout(page, 'an open group');
+    await page.locator('.near').click();
+    check('the whole list comes back', !(await page.locator('.near').count()));
+    await page.locator('.survey-strip svg').hover({ position: { x: 5, y: 10 } });
+    check(
+      'the strip names the records under the pointer',
+      /^Where in the file the findings are Records 1 to \d+: no findings$/.test(await text(page.locator('.survey-strip figcaption'))),
+      await text(page.locator('.survey-strip figcaption')),
+    );
+  },
+  /** The real map: from above by default, terrain on request, and a group that opens. */
+  async 'quality-map'(page) {
+    await go(page, 'quality', '?graphics=light');
+    await page.getByRole('button', { name: 'Open the example' }).click();
+    await page.locator('.verdict').waitFor();
+    await page.locator('.map[aria-busy=false]').waitFor({ timeout: 30000 });
+    // The scale is only shown while the map is seen straight from above.
+    await page.locator('.scale-bar').waitFor();
+    check('the map opens from above', (await page.getByRole('button', { name: '3D terrain' }).getAttribute('aria-pressed')) === 'false');
+    await page.waitForTimeout(1500);
+    const box = await page.locator('.map-canvas').boundingBox();
+    let hit = false;
+    for (let x = 0.36; x < 0.86 && !hit; x += 0.02)
+      for (let y = 0.2; y < 0.66 && !hit; y += 0.035) {
+        await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+        await page.waitForTimeout(25);
+        hit = (await page.locator('.near').count()) > 0;
+        if (!hit && (await page.locator('.back').count())) await page.keyboard.press('Escape');
+      }
+    check('a group on the map opens its findings', hit && (await page.locator('.cause .result').count()) > 1);
+    await page.getByRole('button', { name: '3D terrain' }).click();
+    await page.locator('.scale-bar').waitFor({ state: 'detached' });
+    check('terrain can still be raised', (await page.getByRole('button', { name: '3D terrain' }).getAttribute('aria-pressed')) === 'true');
+    await page.getByRole('button', { name: '3D terrain' }).click();
+    await page.locator('.scale-bar').waitFor();
+    check('and laid flat again', true);
+  },
+  /** The examples: each opens through the normal upload, and says what is real and what is invented. */
+  async examples(page) {
+    for (const [tool, done, note] of [
+      ['quality', '.verdict', /outlines damaged on purpose/],
+      ['compare', '.dock', /second is invented/],
+      ['topology', '.gaps', /not land records/],
+      ['routes', '.dock', /buffer is invented/],
+    ]) {
+      await go(page, tool, '?graphics=light');
+      await page.getByRole('button', { name: 'Open the example' }).click();
+      await page.locator(done).waitFor();
+      check(`${tool}: the example is labelled`, note.test(await text(page.locator('.example-note'))));
+      await page.locator('.map[aria-busy=false]').waitFor({ timeout: 30000 });
+      check(`${tool}: the map opens from above`, await reach(page.locator('.scale-bar'), 1));
+      await layout(page, `${tool} example`);
+    }
+  },
+  async 'examples-phone'(page) {
+    for (const [tool, done] of [
+      ['quality', '.verdict'],
+      ['compare', '.dock'],
+      ['topology', '.gaps'],
+      ['routes', '.dock'],
+    ]) {
+      await go(page, tool);
+      await page.getByRole('button', { name: 'Open the example' }).tap();
+      await page.locator(done).waitFor();
+      await layout(page, `${tool} example on a phone`);
+    }
   },
   async 'quality-errors'(page) {
     await go(page, 'quality');
@@ -428,14 +582,14 @@ const groups = {
     fail = false;
     await page.getByRole('button', { name: 'Try again' }).click();
     await page.locator('.verdict').waitFor();
-    check('Try again completes it', /All 3 features/.test(await text(page.locator('.verdict'))));
+    check('Try again completes it', /any of the 3 features/.test(await text(page.locator('.verdict'))));
     // A failed replacement keeps the open file.
     await page.route('**/api/files/', route => route.abort());
     await put(page, 'Survey file', sample('plot-utm43n.zip'));
     await page.locator('.toast.bad').waitFor();
     check(
       'a lost connection keeps the open result',
-      /could not be reached/.test(await text(page.locator('.toast.bad'))) && /All 3 features/.test(await text(page.locator('.verdict'))),
+      /could not be reached/.test(await text(page.locator('.toast.bad'))) && /any of the 3 features/.test(await text(page.locator('.verdict'))),
     );
     await page.unroute('**/api/files/');
     await page.locator('.toast.bad').getByRole('button', { name: 'Try again' }).click();
@@ -456,7 +610,7 @@ const groups = {
     await page.locator('.start .slot').click();
     await page.getByRole('menuitem', { name: /mixed\.kml/ }).click();
     await page.locator('.verdict').waitFor();
-    check('a recent file opens', /All 3 features/.test(await text(page.locator('.verdict'))));
+    check('a recent file opens', /any of the 3 features/.test(await text(page.locator('.verdict'))));
     await page.keyboard.press('Control+k');
     await page.locator('[cmdk-input]').fill('start again');
     await page.keyboard.press('Enter');
@@ -481,10 +635,10 @@ const groups = {
       'compare asks for an earlier and a later survey',
       (await page.locator('.start .slot').allInnerTexts()).map(t => t.split('\n')[0]).join() === 'Earlier survey,Later survey',
     );
-    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.getByRole('button', { name: 'Check with known values' }).click();
     await page.locator('.dock').waitFor();
     check('the sample matches its known values', /all 6 known values match/.test(await text(page.locator('.sample-check'))));
-    check('equal totals are not called “no change”', /Same total area, different ground/.test(await text(page.locator('.told h1'))));
+    check('equal totals are not called “no change”', /Same total area, different outlines/.test(await text(page.locator('.told h1'))));
     const [first, second] = surveys();
     await put(page, 'Earlier survey', first);
     await page.locator('.top .slot', { hasText: first.name }).waitFor();
@@ -714,7 +868,7 @@ const groups = {
   },
   async 'compare-map'(page) {
     await go(page, 'compare', '?graphics=light');
-    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.getByRole('button', { name: 'Check with known values' }).click();
     await page.locator('.dock').waitFor();
     await page.locator('.map[aria-busy=false]').waitFor({ timeout: 30000 });
     await page.keyboard.press('3');
@@ -745,7 +899,7 @@ const groups = {
   async 'compare-phone'(page) {
     await go(page, 'compare');
     await layout(page, 'compare start on a phone');
-    await page.getByRole('button', { name: 'Try the sample' }).tap();
+    await page.getByRole('button', { name: 'Check with known values' }).tap();
     await page.locator('.dock').waitFor();
     await layout(page, 'compare on a phone');
     await page.getByRole('radio', { name: 'Side by side' }).tap();
@@ -766,7 +920,7 @@ const groups = {
       'topology asks for parcels and an optional boundary',
       /Parcels/.test(await text(page.locator('.start .slot').first())) && /Optional/.test(await text(page.locator('.start .slot').last())),
     );
-    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.getByRole('button', { name: 'Check with known values' }).click();
     await page.locator('.verdict').waitFor();
     check(
       'the sample matches its known values',
@@ -774,7 +928,7 @@ const groups = {
     );
     check(
       'without a boundary it says that gaps were not checked',
-      /Gaps were not checked/.test(await text(page.locator('.add-boundary'))) && !(await page.locator('.gaps').count()),
+      /Coverage was not checked/.test(await text(page.locator('.add-boundary'))) && !(await page.locator('.gaps').count()),
     );
     await put(page, 'Parcels', parcels());
     await page.locator('.verdict', { hasText: '7 parcels were checked' }).waitFor();
@@ -787,7 +941,11 @@ const groups = {
       result = await json(page, '/api/analysis/topology', { file_id: a, reference_file_id: b }),
       issues = [...result.overlap_issues].sort((x, y) => y.overlap_area_m2 - x.overlap_area_m2);
     check('every overlap has a picture', (await page.locator('.tile-pair').count()) === issues.length && issues.length >= 4);
-    check('the picture shows both parcels and the shared ground', (await page.locator('.tile-pair').first().locator('path').count()) === 4);
+    check(
+      'the picture shows both parcels and the shared area',
+      (await page.locator('.tile-pair').first().locator('.pair-area').count()) === 2 &&
+        (await page.locator('.tile-pair').first().locator('.shared').count()) === 1,
+    );
     // Every finding, one after another, against the server.
     await page.locator('.tile-pair').first().click();
     let right = 0;
@@ -804,8 +962,19 @@ const groups = {
     }
     check('every finding has the exact area and both IDs of the server', right === issues.length, right);
     check('only the two parcels and their overlap stay on the map', (await page.locator('.sketch g').count()) === 3);
-    check('the key names the two parcels', /Plot/.test(await text(page.locator('.legend'))) && /Shared ground/.test(await text(page.locator('.legend'))));
-    check('the meaning is explained', /Both parcels claim this ground/.test(await text(page.locator('.side'))));
+    check('the key names the two parcels', /Plot/.test(await text(page.locator('.legend'))) && /Shared area/.test(await text(page.locator('.legend'))));
+    const finding = await text(page.locator('.side'));
+    check(
+      'the finding is stated as geometry, and says nothing about who is right',
+      /These parcel boundaries overlap by [\d.,]+ (ha|m²)\./.test(finding) && /about geometry only/.test(finding) && !/claim/i.test(finding),
+      finding,
+    );
+    check(
+      'the plan has both letters and a scale',
+      (await page.locator('.pair-letter').count()) === 2 && /\d+ k?m, north up/.test(await page.locator('.pair-bar').textContent()),
+    );
+    await page.getByRole('radio', { name: 'Zoom to both parcels' }).click();
+    check('the map can show both parcels instead', (await page.getByRole('radio', { name: 'Zoom to both parcels' }).getAttribute('aria-checked')) === 'true');
     await layout(page, 'an overlap');
     await page.locator('.pair-list .result').first().click();
     const parcel = await text(page.locator('.side'));
@@ -893,7 +1062,7 @@ const groups = {
       'touching parcels are not overlaps',
       /No parcels overlap/.test(await text(page.locator('.verdict'))) &&
         /2 parcels were checked/.test(await text(page.locator('.verdict'))) &&
-        /keeps to its own ground/.test(await text(page.locator('.none'))),
+        /No parcel boundaries overlap/.test(await text(page.locator('.none'))),
       await text(page.locator('.side')),
     );
     // Repeated IDs. Only place can tell them apart; where it cannot, nothing is claimed.
@@ -906,7 +1075,7 @@ const groups = {
         area(8.1, 46.5, 0.01, 0.01, { name: 'Far' }, 'same'),
       ]),
     );
-    await page.locator('.tile-pair', { hasText: 'North and Middle' }).waitFor();
+    await page.locator('.tile-pair', { hasText: /North\s*Middle/ }).waitFor();
     check('a repeated ID is matched to the parcel at the overlap', true);
     await put(
       page,
@@ -917,7 +1086,10 @@ const groups = {
         area(8.004, 46.5, 0.01, 0.01, { name: 'Three' }, 'same'),
       ]),
     );
-    await page.locator('.tile-pair', { hasText: 'same and same' }).first().click();
+    await page
+      .locator('.tile-pair', { hasText: /same\s*same/ })
+      .first()
+      .click();
     check('when it stays unclear, the page says so', /cannot tell which parcels are meant/.test(await text(page.locator('.side'))));
     // Partial.
     await put(
@@ -955,12 +1127,12 @@ const groups = {
     await page.locator('.verdict').waitFor();
     await layout(page, 'topology on a phone');
     await page.locator('.tile-pair').first().tap();
-    await page.locator('.pair-large').waitFor();
+    await page.locator('.pair-plan').waitFor();
     await layout(page, 'an overlap on a phone');
   },
   async routes(page) {
     await go(page, 'routes');
-    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.getByRole('button', { name: 'Check with known values' }).click();
     await page.locator('.dock').waitFor();
     check(
       'the sample matches its known values',
@@ -1138,7 +1310,7 @@ const groups = {
   async 'routes-phone'(page) {
     await go(page, 'routes');
     await layout(page, 'routes start on a phone');
-    await page.getByRole('button', { name: 'Try the sample' }).tap();
+    await page.getByRole('button', { name: 'Check with known values' }).tap();
     await page.locator('.dock').waitFor();
     await layout(page, 'routes on a phone');
     await page.locator('.lane-row button').first().tap();

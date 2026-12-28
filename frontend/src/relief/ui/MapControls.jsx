@@ -51,7 +51,7 @@ export function MapControls({ view, map, phone, calm, onFit, fitTip = 'Bring eve
                   on={light}
                   onClick={() => {
                     setLight(!light);
-                    setLook({ ...look, solid: light });
+                    setLook({ ...look, solid: light && !view.flat });
                   }}
                 >
                   <span>Lighter map for slow devices</span>

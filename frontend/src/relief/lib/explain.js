@@ -1,10 +1,6 @@
 // Plain sentences for the codes the API returns. The server's own message is always shown next to them.
 const REASONS = [
-  [
-    /self-intersection|ring self/i,
-    'Its outline crosses itself, so its area cannot be trusted.',
-    'Fix the crossing in the source file, then open the file again.',
-  ],
+  [/self-intersection|ring self/i, 'Its outline crosses itself, so it was not measured.', 'Fix the crossing in the source file, then open the file again.'],
   [/too few points|at least/i, 'Its outline has too few points to make a shape.', 'Redraw the shape in the source file, then open the file again.'],
   [
     /hole lies outside|nested|interior/i,

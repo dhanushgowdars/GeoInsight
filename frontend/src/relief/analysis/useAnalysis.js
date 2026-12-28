@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getMeasuredDataset, sampleAsFile, uploadDataset } from '../../services/geospatialService';
 import { DEMOS, verifyDemo } from '../../pages/SpatialIntelligence/demoContracts.mjs';
 import { kindOf } from '../lib/geo';
+import { EXAMPLES } from './examples';
 import { present } from '../lib/present';
 import { addRecent, readRecent } from '../lib/recent';
 
@@ -158,34 +159,40 @@ export function useAnalysis({ tool, roles, execute }) {
     [analyse],
   );
 
-  /** The tool's own sample files, sent through the same upload as any other file. */
-  const sample = useCallback(async () => {
-    stop();
-    const controller = new AbortController(),
-      current = () => loads.current.sample === controller;
-    loads.current.sample = controller;
-    setProblem(null);
-    setLoading({ sample: { filename: DEMOS[tool].files.length > 1 ? 'Sample files' : 'Sample file', stage: 'Checking and measuring features' } });
-    try {
-      const entries = await Promise.all(
-        DEMOS[tool].files.map(async ({ role, name }) => {
-          const file = await sampleAsFile({ path: `/samples/${name}`, file: name, type: 'application/geo+json' }, controller.signal);
-          return [role, { ...read(await put(file, controller.signal, () => {})), sample: name }];
-        }),
-      );
-      if (!current()) return;
-      files.current = Object.fromEntries(entries);
-      await analyse(files.current);
-    } catch (exception) {
-      if (current() && exception?.name !== 'AbortError')
-        setProblem({ text: exception?.message || 'The sample could not be opened.', again: exception?.retry ? { sample: true } : null });
-    } finally {
-      if (current()) {
-        delete loads.current.sample;
-        setLoading({});
+  /** Prepared files, sent through the same upload as any other file. `example` files show a real place; the others have known answers. */
+  const prepared = useCallback(
+    async example => {
+      const list = example ? EXAMPLES[tool].files : DEMOS[tool].files;
+      stop();
+      const controller = new AbortController(),
+        current = () => loads.current.sample === controller;
+      loads.current.sample = controller;
+      setProblem(null);
+      setLoading({ sample: { filename: `${example ? 'Example' : 'Sample'} ${list.length > 1 ? 'files' : 'file'}`, stage: 'Checking and measuring features' } });
+      try {
+        const entries = await Promise.all(
+          list.map(async ({ role, name }) => {
+            const file = await sampleAsFile({ path: `/samples/${name}`, file: name.split('/').pop(), type: 'application/geo+json' }, controller.signal);
+            return [role, { ...read(await put(file, controller.signal, () => {})), sample: name }];
+          }),
+        );
+        if (!current()) return;
+        files.current = Object.fromEntries(entries);
+        await analyse(files.current);
+      } catch (exception) {
+        if (current() && exception?.name !== 'AbortError')
+          setProblem({ text: exception?.message || 'The sample could not be opened.', again: exception?.retry ? { prepared: true, example } : null });
+      } finally {
+        if (current()) {
+          delete loads.current.sample;
+          setLoading({});
+        }
       }
-    }
-  }, [analyse, put, stop, tool]);
+    },
+    [analyse, put, stop, tool],
+  );
+  const sample = useCallback(() => prepared(false), [prepared]),
+    example = useCallback(() => prepared(true), [prepared]);
 
   const retry = useCallback(() => analyse(files.current), [analyse]);
   useEffect(() => stop, [stop]);
@@ -216,7 +223,7 @@ export function useAnalysis({ tool, roles, execute }) {
   const tryAgain = () => {
     const { again } = problem || {};
     if (again?.load) load(...again.load);
-    else if (again?.sample) sample();
+    else if (again?.prepared) prepared(again.example);
     else if (again?.download) download(again.download);
   };
 
@@ -245,6 +252,9 @@ export function useAnalysis({ tool, roles, execute }) {
     reset,
     cancel,
     sample,
+    example,
+    // Shown while any of the example's own files is on the page.
+    note: EXAMPLES[tool].files.some(({ role, name }) => shown.files[role]?.sample === name) ? EXAMPLES[tool].note : null,
     retry,
     tryAgain,
     download,

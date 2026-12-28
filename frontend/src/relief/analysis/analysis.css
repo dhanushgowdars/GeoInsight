@@ -327,6 +327,33 @@
     gap: 8px 18px;
     margin-top: 8px;
   }
+  .example-note {
+    display: flex;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--soft);
+  }
+  .example-note svg {
+    flex: none;
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  .scale-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-right: 12px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .scale-bar i {
+    height: 5px;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+  }
+  .start-or .text + .text {
+    margin-left: 10px;
+  }
   .sample-check {
     display: inline-flex;
     align-items: center;
@@ -420,6 +447,10 @@
     }
   }
   @media (max-width: 760px) {
+    .scale-bar {
+      display: flex;
+      margin: 0 0 2px;
+    }
     .slots,
     .start-slots {
       min-width: 0;

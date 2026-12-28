@@ -1,5 +1,5 @@
 import { heightSource, imageSources, vectorSources } from './engine';
-import { DASHES, NEUTRAL, RAMP, tile, warningSign } from '../lib/marks';
+import { DASHES, NEUTRAL, RAMP, SIGNS, signPicture, tile, warningSign } from '../lib/marks';
 import { AREAS, HOME } from './areas';
 import { HEIGHT_TILES, STREET_TILES, extentOf, graticule } from './base';
 
@@ -18,6 +18,77 @@ const isPolygon = ['==', ['get', 'kind'], 'polygon'],
   isPoint = ['==', ['get', 'kind'], 'point'];
 const hovered = ['boolean', ['feature-state', 'hover'], false];
 const zoomed = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
+
+// A plan is read from above, so its lines are finer and its ground is quieter than in the 3D view.
+const PLAN = {
+  'edge-shadow': { 'line-width': ['case', hovered, 4.4, 2.8], 'line-opacity': 0.55 },
+  edges: { 'line-width': ['case', hovered, 2.8, 1.4] },
+  'line-shadow': { 'line-width': 5, 'line-opacity': 0.6 },
+  lines: { 'line-width': ['case', hovered, 4, 2.6] },
+  points: { 'circle-radius': ['case', hovered, 6.5, 4], 'circle-stroke-width': 1.6 },
+  'chosen-shadow': { 'line-width': 6.5, 'line-blur': 2 },
+  'chosen-line': { 'line-width': 2.4 },
+  'chosen-point': { 'circle-radius': 14, 'circle-color': 'rgba(255,255,255,0)', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2 },
+};
+const SIGN_TEXT = { 'text-max-width': 40, 'text-font': ['Mona Sans'], 'text-size': 13 };
+const PLAN_LAYERS = [
+  {
+    id: 'signs',
+    type: 'symbol',
+    source: 'signs',
+    filter: ['!', ['has', 'point_count']],
+    layout: {
+      ...SIGN_TEXT,
+      'icon-image': ['concat', 'sign-', ['get', 'sign']],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      // The cause is written beside the sign once there is room for it.
+      'text-field': ['step', ['zoom'], '', 18, ['get', 'label']],
+      'text-anchor': 'left',
+      'text-offset': [0.95, 0],
+      'text-optional': true,
+    },
+    paint: { 'text-color': '#f4f1e6', 'text-halo-color': '#121512', 'text-halo-width': 1.6 },
+  },
+  {
+    id: 'groups',
+    type: 'circle',
+    source: 'signs',
+    filter: ['has', 'point_count'],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['get', 'point_count'], 2, 13, 50, 19, 400, 25],
+      'circle-color': '#171b17',
+      'circle-stroke-width': 2.4,
+      'circle-stroke-color': ['case', ['>', ['get', 'errors'], 0], SIGNS.ERROR.colour, SIGNS.WARNING.colour],
+    },
+  },
+  {
+    id: 'group-counts',
+    type: 'symbol',
+    source: 'signs',
+    filter: ['has', 'point_count'],
+    layout: { ...SIGN_TEXT, 'text-field': ['get', 'point_count_abbreviated'], 'text-allow-overlap': true, 'text-ignore-placement': true },
+    paint: { 'text-color': '#ffffff' },
+  },
+  // The chosen finding is never inside a group.
+  {
+    id: 'chosen-sign',
+    type: 'symbol',
+    source: 'chosen',
+    filter: ['has', 'sign'],
+    layout: {
+      ...SIGN_TEXT,
+      'icon-image': ['concat', 'sign-', ['get', 'sign']],
+      'icon-allow-overlap': true,
+      'icon-ignore-placement': true,
+      'text-field': ['get', 'label'],
+      'text-anchor': 'left',
+      'text-offset': [1.5, 0],
+      'text-allow-overlap': true,
+    },
+    paint: { 'text-color': '#ffffff', 'text-halo-color': '#121512', 'text-halo-width': 1.8 },
+  },
+];
 
 const SKY = {
   'sky-color': '#5f7f92',
@@ -231,11 +302,14 @@ export const theme = {
       ],
     };
   },
-  camera({ base, site, extent, drawn }, start) {
+  /** A plan may move past the edge of the saved imagery, because fitting the whole survey beside the panels matters more. */
+  camera({ base, site, extent, drawn }, start, plan) {
     const phone = innerWidth <= 760,
       saved = AREAS[site],
       limits =
-        saved?.limits && base !== 'plain' && (base !== 'streets' || drawn) ? { ...saved.limits, minZoom: phone ? saved.phoneZoom : saved.limits.minZoom } : {};
+        !plan && saved?.limits && base !== 'plain' && (base !== 'streets' || drawn)
+          ? { ...saved.limits, minZoom: phone ? saved.phoneZoom : saved.limits.minZoom }
+          : {};
     if (start) return { ...(phone ? HOME.phone : HOME.desktop), ...limits };
     return { center: extent ? [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2] : [0, 20], zoom: 9, maxZoom: base === 'relief' ? 17 : 19, ...limits };
   },
@@ -306,7 +380,7 @@ export const theme = {
       paint: { 'circle-radius': 9, 'circle-color': '#ffffff', 'circle-stroke-color': 'rgba(255,255,255,.35)', 'circle-stroke-width': 7 },
     },
   ],
-  paint(map, { colourBy, colours, marks, hidden, dim, worst = 0.02 }) {
+  paint(map, { colourBy, colours, marks, hidden, dim, worst = 0.02, plan = false }) {
     const colour = colourBy === 'difference' ? byDifference(worst) : byLayer(colours),
       shown = ['!', ['in', ['get', 'layer'], ['literal', hidden]]],
       fade = dim ? 0.7 : 1;
@@ -327,7 +401,7 @@ export const theme = {
       byMark = colourBy !== 'difference';
     names.forEach(name => {
       const id = `mark-${marks[name]}-${colours[name]}`;
-      if (!map.hasImage(id)) map.addImage(id, tile(marks[name], colours[name]), { pixelRatio: 2 });
+      if (!map.hasImage(id)) map.addImage(id, tile(marks[name], colours[name], plan), { pixelRatio: 2 });
     });
     if (!map.hasImage('mark-none')) map.addImage('mark-none', tile('plain', NEUTRAL), { pixelRatio: 2 });
     map.setPaintProperty(
@@ -335,7 +409,7 @@ export const theme = {
       'fill-pattern',
       byMark ? match(name => (name === undefined ? 'mark-none' : `mark-${marks[name]}-${colours[name]}`)) : undefined,
     );
-    map.setPaintProperty('areas', 'fill-opacity', ['case', hovered, 1, (byMark ? 0.85 : 0.6) * fade]);
+    map.setPaintProperty('areas', 'fill-opacity', ['case', hovered, 1, (plan ? 1 : byMark ? 0.85 : 0.6) * fade]);
     map.setPaintProperty('lines', 'line-dasharray', byMark ? match(name => ['literal', DASHES[marks[name]] || DASHES.plain]) : ['literal', DASHES.plain]);
     // Boundaries of an earlier survey, a site or a zone are dashed. Nothing else is, so those pages keep a plain edge.
     if (Object.values(marks).includes('outline-dash'))
@@ -351,7 +425,23 @@ export const theme = {
   prepare(map) {
     if (!map.hasImage('fault')) map.addImage('fault', warningSign(), { pixelRatio: 2 });
   },
-  look(map, { ground, solid, names, height = 1.7 }) {
+  /** Turns the survey layers into a plan, with findings gathered into groups where they lie close together. */
+  plan(map, data) {
+    Object.entries(PLAN).forEach(([id, paint]) => Object.entries(paint).forEach(([key, value]) => map.setPaintProperty(id, key, value)));
+    map.setLayoutProperty('faults', 'visibility', 'none');
+    map.addSource('signs', {
+      type: 'geojson',
+      data,
+      cluster: true,
+      clusterRadius: 44,
+      clusterMaxZoom: 16,
+      clusterProperties: { errors: ['+', ['case', ['in', ['get', 'sign'], ['literal', ['INVALID', 'ERROR']]], 1, 0]] },
+    });
+    Object.keys(SIGNS).forEach(kind => map.addImage(`sign-${kind}`, signPicture(kind), { pixelRatio: 2 }));
+    PLAN_LAYERS.forEach(layer => map.addLayer(layer));
+    map.moveLayer('chosen-point');
+  },
+  look(map, { ground, solid, names, plan, height = 1.7 }) {
     const quiet = ground === 'quiet';
     map
       .getStyle()
@@ -361,12 +451,24 @@ export const theme = {
         map.setPaintProperty(id, 'raster-saturation', quiet ? -0.72 : ['interpolate', ['linear'], ['zoom'], 14, -0.02, 16, -0.45]);
         map.setPaintProperty(id, 'raster-brightness-max', quiet ? 0.46 : ['interpolate', ['linear'], ['zoom'], 14, 1, 16, 0.66]);
         map.setPaintProperty(id, 'raster-contrast', quiet ? 0 : 0.12);
+        // The imagery shows 10 m per dot. Closer than that it only blurs, so a plan leaves it for a plain ground with roads and buildings.
+        if (plan) {
+          map.setPaintProperty(id, 'raster-saturation', quiet ? -0.85 : -0.42);
+          map.setPaintProperty(id, 'raster-brightness-max', quiet ? 0.4 : 0.66);
+          map.setPaintProperty(id, 'raster-opacity', ['interpolate', ['linear'], ['zoom'], 13.2, 1, 14.4, 0.55, 16, 0]);
+        }
       });
+    if (plan) {
+      if (map.getLayer('shading') && !map.getLayer('tint')) {
+        map.setPaintProperty('ground', 'background-color', '#262c27');
+        map.setPaintProperty('shading', 'hillshade-exaggeration', ['interpolate', ['linear'], ['zoom'], 13.2, 0.2, 14.4, 0.1, 16, 0]);
+      }
+    }
     if (map.getSource('heights')) map.setTerrain(solid ? { source: 'heights', exaggeration: height } : null);
     if (map.getLayer('tint')) map.setPaintProperty('tint', 'color-relief-opacity', quiet ? 0.45 : 1);
     ['labels-start', 'grid-labels'].filter(id => map.getLayer(id)).forEach(id => map.setLayoutProperty(id, 'visibility', names ? 'visible' : 'none'));
   },
-  move(map, { items, selected, focus, closest = 16.4, loose, padding, instant }) {
+  move(map, { items, selected, focus, closest = 16.4, loose, plan, padding, instant }) {
     const box = extentOf(focus || (selected ? [selected] : items));
     if (!box) return;
     // The window may have changed size in the same step.
@@ -391,7 +493,7 @@ export const theme = {
           [box[0], box[1]],
           [box[2], box[3]],
         ],
-        { padding: room, maxZoom: selected?.kind === 'point' ? 14 : closest, bearing: flat ? 0 : selected ? 18 : 4 },
+        { padding: room, maxZoom: selected?.kind === 'point' && !focus ? (plan ? 17.4 : 14) : closest, bearing: flat ? 0 : selected ? 18 : 4 },
       );
     if (!target) return;
     // Panels on both sides leave less room for the near edge of a tilted view, so those pages come less close.

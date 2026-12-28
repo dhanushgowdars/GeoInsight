@@ -1,22 +1,25 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { CaretLeft, CaretRight, ArrowLeft, CheckCircle, MagnifyingGlass, MapPinLine, Warning, WarningOctagon } from '@phosphor-icons/react';
+import { CaretLeft, CaretRight, ArrowLeft, CheckCircle, MagnifyingGlass, MapPinLine, X } from '@phosphor-icons/react';
 import { compact, num } from '../../relief/lib/geo';
 import { explain } from '../../relief/lib/explain';
 import { usePhone } from '../../relief/lib/hooks';
 import { save, saveJson } from '../../relief/lib/save';
 import { exact, symbol } from '../../relief/lib/units';
 import { DataTable } from '../../relief/analysis/DataTable';
+import { ExampleNote } from '../../relief/analysis/ExampleNote';
 import { Failure } from '../../relief/analysis/Failure';
 import { SampleCheck } from '../../relief/analysis/SampleCheck';
 import { Workspace } from '../../relief/analysis/Workspace';
 import { useAnalysis } from '../../relief/analysis/useAnalysis';
 import { Copy } from '../../relief/ui/Copy';
 import { FeatureFacts } from '../../relief/ui/FeatureFacts';
+import { Sign } from '../../relief/ui/Sign';
 import { Thumb } from '../../relief/ui/Thumb';
 import { Tip } from '../../relief/ui/Tip';
 import { getDocument, getGeojson, getQuality, getSummary } from '../../services/geospatialService';
+import { Key, LevelMark } from './Key';
 import { SurveyStrip } from './SurveyStrip';
-import { LEVELS, causeOf, causesOf, verdict, withFindings } from './findings';
+import { LEVELS, STATUS, causeOf, causesOf, levelOf, resultsOf, verdict, withFindings } from './findings';
 import './quality.css';
 
 const ROLES = [{ key: 'survey', name: 'Survey file', hint: 'Any areas, lines or points' }],
@@ -24,9 +27,7 @@ const ROLES = [{ key: 'survey', name: 'Survey file', hint: 'Any areas, lines or 
   NONE = [],
   PAGE = 40;
 const COLOURS = Object.fromEntries(Object.values(LEVELS).map(level => [level.name, level.colour])),
-  MARKS = Object.fromEntries(Object.values(LEVELS).map(level => [level.name, level.mark])),
-  ICONS = { ERROR: WarningOctagon, WARNING: Warning, CLEAR: CheckCircle };
-const STATUS = { MEASURED: 'Measured', NOT_APPLICABLE: 'Position only', FAILED: 'Not measured', UNSUPPORTED: 'No measurement' };
+  MARKS = Object.fromEntries(Object.values(LEVELS).map(level => [level.name, level.mark]));
 const statusOf = item => STATUS[item.status] || item.status;
 const size = item => (item.planar == null ? null : compact(item.planar, item.unit));
 
@@ -103,7 +104,13 @@ function Row({ item, selected, onSelect, onHover, detail }) {
       onPointerEnter={event => event.pointerType === 'mouse' && onHover(item.index)}
       onPointerLeave={() => onHover(null)}
     >
-      <Thumb item={item} mark={MARKS[item.layer]} width={40} height={40} />
+      {item.sign && !item.geometry ? (
+        <span className="row-sign">
+          <Sign kind={item.sign} size={18} />
+        </span>
+      ) : (
+        <Thumb item={item} mark={MARKS[item.layer]} width={40} height={40} />
+      )}
       <span>
         <b dir="auto">{item.name}</b>
         <small>{detail || (size(item) ? `${size(item)}, ${item.geometry_type}` : item.geometry_type)}</small>
@@ -166,15 +173,15 @@ function Finding({ item, file, onBack, step, place, total }) {
         </div>
         {item.findings.map((issue, index) => {
           const [title, fix] = causeOf(issue.code),
-            Icon = ICONS[issue.severity],
+            level = levelOf([issue]),
             said = issue.severity === 'ERROR' ? explain({ ...item, issues: [issue], error: issue.message }) : null;
           return (
-            <section key={index} className={`fault${issue.severity === 'ERROR' ? '' : ' warn'}`}>
+            <section key={index} className="found" style={{ '--c': LEVELS[level].colour }}>
               <p>
-                <Icon weight="fill" />
-                <b>{said?.what || `${title}.`}</b>
+                <Sign kind={level} size={18} />
+                <b>{title}</b>
               </p>
-              <p>{said?.fix || fix}</p>
+              <p>{said ? `${said.what} ${said.fix}` : fix}</p>
               <p className="said">Server message: {issue.message}</p>
             </section>
           );
@@ -189,8 +196,8 @@ function Finding({ item, file, onBack, step, place, total }) {
           <p className="off-map">
             <MapPinLine />
             {item.shape
-              ? 'The sign on the map is the position named in the server’s message. The outline itself was not returned.'
-              : 'It is not on the map, because the server returns no geometry for a feature it could not process.'}
+              ? 'The sign on the map is the position named in the server’s message. The server did not return the outline.'
+              : 'It is not on the map, because the server returned no geometry for it.'}
           </p>
         )}
         {item.planar != null && (
@@ -201,7 +208,7 @@ function Finding({ item, file, onBack, step, place, total }) {
               <Copy value={item.planar} label="Copy the exact value" />
               <br />
               Planar {item.unit === 'm2' ? 'area' : 'length'}
-              {item.findings.length > 0 && ', still the server’s result. Check it before you rely on it'}.
+              {item.findings.length > 0 && ', measured with the warning above'}.
             </p>
           </div>
         )}
@@ -211,7 +218,16 @@ function Finding({ item, file, onBack, step, place, total }) {
   );
 }
 
-/** Survey quality: which features cannot be relied on, why, and where they are. */
+/** Tells the page how high the key is, so the map credit stays above it. */
+const dock = element => {
+  if (!element) return undefined;
+  const app = element.closest('.app'),
+    watch = new ResizeObserver(() => app.style.setProperty('--dock-high', `${element.offsetHeight + 12}px`));
+  watch.observe(element);
+  return () => watch.disconnect();
+};
+
+/** Survey quality: which features have findings, what the findings mean, and where they are. */
 export default function Quality() {
   const work = useAnalysis({ tool: 'quality', roles: ROLES, execute }),
     { files, result } = work,
@@ -221,6 +237,8 @@ export default function Quality() {
     [hidden, setHidden] = useState(() => new Set()),
     [level, setLevel] = useState(null),
     [query, setQuery] = useState(''),
+    // Findings gathered in one sign on the map, once that sign is opened.
+    [near, setNear] = useState(null),
     [table, setTable] = useState(false);
   const file = files.survey?.metadata,
     asked = useDeferredValue(query);
@@ -232,6 +250,7 @@ export default function Quality() {
     setHovered(null);
     setHidden(new Set());
     setLevel(null);
+    setNear(null);
     setQuery('');
     if (!file) setTable(false);
   }
@@ -239,8 +258,8 @@ export default function Quality() {
     items = useMemo(() => withFindings(source, result), [source, result]);
   const rows = useMemo(() => {
     const words = asked.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return items.filter(item => (!level || item.level === level) && words.every(word => item.text.includes(word)));
-  }, [items, level, asked]);
+    return items.filter(item => (!near || near.has(item.index)) && (!level || item.level === level) && words.every(word => item.text.includes(word)));
+  }, [items, level, near, asked]);
   const causes = useMemo(() => causesOf(rows), [rows]),
     clear = useMemo(() => rows.filter(item => item.level === 'CLEAR'), [rows]),
     counts = useMemo(() => Object.fromEntries(Object.keys(LEVELS).map(key => [key, items.filter(item => item.level === key).length])), [items]);
@@ -264,41 +283,43 @@ export default function Quality() {
     .map(([key, entry]) => ({ name: entry.name, count: counts[key], kind: items.find(item => item.level === key).kind }));
   const summary = result?.summary,
     totals = files.survey?.summary?.totals,
-    filtering = Boolean(level || query.trim());
-  const facts = summary && [
-    summary.measured && `${num(summary.measured)} measured`,
-    summary.not_applicable && `${num(summary.not_applicable)} ${summary.not_applicable === 1 ? 'point' : 'points'}, position only`,
-    summary.failed && `${num(summary.failed)} not measured`,
-    summary.unsupported && `${num(summary.unsupported)} without a single measurement`,
-  ];
+    filtering = Boolean(level || near || query.trim()),
+    unplaced = items.filter(item => item.findings.length && !item.shape).length,
+    around = useMemo(() => (near ? items.filter(item => near.has(item.index)) : null), [near, items]);
+  const toggle = name =>
+    setHidden(now => {
+      const next = new Set(now);
+      if (!next.delete(name)) next.add(name);
+      return next;
+    });
   const list = { onSelect: select, onHover: setHovered };
   return (
     <Workspace
       work={work}
       className="quality"
       items={items}
-      shown={filtering ? rows : items}
+      // An opened sign frames its findings and leaves everything around them in view.
+      shown={level || query.trim() ? rows : items}
       selected={selected}
+      focus={selected ? null : around}
+      onGroup={group => {
+        setChosen(null);
+        setNear(new Set(group));
+      }}
       hidden={hidden}
-      toggleLayer={name =>
-        setHidden(now => {
-          const next = new Set(now);
-          if (!next.delete(name)) next.add(name);
-          return next;
-        })
-      }
+      toggleLayer={toggle}
       layers={layers}
       colours={COLOURS}
       marks={MARKS}
       hoveredIndex={hovered}
-      hoverText={item => (item.findings.length ? causeOf(item.findings[0].code)[0] : 'No findings')}
+      hoverText={item => (item.findings.length ? causeOf(item.findings[0].code)[0] : size(item) ? `No findings, ${size(item)}` : 'No findings')}
       onSelect={select}
       onHover={setHovered}
-      closest={17.2}
+      closest={18}
       padding={
         phone
           ? { top: 120, bottom: Math.round(innerHeight * 0.52) + 74, left: 34, right: 34 }
-          : { top: 90, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 150, left: 500, right: 190 }
+          : { top: 90, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 190, left: 500, right: 190 }
       }
       keys={keys}
       exports={documents(files).map(item => ({ ...item, save: signal => item.save(signal, result) }))}
@@ -326,8 +347,11 @@ export default function Quality() {
       data={{ 'data-table': table || undefined }}
       start={
         <>
-          <h1>Find what is wrong before you measure with it.</h1>
-          <p>Every shape in the file is checked one by one. You see which ones cannot be used, why, where they are, and what to correct in the source.</p>
+          <h1>Check every feature before you use the file.</h1>
+          <p>
+            The server checks each geometry and tries to measure it. You see which features have findings, what each finding means, where they are, and what to
+            correct in the source file.
+          </p>
         </>
       }
     >
@@ -342,11 +366,31 @@ export default function Quality() {
           <>
             <div className="side-body">
               <div className="verdict">
-                <h1>{verdict(summary)}</h1>
-                <p>
-                  {facts.filter(Boolean).join('. ')}.{totals?.area_m2 > 0 && <> Area in total: {compact(totals.area_m2, 'm2')}.</>}
-                  {totals?.length_m > 0 && <> Length in total: {compact(totals.length_m, 'm')}.</>}
-                </p>
+                <h1>{verdict(result)}</h1>
+                <ul className="results" aria-label="What was measured">
+                  {resultsOf(summary).map(([status, count, about]) => (
+                    <li key={status}>
+                      <b>{num(count)}</b>
+                      <span>
+                        {STATUS[status]}
+                        <small>{about}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {(totals?.area_m2 > 0 || totals?.length_m > 0) && (
+                  <p>
+                    {totals.area_m2 > 0 && `Area in total: ${compact(totals.area_m2, 'm2')}. `}
+                    {totals.length_m > 0 && `Length in total: ${compact(totals.length_m, 'm')}.`}
+                  </p>
+                )}
+                {unplaced > 0 && (
+                  <p>
+                    {num(unplaced)} {unplaced === 1 ? 'feature' : 'features'} with findings {unplaced === 1 ? 'has' : 'have'} no position, so only the list
+                    shows {unplaced === 1 ? 'it' : 'them'}.
+                  </p>
+                )}
+                <ExampleNote work={work} />
                 <SampleCheck check={work.check} />
               </div>
               <div className="side-tools">
@@ -363,25 +407,28 @@ export default function Quality() {
                 <div className="chips" role="group" aria-label="Show">
                   {Object.entries(LEVELS)
                     .filter(([key]) => counts[key])
-                    .map(([key, entry]) => {
-                      const Icon = ICONS[key];
-                      return (
-                        <button key={key} type="button" className="cat" aria-pressed={level === key} onClick={() => setLevel(level === key ? null : key)}>
-                          <Icon weight="fill" style={{ color: level === key ? undefined : entry.colour }} />
-                          {entry.name}
-                          <small>{num(counts[key])}</small>
-                        </button>
-                      );
-                    })}
+                    .map(([key, entry]) => (
+                      <button key={key} type="button" className="cat" aria-pressed={level === key} onClick={() => setLevel(level === key ? null : key)}>
+                        <LevelMark level={key} />
+                        {entry.name}
+                        <small>{num(counts[key])}</small>
+                      </button>
+                    ))}
                 </div>
+                {near && (
+                  <button type="button" className="near" onClick={() => setNear(null)}>
+                    <span>{num(near.size)} findings from one place on the map</span>
+                    <X weight="bold" aria-label="Show all findings" />
+                  </button>
+                )}
               </div>
               {causes.map(cause => {
                 const [title, fix] = causeOf(cause.code),
-                  Icon = ICONS[cause.severity];
+                  kind = levelOf([cause]);
                 return (
                   <Group key={`${cause.code}-${asked}`} items={cause.items} {...list}>
-                    <header style={{ '--c': LEVELS[cause.severity].colour }}>
-                      <Icon weight="fill" />
+                    <header style={{ '--c': LEVELS[kind].colour }}>
+                      <Sign kind={kind} size={18} />
                       <h2>{title}</h2>
                       <small>{num(cause.items.length)}</small>
                       <p>{fix}</p>
@@ -391,8 +438,8 @@ export default function Quality() {
               })}
               {!causes.length && !filtering && summary.issue_count === 0 && (
                 <p className="clear-note">
-                  <CheckCircle weight="fill" /> The server found nothing to correct. This covers geometry and measurement only, not whether the survey is right
-                  on the ground.
+                  <CheckCircle weight="fill" /> The server reported nothing. It checks geometry and measurement only, not whether the survey is accurate on the
+                  ground.
                 </p>
               )}
               {clear.length > 0 &&
@@ -418,6 +465,7 @@ export default function Quality() {
                     onClick={() => {
                       setQuery('');
                       setLevel(null);
+                      setNear(null);
                     }}
                   >
                     Show all findings
@@ -428,7 +476,12 @@ export default function Quality() {
           </>
         )}
       </aside>
-      {result && !table && items.length > 1 && <SurveyStrip items={items} selected={selected} hoveredIndex={hovered} onSelect={select} onHover={setHovered} />}
+      {result && !table && (
+        <div className="dock-key" ref={dock}>
+          <Key counts={counts} hidden={hidden} onToggle={toggle} />
+          {items.length > 1 && <SurveyStrip items={items} selected={selected} hoveredIndex={hovered} onSelect={select} onHover={setHovered} />}
+        </div>
+      )}
       {table && (
         <DataTable
           items={rows}

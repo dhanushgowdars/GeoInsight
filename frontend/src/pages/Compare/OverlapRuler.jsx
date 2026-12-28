@@ -36,7 +36,7 @@ export function OverlapRuler({ metrics, selected, hovered, onSelect, onHover, ha
             aria-pressed={selected === key}
             data-over={hovered === key || undefined}
             disabled={!has(key)}
-            aria-label={`${name}: ${ground(value)}, ${part((value / total) * 100)} of the ground in either survey`}
+            aria-label={`${name}: ${ground(value)}, ${part((value / total) * 100)} of the area in either survey`}
             onClick={() => onSelect(selected === key ? null : key)}
             onPointerEnter={event => event.pointerType === 'mouse' && onHover(key)}
             onPointerLeave={() => onHover(null)}

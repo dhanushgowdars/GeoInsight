@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { SIGNS } from '../lib/marks';
 import { extentOf, unwrap } from './base';
 
 const WOVEN = ['hatch', 'dots', 'cross'];
+/** Signs that would touch are gathered into one count, as on the map. The chosen one is always shown by itself. */
+function gather(signs, chosen) {
+  const groups = [];
+  signs.forEach(sign => {
+    const near = sign.item.index !== chosen && groups.find(group => !group.alone && Math.hypot(group.x - sign.x, group.y - sign.y) < 30);
+    if (near) near.items.push(sign.item);
+    else groups.push({ x: sign.x, y: sign.y, items: [sign.item], alone: sign.item.index === chosen });
+  });
+  return groups;
+}
 /** The survey as a picture, for browsers that cannot draw the 3D map. It needs no graphics hardware and no network. */
 export function Sketch({
   items,
@@ -17,6 +28,8 @@ export function Sketch({
   wrapped,
   padding,
   hoveredIndex,
+  plan,
+  onGroup,
   onSelect,
   onHover,
 }) {
@@ -87,6 +100,18 @@ export function Sketch({
         }),
     [items, hidden, wrapped, view],
   );
+  const groups = useMemo(() => {
+    if (!plan) return [];
+    const signs = items
+      .filter(item => (item.sign || item.state === 'bad') && !hidden.has(item.layer))
+      .flatMap(item => {
+        const at = item.shape?.type === 'Point' ? item.shape.coordinates : item.centre;
+        if (!at) return [];
+        const [lon, lat] = unwrap({ type: 'Point', coordinates: at }, wrapped).coordinates;
+        return [{ item, x: view.x(lon), y: view.y(lat) }];
+      });
+    return gather(signs, selected?.index);
+  }, [plan, items, hidden, wrapped, view, selected]);
   const order = [...drawn.filter(entry => entry.item.index !== selected?.index), ...drawn.filter(entry => entry.item.index === selected?.index)];
   return (
     <div ref={holder} className="map" role="application" aria-label={label} style={style} aria-busy="false" data-ground="sketch">
@@ -115,7 +140,7 @@ export function Sketch({
               <path className="weave" d={path} fillRule="evenodd" mask={`url(#m-${marks[item.layer]})`} />
             )}
             {dots.map((dot, i) =>
-              item.state === 'bad' ? (
+              plan && item.state === 'bad' ? null : item.state === 'bad' ? (
                 <path key={i} className="fault-mark" d={`M${dot[0]} ${dot[1] - 9}l9 16h-18z`} data-index={item.index} />
               ) : (
                 <circle key={i} cx={dot[0]} cy={dot[1]} r="5" data-index={item.index} />
@@ -123,6 +148,40 @@ export function Sketch({
             )}
           </g>
         ))}
+        {groups.map(({ x, y, items: list }) => {
+          const [item] = list,
+            sign = item.sign || 'ERROR',
+            serious = list.some(entry => ['INVALID', 'ERROR', undefined].includes(entry.sign));
+          return list.length > 1 ? (
+            <g
+              key={`group-${item.index}`}
+              className="sign-group"
+              transform={`translate(${x} ${y})`}
+              style={{ '--c': serious ? SIGNS.ERROR.colour : SIGNS.WARNING.colour }}
+              onClick={event => {
+                event.stopPropagation();
+                onGroup?.(list.map(entry => entry.index));
+              }}
+            >
+              <circle r={list.length > 50 ? 19 : 14} />
+              <text textAnchor="middle" dy="4.5">
+                {list.length}
+              </text>
+            </g>
+          ) : (
+            <g
+              key={`sign-${item.index}`}
+              className="sign-mark"
+              transform={`translate(${x - 8} ${y - 8})`}
+              data-on={item.index === selected?.index || undefined}
+              data-over={item.index === hoveredIndex || undefined}
+            >
+              {item.index === selected?.index && <circle cx="8" cy="8" r="14" className="sign-ring" />}
+              <path className="fault-mark" d={SIGNS[sign].shape} style={{ fill: SIGNS[sign].colour }} data-index={item.index} />
+              {SIGNS[sign].cut && <path className="sign-cut" d={SIGNS[sign].cut} data-index={item.index} />}
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

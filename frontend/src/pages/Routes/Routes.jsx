@@ -7,6 +7,7 @@ import { exact } from '../../relief/lib/units';
 import { useDock } from '../../relief/lib/useDock';
 import { DataTable } from '../../relief/analysis/DataTable';
 import { LeftOut, Method } from '../../relief/analysis/Notes';
+import { ExampleNote } from '../../relief/analysis/ExampleNote';
 import { SampleCheck } from '../../relief/analysis/SampleCheck';
 import { Workspace } from '../../relief/analysis/Workspace';
 import { saveResult } from '../../relief/analysis/sources';
@@ -385,6 +386,7 @@ export default function Routes() {
                 </button>
               )}
               <SampleCheck check={work.check} />
+              <ExampleNote work={work} />
             </div>
             <div className="dock-side">
               {lanes.length > 1 && (

@@ -3,16 +3,33 @@ import { extentOf } from '../../relief/map/base';
 import { resultItem, sourceItems } from '../../relief/analysis/sources';
 
 export const LOOKS = {
-  overlap: { name: 'Overlaps', colour: '#ff4fbc', mark: 'cross' },
-  uncovered: { name: 'Not covered', colour: '#ffec3a', mark: 'hatch' },
-  outside: { name: 'Outside the boundary', colour: '#ff9a4d', mark: 'dots' },
-  parcel: { name: 'Parcels', colour: '#bddeff', mark: 'plain' },
+  overlap: { name: 'Overlaps', colour: '#ff8a66', mark: 'strong' },
+  uncovered: { name: 'Not covered', colour: '#f3c843', mark: 'hatch' },
+  outside: { name: 'Outside the boundary', colour: '#c0a2ff', mark: 'dots' },
+  parcel: { name: 'Parcels', colour: '#d3e2f0', mark: 'faint' },
   boundary: { name: 'Site boundary', colour: '#ffffff', mark: 'outline-dash' },
   // Only used while one overlap is open, to tell its two parcels apart.
-  first: { name: 'First parcel', colour: '#ffc46b', mark: 'plain' },
-  second: { name: 'Second parcel', colour: '#8fd0ff', mark: 'plain' },
+  first: { name: 'First parcel', colour: '#f0d28a', mark: 'faint' },
+  second: { name: 'Second parcel', colour: '#7cc4f5', mark: 'faint' },
 };
 export const area = value => (value > 0 && value < 0.01 ? `${num(value, 6)} m²` : compact(value, 'm2'));
+
+/** An empty frame around a finding, so the camera leaves some of its surroundings in view. The shape itself is not changed. */
+export function frameOf(item, room) {
+  const [w, s, e, n] = extentOf([item]),
+    x = ((e - w) * (room - 1)) / 2,
+    y = ((n - s) * (room - 1)) / 2;
+  return {
+    index: `around-${item.index}`,
+    shape: {
+      type: 'LineString',
+      coordinates: [
+        [w - x, s - y],
+        [e + x, n + y],
+      ],
+    },
+  };
+}
 
 const touches = (a, b) => a && b && a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 

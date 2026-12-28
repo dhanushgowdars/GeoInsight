@@ -24,6 +24,16 @@ const surveyData = (items, wrapped) =>
       ),
   );
 
+/** Where the findings of a plan are signed: at the position the server names, or else at the middle of the shape. */
+const signsOf = (items, wrapped) =>
+  items
+    .filter(item => item.sign || item.state === 'bad')
+    .flatMap(item => {
+      const at = item.shape?.type === 'Point' ? item.shape.coordinates : item.centre;
+      if (!at) return [];
+      return [feature(unwrap({ type: 'Point', coordinates: at }, wrapped), { index: item.index, sign: item.sign || 'ERROR', label: item.signText || '' })];
+    });
+
 /**
  * The survey on its ground. Without WebGL the same shapes are drawn as a plain picture instead.
  * `focus` is what the camera frames when it is not simply the selected item. A map with `follow` never moves by itself.
@@ -55,6 +65,8 @@ export function ReliefMap({
   closest,
   loose = false,
   follow = false,
+  plan = false,
+  onGroup,
   label = 'Map of the survey',
   style,
 }) {
@@ -68,7 +80,7 @@ export function ReliefMap({
     sketch = noGl || failed === id,
     wrapped = useMemo(() => wraps(extentOf(items)), [items]);
   useEffect(() => {
-    latest.current = { onSelect, onHover, onReady, onSlow, padding, calm, ground };
+    latest.current = { onSelect, onHover, onReady, onSlow, onGroup, padding, calm, ground };
   });
 
   useEffect(() => {
@@ -81,7 +93,7 @@ export function ReliefMap({
       // Without the map code, or without its ground, the survey is still drawn as a picture.
       try {
         [{ createMap }, { theme }] = await Promise.all([import('./engine'), import('./theme')]);
-        style = await theme.style(now);
+        [style] = await Promise.all([theme.style(now), plan && document.fonts.load('500 16px "Mona Sans"')]);
       } catch {
         if (alive) setFailed(id);
         return;
@@ -90,7 +102,7 @@ export function ReliefMap({
       try {
         map = createMap(holder.current, {
           style,
-          ...theme.camera(now, start),
+          ...theme.camera(now, start, plan),
           renderWorldCopies: true,
           ...(light ? { pixelRatio: 1, fadeDuration: 0, canvasContextAttributes: { antialias: false } } : { pixelRatio: Math.min(devicePixelRatio, 2) }),
         });
@@ -111,6 +123,7 @@ export function ReliefMap({
         ['survey', 'chosen'].forEach(id => map.addSource(id, { type: 'geojson', data: EMPTY }));
         theme.prepare(map);
         theme.layers.forEach(layer => map.addLayer(layer, map.getLayer('labels-start') ? 'labels-start' : undefined));
+        if (plan) theme.plan(map, EMPTY);
         setReady({ map, id, theme });
         latest.current.onReady?.(map);
       });
@@ -131,9 +144,10 @@ export function ReliefMap({
       const hit = event => {
         const r = matchMedia('(pointer: coarse)').matches ? 14 : 5,
           p = event.point,
-          layers = theme.targets.filter(id => map.getLayer(id));
+          layers = [...(plan ? ['signs', 'groups'] : []), ...theme.targets].filter(id => map.getLayer(id));
         if (!layers.length) return null;
-        const order = { point: 0, line: 1, polygon: 2 };
+        // A sign lies on top of the shape it belongs to.
+        const order = { undefined: -1, point: 0, line: 1, polygon: 2 };
         return (
           map
             .queryRenderedFeatures(
@@ -143,16 +157,30 @@ export function ReliefMap({
               ],
               { layers },
             )
-            .sort((a, b) => order[a.properties.kind] - order[b.properties.kind])[0]?.properties.index ?? null
+            .sort((a, b) => order[a.properties.kind] - order[b.properties.kind])[0]?.properties ?? null
         );
       };
       map.on('mousemove', event => {
         const found = hit(event);
-        map.getCanvas().style.cursor = found == null ? '' : 'pointer';
-        latest.current.onHover(found, event.point);
+        map.getCanvas().style.cursor = found ? 'pointer' : '';
+        latest.current.onHover(found?.index ?? null, event.point);
       });
       map.on('mouseout', () => latest.current.onHover(null));
-      map.on('click', event => latest.current.onSelect(hit(event)));
+      map.on('click', async event => {
+        const found = hit(event);
+        if (!found?.cluster) {
+          latest.current.onSelect(found?.index ?? null);
+          return;
+        }
+        const source = map.getSource('signs'),
+          members = await source.getClusterLeaves(found.cluster_id, found.point_count, 0).catch(() => []);
+        if (!alive || !members.length) return;
+        if (latest.current.onGroup) latest.current.onGroup(members.map(member => member.properties.index));
+        else {
+          const box = extentOf(members.map(member => ({ shape: member.geometry })));
+          map.fitBounds(box, { padding: latest.current.padding, maxZoom: 17, duration: latest.current.calm ? 0 : 500 });
+        }
+      });
     })();
     return () => {
       alive = false;
@@ -160,7 +188,7 @@ export function ReliefMap({
       own.current = null;
       if (mapRef) mapRef.current = null;
     };
-  }, [id, key, start, light, sketch, mapRef]);
+  }, [id, key, start, light, sketch, plan, mapRef]);
 
   const map = ready?.id === id && !sketch ? ready.map : null,
     theme = ready?.theme;
@@ -172,11 +200,28 @@ export function ReliefMap({
     if (map) theme.look(map, look);
   }, [map, theme, look]);
   useEffect(() => {
-    if (map) theme.paint(map, { colourBy, colours, marks, hidden: [...hidden], dim: Boolean(selected), worst });
-  }, [map, colourBy, colours, marks, hidden, selected, worst, theme]);
+    if (map) theme.paint(map, { colourBy, colours, marks, hidden: [...hidden], dim: Boolean(selected), worst, plan });
+  }, [map, colourBy, colours, marks, hidden, selected, worst, plan, theme]);
   useEffect(() => {
-    map?.getSource('chosen')?.setData(selected?.shape ? collection(parts(selected, wrapped).map(([geometry, kind]) => feature(geometry, { kind }))) : EMPTY);
-  }, [map, selected, wrapped]);
+    if (plan)
+      map?.getSource('signs')?.setData(
+        collection(
+          signsOf(
+            shown.filter(item => !hidden.has(item.layer) && item.index !== selected?.index),
+            wrapped,
+          ),
+        ),
+      );
+  }, [map, shown, hidden, wrapped, plan, selected]);
+  useEffect(() => {
+    map
+      ?.getSource('chosen')
+      ?.setData(
+        selected?.shape
+          ? collection([...parts(selected, wrapped).map(([geometry, kind]) => feature(geometry, { kind })), ...(plan ? signsOf([selected], wrapped) : [])])
+          : EMPTY,
+      );
+  }, [map, selected, wrapped, plan]);
   useEffect(() => {
     if (!map || hoveredIndex == null) return undefined;
     const target = { source: 'survey', id: hoveredIndex };
@@ -190,7 +235,7 @@ export function ReliefMap({
     chosen = focus ? focus.map(item => item.index).join() : selected?.index;
   const move = useRef(null);
   useEffect(() => {
-    move.current = { items, selected, focus, closest, loose };
+    move.current = { items, selected, focus, closest, loose, plan };
   });
   useEffect(() => {
     if (map && !start && !follow) theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm });
@@ -217,6 +262,8 @@ export function ReliefMap({
         marks={marks}
         wrapped={wrapped}
         padding={padding}
+        plan={plan}
+        onGroup={onGroup}
         onSelect={onSelect}
         onHover={onHover}
         hoveredIndex={hoveredIndex}
