@@ -8,12 +8,40 @@ Relief's satellite terrain is prepared for two sample areas only. This page reco
 |---|---|---|---|
 | Satellite | The two sample areas | Files in this repository | When every shape lies inside a prepared area |
 | Terrain | Almost anywhere on land or sea floor | AWS Terrain Tiles | For every other file |
-| Streets | Anywhere | OpenStreetMap tiles, as in the current application | Only if chosen |
+| Streets | Anywhere | OpenStreetMap tiles, as in the current application. In the sample areas, saved data if they fail | Only if chosen |
 | Shapes only | Anywhere | Nothing | When a map service cannot be reached |
 
-Before the map depends on a service, the page asks it for one tile. If that fails, the shapes appear on a grid of latitude and longitude, with a note. The choice under Layers and view is remembered. Measurements never depend on the ground.
+Before the map depends on a service, the page asks it for one tile. If that fails, the shapes appear on a grid of latitude and longitude, with a note. The choice under Map layers is remembered. Measurements never depend on the ground.
 
 Asking a map service for tiles tells that service roughly where the survey is. This is already true of the street map in the current application. Shapes only avoids it.
+
+## The street map in the hosted preview
+
+The street map failed there because of the page's security rules, not because of OpenStreetMap or this code. The host only lets a page load its own files, so the browser refuses every request to `tile.openstreetmap.org` before it is sent. The page cannot change that rule.
+
+In a normal local browser the same page works: the tiles return status 200 and allow use from any site.
+
+When tiles cannot be loaded:
+
+- **In the two sample areas**, streets are drawn from the OpenStreetMap and Overture data already saved with the samples. They stop at the edge of that data and show less detail.
+- **Everywhere else**, the shapes appear on the plain grid.
+
+The note on the map says whether the page is not allowed to contact OpenStreetMap or could not reach it. Live terrain has the same limit in the hosted preview.
+
+## Colours and marks
+
+| Category | Colour | Mark |
+|---|---|---|
+| Reservoir | Blue | Plain |
+| Tank | Mint | Dots |
+| Built-up area | Lavender | Diagonal lines |
+| Canal | Yellow | Dashed line |
+| River | Pale blue | Plain line |
+| Village point | White | Point |
+| Test case | Magenta | Crossed lines |
+| Needs attention | Coral | Warning sign |
+
+Categories in any other file take the same colours in turn, each with its own mark. Beyond that they are white and are told apart by mark and name; marks repeat when there are many. The category colours were compared by calculation for normal, red-weak and green-weak vision, and stay at least 10 units apart where 8 is the usual target. Blue-weak vision was not checked against that target.
 
 ## Files and features
 
@@ -40,9 +68,9 @@ Asking a map service for tiles tells that service roughly where the survey is. T
 
 ## Tested
 
-With the live API: the three samples, `quality_demo.geojson`, and generated test files for the Alps, the 180° line and 5,000 features. With 5,000 features the API took about 4.4 seconds here. The page drew 9 tiles or 11 table rows at a time.
+With the live API: the three samples, `quality_demo.geojson`, and generated test files for the Alps, the 180° line, 5,000 features, and long and multilingual names. Live OpenStreetMap tiles were loaded in a local browser, and the hosted page's rules were reproduced locally. With 5,000 features the API took about 4.4 seconds here. The page drew 9 tiles or 11 table rows at a time.
 
-**Not tested:** real phones, real graphics hardware, Safari and Firefox. The street map could not be loaded here, because the test network blocks OpenStreetMap; only its fallback was tested. All map timing came from software rendering, so it says nothing about speed on a normal computer.
+**Not tested:** real phones, real graphics hardware, Safari and Firefox. All map timing came from software rendering, so it says nothing about speed on a normal computer.
 
 ## Decisions for later
 

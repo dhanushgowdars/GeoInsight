@@ -39,6 +39,10 @@ const SORTS = {
 };
 export const ORDERS = [['file', 'File order'], ['west', 'West to east'], ['size', 'Largest first'], ['percent', 'Largest difference first'], ['name', 'Name']];
 
+// Asked once. A file opened before the answer arrives waits for it.
+let answer;
+const server = () => { answer ??= detectServer().then(found => Boolean(found) && new URLSearchParams(location.search).get('data') !== 'recorded'); return answer; };
+
 export function useWorkspace() {
   const [live, setLive] = useState(null), [dataset, setDataset] = useState(null), [busy, setBusy] = useState(null), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(null), [hoveredIndex, setHoveredIndex] = useState(null), [hidden, setHidden] = useState(() => new Set());
@@ -62,13 +66,13 @@ export function useWorkspace() {
     }
   }, []);
 
-  const sample = useCallback(key => run(SAMPLES.find(item => item.key === key).filename, options => openSample(key, { ...options, live })), [run, live]);
+  const sample = useCallback(key => run(SAMPLES.find(item => item.key === key).filename, async options => openSample(key, { ...options, live: await server() })), [run]);
   const upload = useCallback(file => {
     if (!file) return;
     const problem = checkFile(file);
     if (problem) { setError(problem); return; }
-    run(file.name, options => measureFile(file, { ...options, live }));
-  }, [run, live]);
+    run(file.name, async options => measureFile(file, { ...options, live: await server() }));
+  }, [run]);
   const cancel = useCallback(() => { request.current?.abort(); request.current = null; setBusy(null); }, []);
   const close = useCallback(() => { cancel(); setError(''); setDataset(null); setSelectedIndex(null); setHoveredIndex(null); }, [cancel]);
 
@@ -76,9 +80,9 @@ export function useWorkspace() {
   useEffect(() => {
     let alive = true;
     const params = new URLSearchParams(location.search), key = params.get('file');
-    detectServer().then(found => {
+    server().then(useLive => {
       if (!alive) return;
-      const useLive = found && params.get('data') !== 'recorded', first = SAMPLES.find(item => item.key === key);
+      const first = SAMPLES.find(item => item.key === key);
       setLive(useLive);
       if (first) run(first.filename, options => openSample(key, { ...options, live: useLive }));
     });

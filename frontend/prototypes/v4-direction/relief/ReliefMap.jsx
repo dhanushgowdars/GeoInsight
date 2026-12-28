@@ -7,12 +7,12 @@ import { theme } from './theme';
 const KIND = { Polygon: 'polygon', MultiPolygon: 'polygon', LineString: 'line', MultiLineString: 'line', Point: 'point', MultiPoint: 'point' };
 /** One map feature per drawable part, so a mixed collection is still shown. */
 const parts = (item, wrapped) => { const shape = unwrap(item.shape, wrapped), list = shape.geometries || [shape]; return list.filter(part => KIND[part.type]).map(part => [part, KIND[part.type]]); };
-const surveyData = (items, wrapped) => collection(items.filter(item => item.shape).flatMap(item => parts(item, wrapped).map(([geometry, kind]) => ({ type: 'Feature', id: item.index, geometry, properties: { index: item.index, layer: item.layer, kind, percent: item.percent ?? 0, compared: item.percent != null } }))));
+const surveyData = (items, wrapped) => collection(items.filter(item => item.shape).flatMap(item => parts(item, wrapped).map(([geometry, kind]) => ({ type: 'Feature', id: item.index, geometry, properties: { index: item.index, layer: item.layer, kind, bad: item.state === 'bad', percent: item.percent ?? 0, compared: item.percent != null } }))));
 
 /** The survey on its ground. Without WebGL the same shapes are drawn as a plain picture instead. */
-export function ReliefMap({ ground, start, items, shown, fileId, selected, hoveredIndex, hidden, colourBy, colours, padding, calm, light, noGl, look, onSelect, onHover, onReady, onSlow, mapRef }) {
+export function ReliefMap({ ground, start, items, shown, fileId, selected, hoveredIndex, hidden, colourBy, colours, marks, padding, calm, light, noGl, look, refit, onSelect, onHover, onReady, onSlow, mapRef }) {
   const holder = useRef(null), own = useRef(null), latest = useRef({}), [ready, setReady] = useState(null), [failed, setFailed] = useState(false);
-  const { key } = ground, sketch = failed || noGl, wrapped = useMemo(() => wraps(extentOf(items)), [items]);
+  const { key } = ground, id = `${key}|${start}|${light}`, sketch = failed || noGl, wrapped = useMemo(() => wraps(extentOf(items)), [items]);
   useEffect(() => { latest.current = { onSelect, onHover, onReady, onSlow, padding, calm, ground }; });
 
   useEffect(() => {
@@ -28,8 +28,9 @@ export function ReliefMap({ ground, start, items, shown, fileId, selected, hover
       map.once('style.load', () => {
         if (!alive) return;
         ['survey', 'chosen'].forEach(id => map.addSource(id, { type: 'geojson', data: EMPTY }));
+        theme.prepare(map);
         theme.layers.forEach(layer => map.addLayer(layer, map.getLayer('labels-start') ? 'labels-start' : undefined));
-        setReady({ map, key }); latest.current.onReady?.(map);
+        setReady({ map, id }); latest.current.onReady?.(map);
       });
       // A flight that draws under 12 frames a second is reported once, so the page can offer a lighter map.
       let frames = 0, from = 0;
@@ -46,13 +47,13 @@ export function ReliefMap({ ground, start, items, shown, fileId, selected, hover
       map.on('click', event => latest.current.onSelect(hit(event)));
     })();
     return () => { alive = false; map?.remove(); own.current = null; if (mapRef) mapRef.current = null; };
-  }, [key, start, light, sketch, mapRef]);
+  }, [id, key, start, light, sketch, mapRef]);
 
-  const map = ready?.key === key && !sketch ? ready.map : null;
+  const map = ready?.id === id && !sketch ? ready.map : null;
   const worst = useMemo(() => Math.max(...items.map(item => Math.abs(item.percent ?? 0)), 1e-9), [items]);
   useEffect(() => { map?.getSource('survey')?.setData(surveyData(shown, wrapped)); }, [map, shown, wrapped]);
   useEffect(() => { if (map) theme.look(map, look); }, [map, look]);
-  useEffect(() => { if (map) theme.paint(map, { colourBy, colours, hidden: [...hidden], dim: Boolean(selected), worst }); }, [map, colourBy, colours, hidden, selected, worst]);
+  useEffect(() => { if (map) theme.paint(map, { colourBy, colours, marks, hidden: [...hidden], dim: Boolean(selected), worst }); }, [map, colourBy, colours, marks, hidden, selected, worst]);
   useEffect(() => { map?.getSource('chosen')?.setData(selected?.shape ? collection(parts(selected, wrapped).map(([geometry, kind]) => feature(geometry, { kind }))) : EMPTY); }, [map, selected, wrapped]);
   useEffect(() => {
     if (!map || hoveredIndex == null) return undefined;
@@ -66,6 +67,9 @@ export function ReliefMap({ ground, start, items, shown, fileId, selected, hover
   useEffect(() => { move.current = { items, selected }; });
   useEffect(() => { if (map && !start) theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm }); }, [map, start, fileId, chosen, paddingKey, look.solid]);
 
-  if (sketch) return <Sketch items={shown} all={items} selected={selected} hidden={hidden} colours={colours} wrapped={wrapped} padding={padding} onSelect={onSelect} onHover={onHover} hoveredIndex={hoveredIndex} />;
-  return <div className="map" role="application" aria-label="Map of the survey" aria-busy={!map} data-ground={ground.base}><div ref={holder} className="map-canvas" /></div>;
+  // “Fit features” shows the whole file and keeps the selection.
+  useEffect(() => { if (map && refit) theme.move(map, { items: move.current.items, selected: null, padding: latest.current.padding, instant: latest.current.calm }); }, [map, refit]);
+
+  if (sketch) return <Sketch items={shown} all={items} selected={selected} hidden={hidden} colours={colours} marks={marks} wrapped={wrapped} padding={padding} onSelect={onSelect} onHover={onHover} hoveredIndex={hoveredIndex} />;
+  return <div className="map" role="application" aria-label="Map of the survey" aria-busy={!map} data-ground={ground.base} data-drawn={ground.drawn || undefined}><div ref={holder} className="map-canvas" /></div>;
 }

@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief as the V4 visual direction, with refinements. The refined version is ready for owner review.** The [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
+Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief as the V4 visual direction, with refinements. The final corrections to Measure are ready for a brief owner review.** The [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
 
 | | |
 |---|---|
@@ -395,14 +395,37 @@ git worktree add ../relief-approved ebdde1b
 2. Show the large measurement in sensible units, with the exact API value within reach. Use the terms Planar and Geodesic. Improve attributes, CRS, evidence and warnings in the details.
 3. Work with any uploaded file, not only the samples: areas without prepared imagery, 2D maps, geometry only, weak graphics hardware, reduced motion, phones and large files.
 
-All three are built in the isolated prototype and await review. The stems became an optional chart with axes, units and an explanation. How Relief handles other files and devices, and what is still untested, is in [`V4_RELIEF_SUPPORT.md`](V4_RELIEF_SUPPORT.md).
+All three were built in the isolated prototype and approved, with four corrections listed below. The stems became an optional chart with axes, units and an explanation. How Relief handles other files and devices, and what is still untested, is in [`V4_RELIEF_SUPPORT.md`](V4_RELIEF_SUPPORT.md).
 
 | A selected feature | A file from elsewhere (generated test data) |
 |---|---|
 | ![A selected reservoir with the Feature Explorer below](images/v4-relief/selected.webp) | ![Test parcels on live Alpine terrain](images/v4-relief/other-place.webp) |
 | ![The full feature table](images/v4-relief/table.webp) | ![Difference by longitude](images/v4-relief/west-to-east.webp) |
 
-No further visual exploration is planned. The other pages wait until the owner approves the refined Measure workspace.
+### M1 round 2: final corrections to Measure
+
+The owner approved the overall design, terrain, typography, Feature Explorer, navigation and interactions. The version reviewed is commit `d5df0bb` on `design/geoinsight-v4`. To look at it again:
+
+```bash
+git worktree add ../relief-explorer d5df0bb
+```
+
+| Owner's feedback | Correction |
+|---|---|
+| Feature colours blend into the imagery, above all the peach built-up areas | New colours with dark outlines, the same on the map and in the Explorer, layers, table and chart. Built-up areas are lavender. Each category also has a pattern or line style, and problems have a warning sign. |
+| The street map fails in the hosted preview | The hosted page is not allowed to contact OpenStreetMap. Live streets work in a local browser. The hosted preview now draws streets from the OpenStreetMap data saved with the samples. |
+| The vertical lines in the details are unclear | Planar, geodesic, difference and percentage are listed with exact values and one plain sentence. A labelled scale places the feature among others of the same kind, with the lowest and highest. |
+| Controls are hard to understand | Map layers, 3D terrain, North up, Fit features, Filter, Sort, Difference chart, Data table and Hide are written on their buttons. |
+| Also check clipped categories, long names and map credits | Categories that do not fit move to the Filter menu instead of being cut. Long, Kannada, Hindi, Arabic, Chinese and German names were tested. Credits have a dark backing. |
+
+| | |
+|---|---|
+| ![The sample file with the new colours](images/v4-relief-final/overview.webp) | ![The measurement comparison](images/v4-relief-final/comparison.webp) |
+| ![Live OpenStreetMap in a local browser](images/v4-relief-final/streets-live.webp) | ![Streets drawn from saved data, as in the hosted preview](images/v4-relief-final/streets-hosted.webp) |
+
+![The same corrections on a phone](images/v4-relief-final/phone.webp)
+
+Measure is not yet part of the application. That starts after the owner's final review, and the other pages follow.
 
 ## 8. Implementation milestones
 

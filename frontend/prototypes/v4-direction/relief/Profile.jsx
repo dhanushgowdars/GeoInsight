@@ -1,9 +1,9 @@
 import { useMemo, useRef } from 'react';
 import { fixed } from '../../v4-measure/shared/geo';
+import { nice } from './scale';
 import { share } from './units';
 import { useSize } from './useSize';
 
-const nice = (low, high, want) => { const raw = (high - low) / want || 1, power = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].find(n => n * power >= raw) * power, out = []; for (let v = Math.ceil(low / step - 1e-9) * step; v <= high + step * 1e-6; v += step) out.push(v); return { out, digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) }; };
 
 /** Difference against longitude. One dot is one measured feature, joined to the zero line. */
 export function Profile({ work, profile, colourOf, step }) {
@@ -21,14 +21,14 @@ export function Profile({ work, profile, colourOf, step }) {
   const active = plot.dots.find(dot => dot.item === selected), over = plot.dots.find(dot => dot.item.index === hoveredIndex), shown = over || active;
   return <div className="profile">
     <div className="profile-note"><h2>Does the gap change across the survey?</h2>
-      <p>Each dot is a measured feature. The further it is from 0%, the more its planar result differs from its geodesic one. {profile.zone ? `A slope is normal: the scale of ${profile.zone} changes from its middle to its edges.` : 'These features do not share one map grid, so compare them with care.'}</p></div>
+      <p>Each mark is a measured feature: round for areas, square for lines. The further from 0%, the more its planar result differs from its geodesic one. {profile.zone ? `A slope is normal: the scale of ${profile.zone} changes from its middle to its edges.` : 'These features do not share one map grid, so compare them with care.'}</p></div>
     <div className="profile-plot" ref={holder}>
       <svg ref={svg} width={width} height={height} role="slider" tabIndex={0} aria-label="Difference between planar and geodesic, by longitude" aria-valuemin={1} aria-valuemax={Math.max(plot.dots.length, 1)} aria-valuenow={active ? plot.dots.indexOf(active) + 1 : 1} aria-valuetext={active ? `${active.item.name}, ${share(active.item.percent)}` : 'Nothing selected'}
         onKeyDown={event => { const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]; if (!by) return; event.preventDefault(); const order = [...plot.dots].sort((a, b) => a.x - b.x), at = order.indexOf(active); if (order.length) select(order[at < 0 ? 0 : (at + by + order.length) % order.length].item.index); else step(by); }}
         onPointerMove={event => event.pointerType === 'mouse' && hover(near(event)?.index ?? null)} onPointerLeave={() => hover(null)} onClick={event => { const item = near(event); if (item) select(item.index); }}>
         {plot.up.out.map(v => <g key={v}><line className={Math.abs(v) < 1e-12 ? 'axis' : 'gridline'} x1={left} x2={width - right} y1={plot.y(v)} y2={plot.y(v)} /><text x={left - 8} y={plot.y(v) + 4} textAnchor="end">{Math.abs(v) < 1e-12 ? '0%' : `${v < 0 ? '−' : '+'}${fixed(Math.abs(v), Math.min(plot.up.digits, 6))}%`}</text></g>)}
         {plot.across.out.map(v => <g key={v}><line className="tick" x1={plot.x(v)} x2={plot.x(v)} y1={floor} y2={floor + 4} /><text x={plot.x(v)} y={height - 5} textAnchor="middle">{fixed(Math.abs(v), Math.min(plot.across.digits, 6))}° {v < 0 ? 'W' : 'E'}</text></g>)}
-        {[...groups].map(([colour, dots]) => <g key={colour} style={{ stroke: colour }}><path className="stems" d={dots.map(dot => `M${dot.x.toFixed(1)} ${plot.zero.toFixed(1)}V${dot.y.toFixed(1)}`).join('')} /><path className="dots" d={dots.map(dot => `M${dot.x.toFixed(1)} ${dot.y.toFixed(1)}h0`).join('')} /></g>)}
+        {[...groups].map(([colour, dots]) => <g key={colour} style={{ stroke: colour }}><path className="stems" d={dots.map(dot => `M${dot.x.toFixed(1)} ${plot.zero.toFixed(1)}V${dot.y.toFixed(1)}`).join('')} />{['polygon', 'line'].map(kind => <path key={kind} className="dots" data-kind={kind} d={dots.filter(dot => (dot.item.kind === 'line') === (kind === 'line')).map(dot => `M${dot.x.toFixed(1)} ${dot.y.toFixed(1)}h0`).join('')} />)}</g>)}
         {[active, over].filter(Boolean).map((dot, i) => <g key={i} className="picked"><line x1={dot.x} x2={dot.x} y1={plot.zero} y2={dot.y} /><circle cx={dot.x} cy={dot.y} r="5" /></g>)}
       </svg>
       <p className="profile-now" aria-hidden="true">{shown ? <><b>{shown.item.name}</b> {share(shown.item.percent)}</> : 'Planar minus geodesic, as a share of the geodesic value, by longitude of the centre'}</p>

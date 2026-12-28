@@ -12,8 +12,8 @@ const states = {
   patch: { q: '?file=survey', act: async page => { await pick(page, 'Tank near Venkatachalapura'); if (await page.locator('.card').count()) await page.locator('.card[data-on]').click(); await page.getByRole('button', { name: 'Show it on the map' }).click(); } },
   sheet: { q: '?file=survey', act: async page => { await pick(page, 'Nugu Reservoir'); await page.locator('.card[data-on], .more').first().click(); } },
   browse: { q: '?file=survey', act: page => page.locator('.list-button, .more').first().click() },
-  table: { q: '?file=survey', act: async page => { await pick(page, 'Nugu Reservoir'); await page.keyboard.press('t'); } }, profile: { q: '?file=survey', act: async page => { await pick(page, 'High Level Canal'); await page.getByRole('radio', { name: 'West to east' }).click(); } },
-  folded: { q: '?file=survey', act: async page => { await pick(page, 'Nugu Reservoir'); await page.keyboard.press('e'); } }, all: { q: '?file=survey', act: page => page.getByRole('button', { name: 'Full feature list' }).click() },
+  table: { q: '?file=survey', act: async page => { await pick(page, 'Nugu Reservoir'); await page.keyboard.press('t'); } }, profile: { q: '?file=survey', act: async page => { await pick(page, 'High Level Canal'); await page.getByRole('radio', { name: 'Difference chart' }).click(); } },
+  folded: { q: '?file=survey', act: async page => { await pick(page, 'Nugu Reservoir'); await page.keyboard.press('e'); } }, all: { q: '?file=survey', act: page => (async () => { await page.getByRole('button', { name: 'View', exact: true }).click(); await page.getByRole('menuitemradio', { name: 'Full feature list' }).click(); })() },
   // FILE=path opens a file of your own, live.
   own: { q: '', act: async page => { await page.locator('input[type=file]').setInputFiles(process.env.FILE); await page.locator('.app[data-open]').waitFor({ timeout: 40000 }); } },
   canal: { q: '?file=survey', act: page => pick(page, 'High Level Canal') }, square: { q: '?file=square', act: page => pick(page, '100x100') },

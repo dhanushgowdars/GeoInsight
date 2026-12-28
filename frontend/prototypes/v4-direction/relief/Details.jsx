@@ -1,10 +1,11 @@
+import { useMemo } from 'react';
 import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, CaretDown, CaretLeft, CaretRight, Warning, X } from '@phosphor-icons/react';
-import { compact, dms, fixed, num } from '../../v4-measure/shared/geo';
+import { compact, dms, num } from '../../v4-measure/shared/geo';
 import { Tip } from '../shared/parts';
-import { Copy } from './Copy';
+import { Compare } from './Compare';
 import { explain, gridOf } from './explain';
-import { exact, share, symbol } from './units';
+import { exact } from './units';
 
 function Fold({ title, count, children, open }) {
   return <Collapsible.Root className="fold" defaultOpen={open}><Collapsible.Trigger><span>{title}{count != null && <small>{num(count)}</small>}</span><CaretDown weight="bold" /></Collapsible.Trigger><Collapsible.Panel className="fold-panel"><div>{children}</div></Collapsible.Panel></Collapsible.Root>;
@@ -14,19 +15,12 @@ const place = point => point && <>{dms(point[1], 'N', 'S')}<br />{dms(point[0], 
 const words = text => { const plain = String(text).replaceAll('_', ' ').replace(/\bcrs\b/g, 'CRS').replace(/\bwgs84\b/g, 'WGS84'); return plain[0].toUpperCase() + plain.slice(1); };
 const show = value => value == null || value === '' ? <span className="empty">Empty</span> : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
-function Feature({ item, peers }) {
-  const { evidence } = item, unit = symbol(item.unit), grid = gridOf(item.measurement_crs), reason = item.status !== 'NOT_APPLICABLE' && item.planar == null && explain(item), attributes = Object.entries(item.properties || {});
-  const alike = peers.filter(peer => peer.unit === item.unit), worst = Math.max(...alike.map(peer => Math.abs(peer.percent)), 1e-9), smaller = alike.filter(peer => Math.abs(peer.percent) < Math.abs(item.percent)).length, what = item.unit === 'm2' ? 'areas' : 'lines';
+function Feature({ item, peers, colour, onSelect }) {
+  const { evidence } = item, grid = gridOf(item.measurement_crs), reason = item.status !== 'NOT_APPLICABLE' && item.planar == null && explain(item), attributes = Object.entries(item.properties || {});
   return <>
     {reason && <section className="fault"><p><Warning weight="fill" /><b>{reason.what}</b></p><p>{reason.fix}</p>{reason.message && <p className="said">Server message: {reason.message}</p>}</section>}
     {item.notes.length > 0 && !reason && <section className="fault warn">{item.notes.map(note => <p key={note}><Warning weight="fill" /><b>{note}</b></p>)}<p>The value is still the server’s result. Check it before you rely on it.</p></section>}
-    {item.planar != null && <section className="pairing">
-      <div><h3>Planar</h3><b>{exact(item.planar)} {unit}<Copy value={item.planar} label="Copy planar value" /></b><p>Drawn flat on a map grid, then measured. It matches plans and most GIS tools that use the same grid.</p></div>
-      {item.geodesic != null ? <><div><h3>Geodesic</h3><b>{exact(item.geodesic)} {unit}<Copy value={item.geodesic} label="Copy geodesic value" /></b><p>Measured along the curved surface of the earth (WGS84), so no map grid stretches it.</p></div>
-        <div><h3>Planar minus geodesic</h3><b>{exact(item.difference)} {unit}</b><p>{share(item.percent)} of the geodesic value. This is the effect of the map grid, not a surveying error.</p></div></> : <div><h3>Geodesic</h3><p>Not available for this feature.</p></div>}
-    </section>}
-    {item.percent != null && alike.length > 2 && <section className="among"><p>{smaller === alike.length - 1 ? `The largest gap among the ${what} in this file.` : smaller === 0 ? `The smallest gap among the ${what} in this file.` : `A larger gap than ${num(smaller)} of the other ${num(alike.length - 1)} ${what} in this file.`}</p>
-      <svg className="ticks" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true"><path d={alike.map(peer => `M${(Math.abs(peer.percent) / worst * 99 + 0.5).toFixed(2)} 12V26`).join('')} /><path className="own" d={`M${(Math.abs(item.percent) / worst * 99 + 0.5).toFixed(2)} 0V26`} /></svg><div className="ticks-foot" aria-hidden="true"><span>No gap</span><span>{fixed(worst, 4)}%</span></div></section>}
+    {item.planar != null && <Compare item={item} peers={peers} colour={colour} onSelect={onSelect} />}
     <Fold title="Attributes from the file" count={attributes.length} open>{attributes.length ? <dl className="facts">{attributes.map(([key, value]) => <div key={key}><dt data-raw>{key}</dt><dd>{show(value)}</dd></div>)}</dl> : <p className="soft">The file holds no attributes for this feature.</p>}</Fold>
     {evidence && <Fold title="Measurement evidence" open={item.planar != null}><Facts rows={[
       evidence.perimeter_m != null && ['Perimeter, planar', `${exact(evidence.perimeter_m)} m`], item.geodesic_measurement?.perimeter_m != null && ['Perimeter, geodesic', `${exact(item.geodesic_measurement.perimeter_m)} m`],
@@ -51,12 +45,12 @@ function File({ work }) {
 }
 
 /** Everything the API returned for the chosen feature, or for the file when nothing is chosen. */
-export function Details({ work, onClose, phone, step }) {
-  const { items, selected, select, dataset } = work, peers = items.filter(item => item.percent != null);
+export function Details({ work, onClose, phone, step, colourOf }) {
+  const { items, selected, select, dataset } = work, peers = useMemo(() => items.filter(item => item.percent != null), [items]);
   return <div className="details">
     <header className="details-head">{selected ? <button type="button" className="text back" onClick={() => select(null)}><ArrowLeft weight="bold" />About the file</button> : <b className="details-name">About the file</b>}<span className="gap" />
       {selected && <><Tip label="Previous feature" keys="←"><button type="button" className="icon" onClick={() => step(-1)}><CaretLeft /></button></Tip><Tip label="Next feature" keys="→"><button type="button" className="icon" onClick={() => step(1)}><CaretRight /></button></Tip></>}
-      <Tip label="Hide details" keys={phone ? undefined : 'I'}><button type="button" className="icon" onClick={onClose}><X /></button></Tip></header>
-    <div className="details-body" key={selected?.index ?? 'file'}><div className="details-title"><h2>{selected ? selected.name : dataset.metadata.filename}</h2>{selected && <p>{selected.layer}{selected.layer !== selected.form && `, ${selected.geometry_type}`}</p>}</div>{selected ? <Feature item={selected} peers={peers} /> : <File work={work} />}</div>
+      <Tip label="Close details" keys={phone ? undefined : 'I'}><button type="button" className="labelled" onClick={onClose}><X />Close</button></Tip></header>
+    <div className="details-body" key={selected?.index ?? 'file'}><div className="details-title"><h2 dir="auto">{selected ? selected.name : dataset.metadata.filename}</h2>{selected && <p>{selected.layer}{selected.layer !== selected.form && `, ${selected.geometry_type}`}</p>}</div>{selected ? <Feature item={selected} peers={peers} colour={colourOf(selected)} onSelect={select} /> : <File work={work} />}</div>
   </div>;
 }

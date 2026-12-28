@@ -1,15 +1,9 @@
 import { heightSource, imageSources, vectorSources } from '../shared/ground';
+import { DASHES, NEUTRAL, tile, warningSign } from './marks';
 import { HEIGHT_TILES, STREET_TILES, extentOf, graticule } from './base';
 
-export const COLOURS = { Reservoir: '#8fdcf5', Tank: '#5fd0dc', Canal: '#b7dcff', River: '#6fa8ff', 'Built-up area': '#ffb48f', 'Village point': '#fff6e6', Areas: '#ffb48f', Lines: '#b7dcff', Points: '#fff6e6', 'Not measured': '#ff6a52' };
-export const RAMP = ['#e9dcc0', '#ffb37c', '#ff6a3d'];
-// Categories from someone else's file take these in turn. Later categories share the last, neutral one.
-const SPARE = ['#8fdcf5', '#ffb48f', '#b9e08d', '#f3d271', '#d9b8f5', '#f7a0bb', '#7fd9bb'], NEUTRAL = '#fff6e6';
-export function coloursFor(layers) {
-  let next = 0;
-  const spare = SPARE.filter(colour => !layers.some(({ name }) => COLOURS[name] === colour));
-  return Object.fromEntries(layers.map(({ name }) => [name, COLOURS[name] || spare[next++] || NEUTRAL]));
-}
+// Pale to strong magenta: a single hue that satellite fields and forest do not contain.
+export const RAMP = ['#f4e9f3', '#ff9bd8', '#ff2fb0'];
 const byLayer = colours => { const pairs = Object.entries(colours); return pairs.length ? ['match', ['get', 'layer'], ...pairs.flat(), NEUTRAL] : NEUTRAL; };
 const byDifference = worst => ['case', ['get', 'compared'], ['interpolate', ['linear'], ['abs', ['get', 'percent']], 0, RAMP[0], worst / 2, RAMP[1], worst, RAMP[2]], '#8b8d88'];
 const isPolygon = ['==', ['get', 'kind'], 'polygon'], isLine = ['==', ['get', 'kind'], 'line'], isPoint = ['==', ['get', 'kind'], 'point'];
@@ -18,8 +12,26 @@ const zoomed = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...
 
 const SKY = { 'sky-color': '#5f7f92', 'horizon-color': '#d6cdb4', 'fog-color': '#c3bfa6', 'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.9, 'fog-ground-blend': 0.42, 'atmosphere-blend': 0 };
 
+const round = { 'line-cap': 'round', 'line-join': 'round' };
+/** A street map from the OpenStreetMap and Overture data saved with the samples, for pages that may not contact a tile server. */
+async function drawnStreets(site) {
+  const [data] = await Promise.all([vectorSources(site), document.fonts.load('500 16px "Mona Sans"')]), { cover, park, water, streams, roads, buildings, places } = data;
+  const wide = ['match', ['get', 'kind'], ['trunk', 'primary'], 2.4, 'secondary', 1.7, 'tertiary', 1.2, 0.6], text = { 'text-font': ['Mona Sans'], 'text-field': ['get', 'name'] };
+  return { version: 8, sources: { cover, park, water, streams, roads, buildings, places }, layers: [
+    { id: 'ground', type: 'background', paint: { 'background-color': '#343a35' } },
+    { id: 'cover', type: 'fill', source: 'cover', paint: { 'fill-color': ['match', ['get', 'kind'], 'forest', '#2c3a2e', 'shrub', '#313b32', 'urban', '#454744', '#343a35'], 'fill-antialias': false } },
+    { id: 'park', type: 'fill', source: 'park', paint: { 'fill-color': '#2f4032', 'fill-opacity': 0.6 } },
+    { id: 'water', type: 'fill', source: 'water', paint: { 'fill-color': '#1f3440' } },
+    { id: 'streams', type: 'line', source: 'streams', layout: round, paint: { 'line-color': '#29475a', 'line-width': ['match', ['get', 'kind'], 'river', 1.6, 0.8] } },
+    { id: 'buildings', type: 'fill', source: 'buildings', minzoom: 13.6, paint: { 'fill-color': '#5b5d58', 'fill-opacity': zoomed(13.6, 0, 15, 0.9) } },
+    { id: 'roads', type: 'line', source: 'roads', layout: round, paint: { 'line-color': ['match', ['get', 'kind'], ['trunk', 'primary'], '#a29d8e', 'secondary', '#878479', '#6b6e67'], 'line-width': zoomed(10, wide, 15, ['*', wide, 3]) } },
+    { id: 'water-names', type: 'symbol', source: 'water', filter: ['!=', ['get', 'name'], null], layout: { ...text, 'text-size': 12, 'text-max-width': 7, 'text-padding': 12 }, paint: { 'text-color': '#9cc3d6', 'text-halo-color': '#1f3440', 'text-halo-width': 1.2 } },
+    { id: 'labels-start', type: 'symbol', source: 'places', minzoom: 9.6, layout: { ...text, 'text-size': zoomed(10, 11.5, 15, 15), 'symbol-sort-key': ['get', 'rank'], 'text-padding': 22 }, paint: { 'text-color': '#dcdcd2', 'text-halo-color': '#262b27', 'text-halo-width': 1.4 } },
+  ] };
+}
+
 export const theme = {
-  async style({ base, site, extent, range }) {
+  async style({ base, site, extent, range, drawn }) {
     const faint = { 'text-color': 'rgba(226,228,218,.62)', 'text-halo-color': 'rgba(18,21,18,.8)', 'text-halo-width': 1.2 };
     if (base === 'plain') {
       await document.fonts.load('500 16px "Mona Sans"');
@@ -29,7 +41,8 @@ export const theme = {
         { id: 'grid-labels', type: 'symbol', source: 'grid', layout: { 'symbol-placement': 'line', 'symbol-spacing': 420, 'text-field': ['get', 'label'], 'text-font': ['Mona Sans'], 'text-size': 11, 'text-offset': [0, -0.8] }, paint: faint },
       ] };
     }
-    if (base === 'streets') return { version: 8, sources: { streets: { type: 'raster', tiles: [STREET_TILES], tileSize: 256, maxzoom: 19 } }, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#2a2f2b' } }, { id: 'streets', type: 'raster', source: 'streets', paint: { 'raster-saturation': -0.65, 'raster-brightness-max': 0.62, 'raster-contrast': 0.1 } }] };
+    if (drawn) return drawnStreets(site);
+    if (base === 'streets') return { version: 8, sources: { streets: { type: 'raster', tiles: [STREET_TILES], tileSize: 256, maxzoom: 19 } }, layers: [{ id: 'ground', type: 'background', paint: { 'background-color': '#2a2f2b' } }, { id: 'streets', type: 'raster', source: 'streets', paint: { 'raster-saturation': -0.65, 'raster-brightness-max': 0.6, 'raster-contrast': 0.12 } }] };
     if (base === 'relief') {
       const heights = site ? heightSource(site) : { type: 'raster-dem', tiles: [HEIGHT_TILES], tileSize: 256, maxzoom: 13, encoding: 'terrarium' }, [low, high] = range || [0, 1500], span = Math.max(high - low, 60), at = part => low + span * part;
       return { version: 8, sources: { heights, shading: heights }, sky: SKY, layers: [
@@ -54,30 +67,39 @@ export const theme = {
       ],
     };
   },
-  camera({ base, site, extent }, start) {
-    const phone = innerWidth <= 760, limits = site === 'nugu' && base !== 'plain' && base !== 'streets' ? { maxBounds: [[75.9, 11.4], [77.05, 12.5]], minZoom: phone ? 9.2 : 9.6 } : {};
+  camera({ base, site, extent, drawn }, start) {
+    const phone = innerWidth <= 760, limits = site === 'nugu' && base !== 'plain' && (base !== 'streets' || drawn) ? { maxBounds: [[75.9, 11.4], [77.05, 12.5]], minZoom: phone ? 9.2 : 9.6 } : {};
     if (start) return phone ? { center: [76.44, 11.915], zoom: 11.75, pitch: 34, bearing: -10, maxZoom: 18, ...limits } : { center: [76.428, 11.936], zoom: 12.6, pitch: 62, bearing: -14, maxZoom: 18, ...limits };
     return { center: extent ? [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2] : [0, 20], zoom: 9, maxZoom: base === 'relief' ? 17 : 19, ...limits };
   },
-  targets: ['points', 'lines', 'areas', 'hit'],
+  targets: ['faults', 'points', 'lines', 'areas'],
   layers: [
     { id: 'areas', type: 'fill', source: 'survey', filter: isPolygon, paint: { 'fill-opacity': 0.3 } },
-    { id: 'edges', type: 'line', source: 'survey', filter: isPolygon, layout: { 'line-join': 'round' }, paint: { 'line-width': ['case', hovered, 3, 1.6] } },
-    { id: 'line-shadow', type: 'line', source: 'survey', filter: isLine, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0d1512', 'line-opacity': 0.45, 'line-width': 6, 'line-blur': 3 } },
-    { id: 'lines', type: 'line', source: 'survey', filter: isLine, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': ['case', hovered, 4.5, 2.4] } },
-    { id: 'chosen-area', type: 'fill', source: 'chosen', filter: isPolygon, paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.2 } },
-    { id: 'chosen-shadow', type: 'line', source: 'chosen', filter: ['!', isPoint], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a100d', 'line-opacity': 0.55, 'line-width': 11, 'line-blur': 6 } },
-    { id: 'chosen-line', type: 'line', source: 'chosen', filter: ['!', isPoint], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3.2 } },
-    { id: 'points', type: 'circle', source: 'survey', filter: isPoint, paint: { 'circle-radius': ['case', hovered, 7, 4], 'circle-stroke-color': '#141a16', 'circle-stroke-width': 1.6 } },
+    { id: 'edge-shadow', type: 'line', source: 'survey', filter: isPolygon, layout: { 'line-join': 'round' }, paint: { 'line-color': '#0a100d', 'line-opacity': 0.8, 'line-width': ['case', hovered, 5.6, 4], 'line-blur': 0.5 } },
+    { id: 'edges', type: 'line', source: 'survey', filter: isPolygon, layout: { 'line-join': 'round' }, paint: { 'line-width': ['case', hovered, 3.6, 2.3] } },
+    { id: 'line-shadow', type: 'line', source: 'survey', filter: isLine, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a100d', 'line-opacity': 0.78, 'line-width': 5.6, 'line-blur': 1 } },
+    { id: 'lines', type: 'line', source: 'survey', filter: isLine, layout: { 'line-cap': 'butt', 'line-join': 'round' }, paint: { 'line-width': ['case', hovered, 4.6, 2.8] } },
+    { id: 'chosen-area', type: 'fill', source: 'chosen', filter: isPolygon, paint: { 'fill-color': '#ffffff', 'fill-opacity': 0.07 } },
+    { id: 'chosen-shadow', type: 'line', source: 'chosen', filter: ['!', isPoint], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0a100d', 'line-opacity': 0.8, 'line-width': 10, 'line-blur': 3 } },
+    { id: 'chosen-line', type: 'line', source: 'chosen', filter: ['!', isPoint], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 3.6 } },
+    { id: 'points', type: 'circle', source: 'survey', filter: isPoint, paint: { 'circle-radius': ['case', hovered, 7.5, 4.8], 'circle-stroke-color': '#0a100d', 'circle-stroke-width': 2.2 } },
+    { id: 'faults', type: 'symbol', source: 'survey', filter: ['all', isPoint, ['get', 'bad']], layout: { 'icon-image': 'fault', 'icon-allow-overlap': true, 'icon-size': 0.95 } },
     { id: 'chosen-point', type: 'circle', source: 'chosen', filter: isPoint, paint: { 'circle-radius': 9, 'circle-color': '#ffffff', 'circle-stroke-color': 'rgba(255,255,255,.35)', 'circle-stroke-width': 7 } },
   ],
-  paint(map, { colourBy, colours, hidden, dim, worst = 0.02 }) {
-    const colour = colourBy === 'difference' ? byDifference(worst) : byLayer(colours), shown = ['!', ['in', ['get', 'layer'], ['literal', hidden]]], fade = dim ? 0.5 : 1;
-    [['areas', 'fill-color', isPolygon], ['edges', 'line-color', isPolygon], ['lines', 'line-color', isLine], ['points', 'circle-color', isPoint], ['line-shadow', null, isLine]].forEach(([id, property, kind]) => { map.setFilter(id, ['all', kind, shown]); if (property) map.setPaintProperty(id, property, colour); });
-    map.setPaintProperty('areas', 'fill-opacity', ['case', hovered, 0.55, colourBy === 'difference' ? 0.6 * fade : 0.32 * fade]);
+  paint(map, { colourBy, colours, marks, hidden, dim, worst = 0.02 }) {
+    const colour = colourBy === 'difference' ? byDifference(worst) : byLayer(colours), shown = ['!', ['in', ['get', 'layer'], ['literal', hidden]]], fade = dim ? 0.7 : 1;
+    [['areas', 'fill-color', isPolygon], ['edge-shadow', null, isPolygon], ['edges', 'line-color', isPolygon], ['lines', 'line-color', isLine], ['points', 'circle-color', ['all', isPoint, ['!', ['get', 'bad']]]], ['faults', null, ['all', isPoint, ['get', 'bad']]], ['line-shadow', null, isLine]].forEach(([id, property, kind]) => { map.setFilter(id, ['all', kind, shown]); if (property) map.setPaintProperty(id, property, colour); });
+    const names = Object.keys(colours), match = value => names.length ? ['match', ['get', 'layer'], ...names.flatMap(name => [name, value(name)]), value()] : value(), byMark = colourBy !== 'difference';
+    names.forEach(name => { const id = `mark-${marks[name]}-${colours[name]}`; if (!map.hasImage(id)) map.addImage(id, tile(marks[name], colours[name]), { pixelRatio: 2 }); });
+    if (!map.hasImage('mark-none')) map.addImage('mark-none', tile('plain', NEUTRAL), { pixelRatio: 2 });
+    map.setPaintProperty('areas', 'fill-pattern', byMark ? match(name => name === undefined ? 'mark-none' : `mark-${marks[name]}-${colours[name]}`) : undefined);
+    map.setPaintProperty('areas', 'fill-opacity', ['case', hovered, 1, (byMark ? 0.85 : 0.6) * fade]);
+    map.setPaintProperty('lines', 'line-dasharray', byMark ? match(name => ['literal', DASHES[marks[name]] || DASHES.plain]) : ['literal', DASHES.plain]);
     ['edges', 'lines'].forEach(id => map.setPaintProperty(id, 'line-opacity', ['case', hovered, 1, fade]));
     map.setPaintProperty('points', 'circle-opacity', fade);
   },
+  /** Pictures the layers refer to. */
+  prepare(map) { if (!map.hasImage('fault')) map.addImage('fault', warningSign(), { pixelRatio: 2 }); },
   look(map, { ground, solid, names, height = 1.7 }) {
     const quiet = ground === 'quiet';
     ['nugu-wide', 'nugu-core', 'square'].filter(id => map.getLayer(id)).forEach(id => {

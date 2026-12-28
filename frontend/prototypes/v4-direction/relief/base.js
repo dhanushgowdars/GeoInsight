@@ -44,7 +44,12 @@ const fill = (template, tile) => template.replace(/\{(\w)\}/g, (_, key) => tile[
 
 /** Asks for one tile, so a blocked or missing service is found before the map depends on it. */
 async function probe(base, box, signal) {
-  const response = await fetch(fill(base === 'relief' ? HEIGHT_TILES : STREET_TILES, tileAt(box, 13)), { signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]) });
+  const url = fill(base === 'relief' ? HEIGHT_TILES : STREET_TILES, tileAt(box, 13)), { host } = new URL(url);
+  // A page's own security rules refuse a request before it leaves the browser. That is not a network fault, so it is reported apart.
+  let refused = false; const note = event => { if (event.blockedURI.includes(host)) refused = true; };
+  document.addEventListener('securitypolicyviolation', note);
+  let response;
+  try { response = await fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(8000)]) }); } catch (error) { await new Promise(done => { setTimeout(done, 30); }); throw refused ? new Error('policy') : error; } finally { document.removeEventListener('securitypolicyviolation', note); }
   if (!response.ok) throw new Error(String(response.status));
   if (base !== 'relief') return null;
   const bitmap = await createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), canvas = new OffscreenCanvas(64, 64), context = canvas.getContext('2d');
@@ -63,13 +68,13 @@ export function useBase(items, wanted, start) {
   useEffect(() => {
     if (!needs || !extent) return undefined;
     const stop = new AbortController();
-    probe(target, extent, stop.signal).then(range => setFound({ key, range, ok: true }), () => { if (!stop.signal.aborted) setFound({ key, ok: false }); });
+    probe(target, extent, stop.signal).then(range => setFound({ key, range, ok: true }), error => { if (!stop.signal.aborted) setFound({ key, ok: false, why: error.message === 'policy' ? 'policy' : 'network' }); });
     return () => stop.abort();
   }, [needs, target, extent, key]);
   return useMemo(() => {
     const known = !needs || found.key === key, lost = needs && known && !found.ok;
-    const base = lost ? 'plain' : target;
-    return { base, site, extent, checking: !known, lost: lost ? target : null, range: site && target === 'relief' ? PREPARED[site].range : found.range, key: known ? `${base}:${site || extent}` : 'checking', options: BASES.filter(item => item.key !== 'satellite' || site) };
+    const drawn = lost && target === 'streets' && Boolean(site), base = lost && !drawn ? 'plain' : target;
+    return { base, site, extent, checking: !known, drawn, lost: lost ? target : null, why: lost ? found.why : null, range: site && target === 'relief' ? PREPARED[site].range : found.range, key: known ? `${base}${drawn ? '-drawn' : ''}:${site || extent}` : 'checking', options: BASES.filter(item => item.key !== 'satellite' || site) };
   }, [needs, found, key, target, site, extent]);
 }
 
