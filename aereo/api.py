@@ -222,6 +222,19 @@ def create_app(database_url: str | None = None) -> FastAPI:
             raise HTTPException(status_code=503, detail='Database unavailable') from exc
         return {'status': 'healthy'}
 
+    @application.get('/health/storage')
+    def storage_health(db: Session = Depends(session)):
+        """Name the active backend. Never exposes the URL, host, path or user."""
+        health(db)
+        backend = engine.url.get_backend_name()
+        if backend != 'sqlite':
+            persistence = 'database-server'
+        elif engine.url.database in (None, '', ':memory:'):
+            persistence = 'in-memory'
+        else:
+            persistence = 'local-file'
+        return {'status': 'healthy', 'storage': {'backend': backend, 'persistence': persistence}}
+
     def persist_uploaded_file(data: bytes, parsed: dict) -> dict:
         """Own the SQLAlchemy session entirely inside a worker thread."""
         file_id = uuid4().hex

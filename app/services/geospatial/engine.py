@@ -29,6 +29,7 @@ MAX_EXPANDED_BYTES = 50 * 1024 * 1024
 MAX_FEATURES = 5000
 MAX_VERTICES = 250000
 MAX_ZIP_FILES = 40
+MAX_FILENAME_CHARS = 255  # width of the stored filename column
 
 
 class InvalidGeospatialUpload(ValueError):
@@ -266,6 +267,14 @@ def _parse_geojson(data: bytes) -> tuple[list[RawFeature], str]:
         )
     except (UnicodeError, json.JSONDecodeError, ValueError, RecursionError) as exc:
         raise InvalidGeospatialUpload(f'Invalid GeoJSON document: {exc}') from exc
+    try:
+        # JSON escapes can produce lone surrogates that no response could encode,
+        # leaving a stored record that fails on every later read.
+        json.dumps(document, ensure_ascii=False).encode('utf-8')
+    except UnicodeEncodeError as exc:
+        raise InvalidGeospatialUpload('GeoJSON contains an unpaired Unicode surrogate') from exc
+    except RecursionError as exc:
+        raise InvalidGeospatialUpload('GeoJSON is nested too deeply') from exc
     if not isinstance(document, dict) or 'crs' in document:
         raise InvalidGeospatialUpload('GeoJSON must be an RFC 7946 object without a custom CRS')
     if document.get('type') == 'FeatureCollection':
@@ -533,6 +542,10 @@ def process_upload(filename: str, content: bytes) -> dict[str, Any]:
     if not content or len(content) > MAX_UPLOAD_BYTES:
         raise InvalidGeospatialUpload(f'File must be 1 to {MAX_UPLOAD_BYTES} bytes')
     safe_name = filename.replace('\\', '/').split('/')[-1]
+    if len(safe_name) > MAX_FILENAME_CHARS:
+        # Keep the extension: it selects the parser below.
+        extension = PurePosixPath(safe_name).suffix
+        safe_name = safe_name[:MAX_FILENAME_CHARS - len(extension)] + extension
     if safe_name.lower().endswith('.kml'):
         raw, source_crs = _parse_kml(content)
     elif safe_name.lower().endswith('.zip'):
