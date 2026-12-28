@@ -84,6 +84,21 @@ V3 features kept: both inputs, metrics, decision brief, map layers, verified sam
 
 V3 features kept: survey and optional boundary, overlap list, map layers, verified sample, JSON and GeoJSON. New: pictures, moving between findings, all overlaps of one parcel, search, table. Not supplied by the API, so not claimed: which outline is right, gaps without a boundary, or a list of single gaps.
 
+## Routes and zones (`/geospatial/routes`)
+
+| In the interface | Source |
+|---|---|
+| Sentence with the outcome, total inside | `POST /api/analysis/route-zones`: `summary` |
+| Inside, outside and whole length of a route | `routes[].inside_any_zone_m`, `outside_all_zones_m`, `length_m` |
+| Length of a route in one zone | `zone_intersections[].length_inside_m`. If the route enters the zone more than once, this is the total, and the page says so. |
+| Parts inside a zone, on the map | `intersection_geojson`, which the server returns in the same order |
+| Position of those parts on the straight line | Worked out in the browser from the route and the returned shapes (`routePosition.mjs`, 8 tests). For drawing only, never shown as a number. If the drawn share of a part differs from the server's length by more than 2% of the route, only the shares are drawn and the line says so. |
+| Names of routes and zones | `/measurements/`, matched by order and by ID. If a repeated zone ID stays unclear, no zone is named. |
+| Left out features, method, warnings | `excluded_features`, `method`, `measurement_crs`, `warnings` |
+| Export: Route report, Parts inside zones | The two V3 files, with the same names and content |
+
+V3 features kept: both inputs, map layers, lengths per route and zone, verified sample, JSON and GeoJSON. New: routes to scale, sorting, routes per zone, search, table. Not supplied by the API, so not offered: direction, travel time, traffic, better routes, or shapes of the parts outside.
+
 ## Needs a backend change, so not built
 
 | Idea | Missing today |

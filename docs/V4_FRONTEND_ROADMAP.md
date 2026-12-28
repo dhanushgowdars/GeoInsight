@@ -517,7 +517,7 @@ Shared work for steps 1 to 4 comes first: a file slot that takes an upload or a 
 | M5.1 Survey quality | Done | Findings grouped by cause in a panel on the left. A strip under the map shows every feature in file order, so clusters of problems are visible. | No quality score and no repair. A failed feature has no geometry; its position is shown only when the server's message contains one. |
 | M5.2 Compare | Done | Three map views: change, before and after with a divider, and side by side with linked movement. One bar shows how the earlier and later footprints overlap, to scale. | Footprints only. No matching of individual parcels or attributes, and no comparison of images. |
 | M5.3 Topology | Done | A contact sheet of overlaps drawn from their real outlines. Choosing one isolates both parcels and the shared area, and choosing a parcel lists its overlaps. | Gaps are found only against a boundary file. At most 120 polygons, and details for the first 150 pairs. |
-| M5.4 Routes and zones | Planned | Each route is a line to scale, with the parts inside zones marked in order along it and linked to the map. | Only lengths per route and zone. No direction, travel time, traffic or better route. |
+| M5.4 Routes and zones | Done | Each route is a line to scale, with the parts inside zones marked in order along it and linked to the map. | Only lengths per route and zone. No direction, travel time, traffic or better route. |
 
 All four run as soon as the needed files are chosen, keep the last result while a new one is prepared, and share the recent files with Measure.
 

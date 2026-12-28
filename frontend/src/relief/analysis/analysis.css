@@ -1,5 +1,6 @@
 /* Parts shared by the analysis pages. Everything is inside .analysis, so Measure is never affected. */
 .relief .analysis {
+  --strip: 0px;
   .slots {
     display: flex;
     align-items: center;
@@ -147,6 +148,9 @@
   .partial svg {
     color: var(--warn);
     font-size: 18px;
+  }
+  .credit {
+    bottom: 12px;
   }
   &[data-result] .credit {
     bottom: calc(var(--dock) + 20px);

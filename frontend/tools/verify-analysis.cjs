@@ -79,6 +79,30 @@ const surveys = () => {
     ]),
   ];
 };
+/** Start screens with the map loaded: the map credit stays clear of the text, and everything fits. */
+async function starts(page) {
+  for (const tool of ['quality', 'compare', 'topology', 'routes']) {
+    await go(page, tool, '?graphics=light');
+    await page.locator('.credit a').waitFor();
+    const found = await page.evaluate(() => {
+      const box = element => element.getBoundingClientRect(),
+        credit = box(document.querySelector('.credit')),
+        parts = [...document.querySelectorAll('.start h1, .start p, .start button, .start a, .top button')].filter(e => box(e).width);
+      return {
+        covered: parts
+          .filter(e => box(e).left < credit.right && credit.left < box(e).right && box(e).top < credit.bottom && credit.top < box(e).bottom)
+          .map(e => e.textContent),
+        out: parts.filter(e => box(e).bottom > innerHeight || box(e).top < 0).map(e => e.textContent),
+        dark: getComputedStyle(document.querySelector('.scrim')).backgroundImage !== 'none',
+      };
+    });
+    check(
+      `${tool} start: the map credit covers nothing, all text is in view and has a dark ground`,
+      !found.covered.length && !found.out.length && found.dark,
+      JSON.stringify(found),
+    );
+  }
+}
 /** Seven parcels: a row that is right, and three with faults. */
 const parcels = () =>
   collection('test-parcels.geojson', [
@@ -89,6 +113,47 @@ const parcels = () =>
     area(8.01, 46.5065, 0.01, 0.007, { name: 'Plot 5' }, 'P5'),
     area(8.0199, 46.508, 0.01, 0.007, { name: 'Plot 6' }, 'P6'),
     area(8.029, 46.5, 0.004, 0.004, { name: 'Plot 7' }, 'P7'),
+  ]);
+const track = (coordinates, properties = {}, id) => ({
+  type: 'Feature',
+  ...(id == null ? {} : { id }),
+  properties,
+  geometry: { type: 'LineString', coordinates },
+});
+/** Main runs through three zones, of which A and B overlap. Short touches one. Away touches none. */
+const paths = () =>
+  collection('test-routes.geojson', [
+    track(
+      [
+        [8, 46.5],
+        [8.05, 46.5],
+        [8.1, 46.5],
+      ],
+      { name: 'Main' },
+      'R1',
+    ),
+    track(
+      [
+        [8.06, 46.505],
+        [8.1, 46.505],
+      ],
+      { name: 'Short' },
+      'R2',
+    ),
+    track(
+      [
+        [8, 46.52],
+        [8.03, 46.52],
+      ],
+      { name: 'Away' },
+      'R3',
+    ),
+  ]);
+const plots = () =>
+  collection('test-zones.geojson', [
+    area(8.01, 46.49, 0.02, 0.012, { name: 'A' }, 'Z1'),
+    area(8.025, 46.49, 0.015, 0.012, { name: 'B' }, 'Z2'),
+    area(8.06, 46.49, 0.01, 0.02, { name: 'C' }, 'Z3'),
   ]);
 /** Uploads a file through the slot with this name. */
 const put = async (page, slot, file) => {
@@ -892,6 +957,201 @@ const groups = {
     await page.locator('.tile-pair').first().tap();
     await page.locator('.pair-large').waitFor();
     await layout(page, 'an overlap on a phone');
+  },
+  async routes(page) {
+    await go(page, 'routes');
+    await page.getByRole('button', { name: 'Try the sample' }).click();
+    await page.locator('.dock').waitFor();
+    check(
+      'the sample matches its known values',
+      /The route passes through a zone/.test(await text(page.locator('.told'))) && /all 5 known values match/.test(await text(page.locator('.sample-check'))),
+    );
+    await put(page, 'Routes', paths());
+    await page.locator('.top .slot', { hasText: 'test-routes' }).waitFor();
+    await put(page, 'Zones', plots());
+    await page.locator('.told h1', { hasText: '2 of 3' }).waitFor();
+    const [a, b] = (await ids(page)).slice(-2),
+      result = await json(page, '/api/analysis/route-zones', { route_file_id: a, zone_file_id: b });
+    check('every route has a line', (await page.locator('.lane-row').count()) === result.routes.length);
+    // Each piece sits where the route really enters and leaves: Main runs from 8.00 to 8.10 along one parallel.
+    const pieces = await page
+      .locator('.lane-row')
+      .first()
+      .evaluate(row => {
+        const base = row.querySelector('svg > path').getBBox();
+        return [...row.querySelectorAll('.piece rect')].map(e => [
+          (e.x.baseVal.value - base.x) / base.width,
+          (e.x.baseVal.value + e.width.baseVal.value - base.x) / base.width,
+        ]);
+      });
+    const wanted = [
+      [0.1, 0.3],
+      [0.25, 0.4],
+      [0.6, 0.7],
+    ];
+    check(
+      'pieces are drawn in order and to scale',
+      pieces.length === 3 && pieces.every((piece, i) => Math.abs(piece[0] - wanted[i][0]) < 0.006 && Math.abs(piece[1] - wanted[i][1]) < 0.006),
+      pieces,
+    );
+    const widths = await page.locator('.lane-row').evaluateAll(rows => rows.map(row => row.querySelector('svg > path').getBBox().width)),
+      ratio = widths[1] / widths[0] / (result.routes[1].length_m / result.routes[0].length_m);
+    check('routes share one scale', Math.abs(ratio - 1) < 0.01, ratio);
+    // Values.
+    let right = 0;
+    for (let i = 0; i < result.routes.length; i += 1) {
+      await page.locator('.lane-row button').nth(i).click();
+      const side = (await text(page.locator('.side'))).replace(/,/g, ''),
+        entry = result.routes[i];
+      if ([entry.length_m, entry.inside_any_zone_m, entry.outside_all_zones_m].every(value => side.includes(`${value} m`))) right += 1;
+    }
+    check('each route has the exact lengths of the server', right === 3, right);
+    check('a route outside every zone says so', /This route enters no zone/.test(await text(page.locator('.side'))));
+    await page.locator('.piece').nth(1).click();
+    const second = (await text(page.locator('.side'))).replace(/,/g, '');
+    check(
+      'a piece opens its crossing with the exact length',
+      second.includes(`${result.routes[0].zone_intersections[1].length_inside_m} m`) && /Main in B/.test(second),
+      second,
+    );
+    check('only the crossing, its route and its zone stay on the map', (await page.locator('.sketch g').count()) === 3);
+    await page.locator('.ends .result').last().click();
+    check(
+      'a zone lists the routes in it',
+      /Routes in this zone/.test(await text(page.locator('.side'))) && (await page.locator('.ends .result').count()) === 1,
+    );
+    await page.keyboard.press('Escape');
+    check(
+      'all values explain how overlaps are counted',
+      /totals count each part of a route once/.test(await text(page.locator('.side'))) &&
+        /direction and traffic are not considered/.test(await text(page.locator('.side'))),
+    );
+    check('the total is exact', (await text(page.locator('.side'))).replace(/,/g, '').includes(`${result.summary.total_length_inside_any_zone_m} m`));
+    await layout(page, 'route values');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('ArrowRight');
+    check('arrow keys step through the routes', /Main/.test(await text(page.locator('.side h2'))));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.getByRole('radio', { name: 'Most inside' }).click();
+    const inside = await page.locator('.lane-row > b:nth-of-type(1)').allInnerTexts();
+    check('routes can be sorted', inside.at(-1) === 'None', inside);
+    await page.locator('.told').click();
+    await page.keyboard.press('t');
+    check('the table has crossings, routes and zones', (await page.locator('.table').getAttribute('aria-rowcount')) === String(1 + 4 + 3 + 3));
+    await page.keyboard.press('t');
+    const report = await save(page, /^Route report/),
+      sources = (
+        await Promise.all(
+          [
+            [a, 'source_route', 'route'],
+            [b, 'source_zone', 'zone'],
+          ].map(async ([id, category, role]) =>
+            (await json(page, `/api/files/${id}/geojson/`)).features
+              .filter(f => f.geometry)
+              .map((f, i) => ({ ...f, _category: category, _key: `${role}-${i}`, properties: { ...f.properties } })),
+          ),
+        )
+      ).flat();
+    check(
+      'the report has the V3 name and content',
+      report.name === 'geoinsight-routes-result.json' && report.body === JSON.stringify({ ...result, _sourceFeatures: sources }, null, 2),
+      report.name,
+    );
+    const map = await save(page, /^Parts inside zones/);
+    check(
+      'the crossings have the V3 name and content',
+      map.name === 'geoinsight-routes.geojson' && map.body === JSON.stringify(result.intersection_geojson, null, 2),
+      map.name,
+    );
+    await layout(page, 'routes');
+  },
+  async 'routes-cases'(page) {
+    await go(page, 'routes');
+    // A route that is out and back, and enters one zone twice.
+    await put(
+      page,
+      'Routes',
+      collection('test-back.geojson', [
+        track(
+          [
+            [8, 46.5],
+            [8.06, 46.5],
+            [8.06, 46.501],
+            [8, 46.501],
+          ],
+          { name: 'Out and back' },
+        ),
+        { type: 'Feature', properties: { name: 'A point' }, geometry: { type: 'Point', coordinates: [8, 46.5] } },
+      ]),
+    );
+    await page.locator('.ask').waitFor();
+    check('one file opens and the page asks for the zones', /Now choose the zones/.test(await text(page.locator('.ask'))));
+    await put(page, 'Zones', collection('test-one.geojson', [area(8.02, 46.49, 0.01, 0.02, { name: 'Gate' })]));
+    await page.locator('.dock').waitFor();
+    check('two passes through one zone are two pieces', (await page.locator('.piece').count()) === 2);
+    await page.locator('.piece').first().click();
+    check('their total is named as a total', /total of 2 pieces/.test(await text(page.locator('.side'))));
+    // Repeated zone IDs at one place, and a broken zone.
+    await put(
+      page,
+      'Zones',
+      collection('test-twins.geojson', [
+        area(8.02, 46.49, 0.01, 0.02, { name: 'Left' }, 'z'),
+        area(8.022, 46.49, 0.01, 0.02, { name: 'Right' }, 'z'),
+        crossed(8.04, 46.49, 0.01, { name: 'Broken' }),
+      ]),
+    );
+    await page.locator('.partial').waitFor();
+    await page.locator('.piece').first().click();
+    check('an unclear zone is not named', /cannot tell which zone is meant/.test(await text(page.locator('.side'))));
+    await page.keyboard.press('Escape');
+    await page.locator('.partial').click();
+    check('a left out zone is listed', /1 feature was left out/.test(await text(page.locator('.side'))));
+    await put(page, 'Zones', collection('test-away.geojson', [area(8.02, 46.6, 0.01, 0.01, { name: 'Away' })]));
+    await page.locator('.told h1', { hasText: 'stays outside' }).waitFor();
+    check('no crossing is a clear result', !(await page.locator('.piece').count()));
+    // Many crossings.
+    const comb = [];
+    for (let i = 0; i < 100; i += 1) comb.push(area(8.001 + i * 0.0005, 46.49, 0.0003, 0.02));
+    await put(page, 'Zones', collection('test-comb.geojson', comb));
+    await page.locator('.piece').nth(150).waitFor();
+    check('a hundred zones are drawn', (await page.locator('.piece').count()) === 200);
+    const lines = [
+      track([
+        [8, 46.5],
+        [8.06, 46.5],
+      ]),
+      track([
+        [8, 46.501],
+        [8.06, 46.501],
+      ]),
+    ];
+    await put(page, 'Routes', collection('test-two.geojson', lines));
+    await page.locator('.failure').waitFor();
+    check(
+      'too many crossings are explained',
+      /Too many/.test(await text(page.locator('.failure'))) && /Split the files/.test(await text(page.locator('.failure'))),
+      await text(page.locator('.failure')),
+    );
+  },
+  async 'routes-phone'(page) {
+    await go(page, 'routes');
+    await layout(page, 'routes start on a phone');
+    await page.getByRole('button', { name: 'Try the sample' }).tap();
+    await page.locator('.dock').waitFor();
+    await layout(page, 'routes on a phone');
+    await page.locator('.lane-row button').first().tap();
+    check('choosing a route keeps the map in view', !(await page.locator('.side').count()));
+    await page.getByRole('button', { name: 'Exact values' }).tap();
+    await page.locator('.side').waitFor();
+    await layout(page, 'a route on a phone');
+  },
+  async starts(page) {
+    await starts(page);
+  },
+  async 'starts-phone'(page) {
+    await starts(page);
   },
 };
 (async () => {

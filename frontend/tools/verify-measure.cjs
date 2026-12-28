@@ -893,7 +893,7 @@ const groups = {
         quality: /find what is wrong/i,
         compare: /added and what was lost/i,
         topology: /claim the same ground/i,
-        routes: /route/i,
+        routes: /how much of a route/i,
         guide: /guide|method/i,
       };
     for (const [tool, words] of Object.entries(want)) {
@@ -908,7 +908,7 @@ const groups = {
       await page.locator('h1').first().waitFor();
       check(
         `${tool} looks the same when opened from Measure`,
-        (await look()) === alone && (await page.locator('.app').count()) === (['quality', 'compare', 'topology'].includes(tool) ? 1 : 0),
+        (await look()) === alone && (await page.locator('.app').count()) === (['quality', 'compare', 'topology', 'routes'].includes(tool) ? 1 : 0),
         [alone, await look()],
       );
       await page.goBack();
