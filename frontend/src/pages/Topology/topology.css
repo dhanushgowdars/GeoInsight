@@ -7,7 +7,7 @@
     display: none;
   }
   .verdict {
-    padding: 22px 0 14px;
+    padding: 20px 0 14px;
   }
   .verdict h1 {
     font-size: 31px;
@@ -52,6 +52,12 @@
     font-weight: 600;
     letter-spacing: -0.02em;
     white-space: nowrap;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .gaps svg {
+    flex: none;
+    color: var(--soft);
+    font-size: 13px;
   }
   .add-boundary {
     display: grid;
@@ -128,7 +134,17 @@
     font-variant-numeric: tabular-nums;
     margin-bottom: 3px;
   }
-  .tile-pair small {
+  .tile-pair .amount small {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 450;
+    letter-spacing: 0;
+    color: var(--soft);
+  }
+  :is(.tile-pair, .result, .gaps button):is([data-last], [data-over]) {
+    background: var(--raised);
+  }
+  .tile-pair .of {
     position: relative;
     padding-left: 17px;
     font-size: 14px;
@@ -137,7 +153,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .tile-pair small::before {
+  .tile-pair .of::before {
     content: '';
     position: absolute;
     left: 0;
@@ -337,10 +353,10 @@
     bottom: 12px;
   }
   &[data-table] .credit {
-    bottom: calc(46vh + 20px);
+    bottom: calc(var(--table) + 20px);
   }
   &[data-table] .side {
-    max-height: calc(54vh - 90px);
+    max-height: calc(100% - var(--table) - 100px);
   }
   @media (hover: hover) and (pointer: fine) {
     .gaps button:not(:disabled):hover {
@@ -364,7 +380,7 @@
     .legend {
       left: 0;
       right: 0;
-      bottom: 52dvh;
+      bottom: var(--rise);
       max-width: none;
       flex-wrap: nowrap;
       overflow-x: auto;
@@ -378,7 +394,7 @@
       flex: none;
     }
     &[data-open] .credit {
-      bottom: calc(52dvh + 40px);
+      bottom: calc(min(var(--rise), 100dvh - 190px) + 40px);
     }
     &[data-table] .credit {
       display: none;

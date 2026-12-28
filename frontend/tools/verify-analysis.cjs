@@ -160,7 +160,7 @@ const put = async (page, slot, file) => {
   const chooser = page.waitForEvent('filechooser');
   const button = page.locator('.slot', { hasText: slot }).first();
   await button.click();
-  await Promise.race([chooser, page.getByRole('menuitem', { name: /^Choose (a|another) file$/ }).click()]);
+  await Promise.race([chooser, page.getByRole('menuitem', { name: /^Choose (a|another) file/ }).click()]);
   await (await chooser).setFiles(file);
 };
 const saved = async (page, label) => {
@@ -228,6 +228,64 @@ const layout = async (page, name) => {
   );
 };
 
+/** The sizes the owner named: nothing lies on top of anything else, open, folded, with a selection, or with the table. */
+async function sizes(page, only) {
+  const apart = (name, extra) =>
+    page
+      .evaluate(() => {
+        const list = ['.top > *:not(.gap)', '.side', '.dock', '.dock-key', '.controls', '.credit', '.legend', '.data-table', '.pane-name'].flatMap(selector =>
+          [...document.querySelectorAll(selector)].filter(e => e.checkVisibility()).map(e => [selector, e.getBoundingClientRect()]),
+        );
+        const bad = [];
+        list.forEach(([a, p], i) =>
+          list.slice(i + 1).forEach(([b, q]) => {
+            const w = Math.min(p.right, q.right) - Math.max(p.left, q.left),
+              h = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+            if (w > 2 && h > 2) bad.push(`${a} and ${b}: ${Math.round(w)} by ${Math.round(h)}`);
+          }),
+        );
+        list.forEach(([a, p]) => (p.right > innerWidth + 1 || p.bottom > innerHeight + 1 || p.left < -1) && bad.push(`${a} leaves the window`));
+        return bad;
+      })
+      .then(bad => check(`${name}: ${extra}, nothing overlaps`, !bad.length, bad));
+  const sizes = [
+    [1534, 729],
+    [1366, 768],
+    [1024, 700],
+    [1920, 1080],
+  ];
+  const tools = [
+    ['quality', '.side', '.cause .result'],
+    ['compare', '.dock', '.bar button'],
+    ['topology', '.side', '.tile-pair'],
+    ['routes', '.dock', '.lane-row button'],
+  ];
+  for (const [tool, panel, pick] of tools.filter(([name]) => name === only)) {
+    await go(page, tool, '?graphics=light');
+    await page.getByRole('button', { name: 'Open the example' }).click();
+    await page.locator(`${panel} h1`).waitFor();
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(350);
+      const at = `${tool} at ${width} by ${height}`;
+      await apart(at, 'as it opens');
+      await layout(page, at);
+      await page.keyboard.press('p');
+      await page.waitForTimeout(250);
+      await apart(at, 'folded');
+      await page.keyboard.press('p');
+      await page.locator(pick).first().click();
+      await page.waitForTimeout(250);
+      await apart(at, 'with a selection');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('t');
+      await page.waitForTimeout(150);
+      await apart(at, 'with the table');
+      await page.keyboard.press('t');
+    }
+  }
+}
 const groups = {
   async quality(page) {
     await go(page, 'quality');
@@ -251,8 +309,9 @@ const groups = {
     const id = (await ids(page)).at(-1),
       report = await json(page, `/api/files/${id}/quality/`),
       { measurements } = await json(page, `/api/files/${id}/measurements/`);
-    const { summary } = report,
-      facts = await text(page.locator('.verdict'));
+    const { summary } = report;
+    await page.getByRole('button', { name: /^What was measured/ }).click();
+    const facts = await text(page.locator('.results'));
     check(
       'counts are the server’s',
       facts.includes(`${summary.measured} Measured`) &&
@@ -263,6 +322,12 @@ const groups = {
     check('a new file no longer claims to be the sample', !(await page.locator('.sample-check').count()));
     check('findings are grouped by cause', (await page.locator('.cause').count()) === new Set(report.issues.map(issue => issue.code)).size);
     await page.locator('.result').first().click();
+    check(
+      'reason and position are set apart from the sentence',
+      /Reason Self-intersection Latitude 12\.023 Longitude 76\.5335/.test(await text(page.locator('.found'))),
+      await text(page.locator('.found')),
+    );
+    await page.getByRole('button', { name: 'Message from the server' }).click();
     const finding = await text(page.locator('.side'));
     check(
       'a finding shows the cause, the fix and the server’s message',
@@ -275,7 +340,7 @@ const groups = {
     await page.getByRole('button', { name: /^Show the 55 features/ }).click();
     check(
       'features without findings can be listed',
-      (await page.locator('.result').count()) === 40 && (await page.getByRole('button', { name: /Show 15 more of 55/ }).count()) === 1,
+      (await page.locator('.result').count()) === 40 && (await page.getByRole('button', { name: /^Show 15 more$/ }).count()) === 1,
     );
     await page.locator('.result', { hasText: 'Nugu Reservoir' }).click();
     const first = measurements.find(item => item.properties.name === 'Nugu Reservoir'),
@@ -393,11 +458,11 @@ const groups = {
     expected['No findings'] = report.summary.total_features - new Set(report.issues.map(issue => issue.feature_index)).size;
     const key = Object.fromEntries(
       await page
-        .locator('.key button[aria-pressed]')
-        .evaluateAll(all => all.map(e => [e.querySelector('span').innerText, Number(e.querySelector('small').innerText)])),
+        .locator('.chips .cat:not(:first-child)')
+        .evaluateAll(all => all.map(e => [e.innerText.replace(/[\d,\s]+$/, ''), Number(e.querySelector('small').innerText)])),
     );
     check(
-      'the key counts each kind of finding as the server reports it',
+      'the filters count each kind of finding as the server reports it',
       JSON.stringify(Object.entries(key).sort()) === JSON.stringify(Object.entries(expected).sort()),
       [key, expected],
     );
@@ -416,10 +481,11 @@ const groups = {
     // A shape that was measured, but with a warning.
     await put(page, 'Survey file', collection('test-wide.geojson', [area(0, 40, 9, 6, { name: 'Wide' }), area(1, 41, 0.01, 0.01, { name: 'Small' })]));
     await page.locator('.verdict', { hasText: '1 of 2' }).waitFor();
+    await page.getByRole('button', { name: /^What was measured/ }).click();
     const wide = await json(page, `/api/files/${(await ids(page)).at(-1)}/quality/`);
     check(
       'a measured feature with a warning needs review, and is still counted as measured',
-      /Needs review 1/.test(await text(page.locator('.key'))) && wide.summary.measured === 2 && /2 Measured/.test(await text(page.locator('.verdict'))),
+      /Needs review 1/.test(await text(page.locator('.chips'))) && wide.summary.measured === 2 && /2 Measured/.test(await text(page.locator('.results'))),
       wide.issues,
     );
     await page.locator('.result').first().click();
@@ -435,7 +501,7 @@ const groups = {
     await put(page, 'Survey file', collection('test-large.geojson', many));
     await page.locator('.verdict', { hasText: '60 of 3,000' }).waitFor({ timeout: 40000 });
     check('3,000 features open', await reach(page.locator('.result'), 40));
-    check('the strip says it groups features', /Each column is about \d+ records/.test(await text(page.locator('.survey-strip'))));
+    check('the strip says it groups features', /One column is about \d+ records/.test(await text(page.locator('.survey-strip'))));
     const started = Date.now();
     await page.getByLabel('Search the features').fill('plot 2008');
     await page.locator('.result', { hasText: 'Plot 2008' }).waitFor();
@@ -460,7 +526,7 @@ const groups = {
         single: document.querySelectorAll('.sign-mark').length,
       }));
     const first = await signs(),
-      missing = Number(/(\d+) features? with findings ha(?:s|ve) no position/.exec(await text(page.locator('.verdict')))?.[1] || 0);
+      missing = Number(/(\d+) of them ha(?:s|ve) no position/.exec(await text(page.locator('.verdict')))?.[1] || 0);
     check('every finding is on the map, in a group, or named as having no position', first.groups + first.single + missing === found, [first, missing, found]);
     check('close findings are gathered', first.many > 0 && first.many + first.single < found / 3, first);
     check(
@@ -497,7 +563,7 @@ const groups = {
     await page.locator('.survey-strip svg').hover({ position: { x: 5, y: 10 } });
     check(
       'the strip names the records under the pointer',
-      /^Where in the file the findings are Records 1 to \d+: no findings$/.test(await text(page.locator('.survey-strip figcaption'))),
+      /^Where the findings are in the file Records 1 to \d+: no findings$/.test(await text(page.locator('.survey-strip figcaption'))),
       await text(page.locator('.survey-strip figcaption')),
     );
   },
@@ -893,6 +959,38 @@ const groups = {
       { timeout: 25000 },
     );
     check('moving one map redraws the other', true);
+    // Both show the same place, whichever of them is moved, and also after turning.
+    const views = () => page.locator('.map-canvas').evaluateAll(all => all.map(e => e.dataset.view)),
+      same = async () => {
+        for (let i = 0; i < 80; i += 1) {
+          const [one, two] = await views();
+          if (one && one === two) return one;
+          await page.waitForTimeout(150);
+        }
+        return null;
+      };
+    const right = await same();
+    check('both maps show exactly the same place after the right one moved', Boolean(right), await views());
+    await page.mouse.move(300, 330);
+    await page.mouse.down();
+    await page.mouse.move(380, 300, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(old => document.querySelector('.map-canvas').dataset.view !== old, right);
+    const left = await same();
+    check('and after the left one moved', left && left !== right, await views());
+    await page.mouse.move(300, 330);
+    await page.mouse.wheel(0, -400);
+    await page.waitForFunction(old => document.querySelector('.map-canvas').dataset.view !== old, left);
+    const near = await same();
+    check('and after zooming', near && near !== left, await views());
+    // A view chosen by hand is kept when the comparison is looked at in another way, or a panel is folded.
+    await page.keyboard.press('2');
+    await page.waitForTimeout(1200);
+    const kept = await same();
+    check('changing the comparison keeps the place', kept && kept.split(',')[2] === near.split(',')[2], [near, kept]);
+    await page.keyboard.press('p');
+    await page.waitForTimeout(800);
+    check('folding the panel keeps the place', (await same())?.split(',')[2] === near.split(',')[2], await views());
     await page.keyboard.press('1');
     check('the second map is taken down', await reach(page.locator('.map'), 1));
   },
@@ -934,7 +1032,7 @@ const groups = {
     await page.locator('.verdict', { hasText: '7 parcels were checked' }).waitFor();
     await page.locator('.add-boundary .slot').click();
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('menuitem', { name: 'Choose a file', exact: true }).click();
+    await page.getByRole('menuitem', { name: /^Choose a file/ }).click();
     await (await chooser).setFiles(collection('test-site.geojson', [area(8.001, 46.499, 0.036, 0.02, { name: 'Site' }, 'S')]));
     await page.locator('.gaps').waitFor();
     const [a, b] = (await ids(page)).slice(-2),
@@ -1172,7 +1270,7 @@ const groups = {
     // Values.
     let right = 0;
     for (let i = 0; i < result.routes.length; i += 1) {
-      await page.locator('.lane-row button').nth(i).click();
+      await page.locator('.lane-row [role=rowheader] button').nth(i).click();
       const side = (await text(page.locator('.side'))).replace(/,/g, ''),
         entry = result.routes[i];
       if ([entry.length_m, entry.inside_any_zone_m, entry.outside_all_zones_m].every(value => side.includes(`${value} m`))) right += 1;
@@ -1318,6 +1416,221 @@ const groups = {
     await page.getByRole('button', { name: 'Exact values' }).tap();
     await page.locator('.side').waitFor();
     await layout(page, 'a route on a phone');
+  },
+  /** The workspace switcher: it names where you are, and leads everywhere. */
+  async switcher(page) {
+    const all = [
+      ['', 'Measure'],
+      ['/compare', 'Compare'],
+      ['/routes', 'Routes'],
+      ['/quality', 'Survey quality'],
+      ['/topology', 'Topology'],
+    ];
+    await page.goto(`${base}/geospatial?graphics=none`);
+    for (const [to, name] of all) {
+      await page.locator('.workspaces').getByRole('link', { name, exact: true }).click();
+      await page.waitForURL(`**/geospatial${to}`);
+      await page.locator('.workspaces [aria-current]', { hasText: name }).waitFor();
+      check(
+        `${name}: the start page shows all five and marks this one`,
+        (await page.locator('.workspaces a').count()) === 5 && (await text(page.locator('.workspaces [aria-current]'))) === name,
+      );
+    }
+    await go(page, 'routes');
+    await page.getByRole('button', { name: 'Check with known values' }).click();
+    await page.locator('.dock').waitFor();
+    check('with files open the bar names the workspace', (await text(page.locator('.brand b'))) === 'Routes');
+    await page.locator('.brand').focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.tools').waitFor();
+    check(
+      'the list has every workspace, the guide and the API documentation',
+      (await page.locator('.tools a').count()) === 7 && (await text(page.locator('.tools [aria-current] b'))) === 'Routes',
+    );
+    await page.locator('.tools [data-highlighted]', { hasText: 'Measure' }).waitFor();
+    await page.keyboard.press('ArrowDown');
+    await page.locator('.tools [data-highlighted]', { hasText: 'Compare' }).waitFor();
+    await page.keyboard.press('Enter');
+    await page.waitForURL('**/geospatial/compare');
+    check('it works with the keyboard alone', true);
+  },
+  /** Panels: resizing by hand and by keys, folding, scrolling by themselves, and coming back to the same row. */
+  async panels(page) {
+    for (const [tool, panel, title] of [
+      ['quality', '.side', /49 of 834/],
+      ['topology', '.side', /12 pairs/],
+      ['routes', '.dock', /5 of 6/],
+    ]) {
+      await go(page, tool);
+      await page.getByRole('button', { name: 'Open the example' }).click();
+      await page.locator(`${panel} h1`).waitFor();
+      const box = () => page.locator(panel).boundingBox(),
+        side = panel === '.side',
+        size = async () => (await box())[side ? 'width' : 'height'],
+        edge = page.locator(`${panel} > .edge`),
+        first = await size();
+      await edge.focus();
+      await page.keyboard.press(side ? (tool === 'quality' ? 'ArrowRight' : 'ArrowLeft') : 'ArrowDown');
+      const stepped = await size();
+      check(`${tool}: arrow keys resize the panel`, side ? stepped === first + 32 : stepped < first, [first, stepped]);
+      const grip = await edge.boundingBox(),
+        x = grip.x + grip.width / 2,
+        y = grip.y + grip.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + (side ? (tool === 'quality' ? 60 : -60) : 0), y + (side ? 0 : 40), { steps: 4 });
+      await page.mouse.up();
+      const dragged = await size();
+      check(`${tool}: dragging resizes the panel`, Math.abs(dragged - stepped) > 25, [stepped, dragged]);
+      await page.locator('h1').first().click();
+      await page.keyboard.press('p');
+      check(
+        `${tool}: folded, one line still says the result`,
+        (await box()).height < 62 && title.test(await text(page.locator(panel))) && !(await page.locator('.side-body, .lanes').first().isVisible()),
+        await box(),
+      );
+      await layout(page, `${tool} folded`);
+      await page.keyboard.press('p');
+      check(`${tool}: it opens at the size it had`, Math.abs((await size()) - dragged) < 2, [dragged, await size()]);
+      await page.reload();
+      await page.getByRole('button', { name: 'Open the example' }).click();
+      await page.locator(`${panel} h1`).waitFor();
+      check(`${tool}: the size is remembered`, Math.abs((await size()) - dragged) < 2, [dragged, await size()]);
+    }
+    // Back from a result, the list is where it was.
+    await go(page, 'topology');
+    await page.getByRole('button', { name: 'Open the example' }).click();
+    await page.locator('.tile-pair').nth(8).click();
+    check('an overlap says which one of how many it is', /Overlap 9 of 12/.test(await text(page.locator('.side-head'))));
+    await page.getByRole('button', { name: 'All findings' }).click();
+    const back = page.locator('.tile-pair[data-last]');
+    check(
+      'coming back, the list shows and marks the last overlap',
+      await back.evaluate(e => {
+        const row = e.getBoundingClientRect(),
+          list = e.closest('.side-body').getBoundingClientRect();
+        return row.top >= list.top && row.bottom <= list.bottom;
+      }),
+    );
+    // The table can be resized as well.
+    await page.keyboard.press('t');
+    const table = page.locator('.data-table'),
+      tall = (await table.boundingBox()).height;
+    await table.locator('.edge').focus();
+    await page.keyboard.press('ArrowUp');
+    check('the data table can be made taller', (await table.boundingBox()).height > tall);
+    await layout(page, 'a taller table');
+  },
+  /** Routes: the map and the list always show the same selection. */
+  async 'routes-sync'(page) {
+    await go(page, 'routes');
+    await page.getByRole('button', { name: 'Open the example' }).click();
+    await page.locator('.lane-row').nth(5).waitFor();
+    const visible = () =>
+      page.locator('.lane-row[data-on]').evaluate(e => {
+        const row = e.getBoundingClientRect(),
+          list = e.closest('.lanes').getBoundingClientRect();
+        return row.top >= list.top - 1 && row.bottom <= list.bottom + 1;
+      });
+    const edge = page.locator('.dock > .edge');
+    await edge.focus();
+    for (let i = 0; i < 6; i += 1) await page.keyboard.press('ArrowDown');
+    check('rows that do not fit are counted', /^\d+ more routes? below/.test(await text(page.locator('.lanes-more'))));
+    await page.locator('.lanes-more').click();
+    check('and one press brings them', await page.locator('.lanes').evaluate(e => e.scrollTop > 0));
+    // From the list to the map.
+    await page.locator('.lane-row [role=rowheader] button').first().click();
+    const name = await text(page.locator('.side h2'));
+    check('a route picked in the list is on the map with its crossings', (await page.locator('.sketch g').count()) >= 2);
+    check('its row lists each crossing', (await page.locator('.lane-parts button').count()) === (await page.locator('.lane-row[data-on] .piece').count()));
+    check('the header says which route it is', /Route 1 of 6/.test(await text(page.locator('.side-head'))));
+    // Along the list, one at a time, always in view.
+    let seen = 0;
+    for (let i = 0; i < 6; i += 1) {
+      await page.keyboard.press('ArrowRight');
+      if (await visible()) seen += 1;
+    }
+    check('stepping keeps the selected row in view', seen === 6, seen);
+    check('and ends where it began', (await text(page.locator('.side h2'))) === name);
+    await page.locator('.lane-parts button').first().click();
+    check(
+      'a crossing in the row opens it',
+      /Crossing 1 of/.test(await text(page.locator('.side-head'))) && (await page.locator('.piece[data-picked]').count()) === 1,
+    );
+    await page.keyboard.press('ArrowRight');
+    check('from a crossing the keys go to the next crossing', /Crossing 2 of/.test(await text(page.locator('.side-head'))));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    // From the map to the list. The last route is below the edge of the list.
+    await page.locator('.lanes').evaluate(e => e.scrollTo(0, 0));
+    const last = await page.locator('.lane-row').last().locator('button').first().innerText();
+    await page.keyboard.press('Control+k');
+    await page.locator('[cmdk-input]').fill(last);
+    await page.locator('[cmdk-item]', { hasText: last }).first().click();
+    check(
+      'a route found elsewhere scrolls into view in the list',
+      (await text(page.locator('.lane-row[data-on] button').first())) === last && (await visible()),
+    );
+  },
+  async 'sizes-quality'(page) {
+    await sizes(page, 'quality');
+  },
+  async 'sizes-compare'(page) {
+    await sizes(page, 'compare');
+  },
+  async 'sizes-topology'(page) {
+    await sizes(page, 'topology');
+  },
+  async 'sizes-routes'(page) {
+    await sizes(page, 'routes');
+  },
+  async 'panels-phone'(page) {
+    for (const [tool, panel] of [
+      ['quality', '.side'],
+      ['topology', '.side'],
+      ['routes', '.dock'],
+      ['compare', '.dock'],
+    ]) {
+      await go(page, tool);
+      check(`${tool}: the phone names the workspace`, (await text(page.locator('.brand b'))).length > 5);
+      await page.getByRole('button', { name: 'Open the example' }).tap();
+      await page.locator(`${panel} h1`).waitFor();
+      const tall = async () => (await page.locator(panel).boundingBox()).height,
+        first = await tall(),
+        edge = await page.locator(`${panel} > .edge`).boundingBox();
+      await page.mouse.move(edge.x + 150, edge.y + 8);
+      await page.mouse.down();
+      await page.mouse.move(edge.x + 150, edge.y + 8 - 120, { steps: 4 });
+      await page.mouse.up();
+      check(`${tool}: the sheet can be pulled up`, (await tall()) > first + 80, [first, await tall()]);
+      await page.getByRole('button', { name: 'Hide the panel' }).tap();
+      check(`${tool}: and folded to one line`, (await tall()) < 64, await tall());
+      await layout(page, `${tool} folded on a phone`);
+      const shown = page.locator(panel === '.side' ? '.side-shut' : '.dock > .toggle');
+      await shown.tap();
+      check(`${tool}: and opened again`, (await tall()) > first + 80);
+      const body = page.locator(panel === '.side' ? '.side-body' : '.dock-in');
+      check(
+        `${tool}: the sheet scrolls to its end by itself`,
+        await body.evaluate(e => {
+          e.scrollTo(0, 1e6);
+          return (
+            e.scrollTop + e.clientHeight >= e.scrollHeight - 2 && document.documentElement.scrollTop === 0 && document.querySelector('.app').scrollTop === 0
+          );
+        }),
+      );
+    }
+    // Filters on a phone stay in reach while the list scrolls.
+    await go(page, 'quality');
+    await page.getByRole('button', { name: 'Open the example' }).tap();
+    await page.locator('.chips').waitFor();
+    await page.locator('.side-body').evaluate(e => e.scrollTo(0, 700));
+    const chip = page.locator('.cat', { hasText: 'Measurement unavailable' });
+    await chip.scrollIntoViewIfNeeded();
+    await chip.tap();
+    check('a filter says what it leaves', /Showing 2 of 834 features/.test(await text(page.locator('.filtered'))));
+    await page.locator('.filtered .text').tap();
+    check('and is taken back in one step', (await text(page.locator('.cat[aria-pressed=true]'))) === 'All 834');
   },
   async starts(page) {
     await starts(page);

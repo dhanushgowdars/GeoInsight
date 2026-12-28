@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { CaretDown, CaretUp, X } from '@phosphor-icons/react';
 import { num } from '../lib/geo';
 import { useWindow } from '../lib/useWindow';
+import { Grip } from '../ui/Panel';
 import { Thumb } from '../ui/Thumb';
+import { TablePanel } from './choose';
 
 // Rows without a value stay at the end in both directions.
 const compare = (a, b, back) =>
@@ -17,6 +19,7 @@ export function DataTable({ items, columns, colours, marks, selected, hoveredInd
     const column = columns.find(entry => entry.key === order?.key);
     return column ? [...items].sort((a, b) => compare(column.value(a), column.value(b), order.back) || a.index - b.index) : items;
   }, [items, columns, order]);
+  const panel = useContext(TablePanel);
   const head = 34,
     tall = 40,
     { attach, first, last, show } = useWindow(rows.length, tall, false, head),
@@ -27,6 +30,7 @@ export function DataTable({ items, columns, colours, marks, selected, hoveredInd
   }, [at, show]);
   return (
     <section className="data-table" aria-label="Data table">
+      <Grip panel={panel} label="Resize the table" />
       <header>
         <h2>Data table</h2>
         <small>

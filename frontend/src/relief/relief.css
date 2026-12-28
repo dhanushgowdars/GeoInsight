@@ -14,6 +14,11 @@
     transform: translateX(260%);
   }
 }
+@keyframes relief-wait {
+  from {
+    opacity: 0;
+  }
+}
 @keyframes relief-rise {
   from {
     transform: translateY(18px);
@@ -167,6 +172,53 @@
     font-stretch: 112%;
     letter-spacing: -0.02em;
   }
+  /* The name of the workspace is what changes, so it is the part that stands out. */
+  .brand > b {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    margin-left: 2px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: rgb(244 241 230 / 0.14);
+    font-size: 14.5px;
+    font-weight: 600;
+    font-stretch: 100%;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+  }
+  .brand > b svg:not(.caret) {
+    font-size: 17px;
+  }
+  .brand[data-start] > b {
+    display: none;
+  }
+  .workspaces {
+    display: flex;
+    gap: 2px;
+    margin-left: 14px;
+  }
+  .workspaces a {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    color: #eeebe1;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.15s ease;
+  }
+  .workspaces [aria-current] {
+    background: #f6f3ea;
+    color: #121512;
+    font-weight: 600;
+  }
+  .tool[aria-current] {
+    background: var(--press);
+  }
   .mark {
     fill: #fff;
   }
@@ -180,8 +232,10 @@
     opacity: 0.7;
   }
   .file {
-    gap: 8px;
-    color: #e4e2d8;
+    gap: 9px;
+    padding: 0 11px;
+    background: rgb(244 241 230 / 0.09);
+    color: #eeebe1;
   }
   .file span {
     overflow: hidden;
@@ -189,16 +243,9 @@
     white-space: nowrap;
     max-width: 280px;
   }
-  .file::before {
-    content: '';
-    width: 1px;
-    height: 18px;
-    background: rgb(255 255 255 / 0.35);
-    margin: 0 10px 0 -8px;
-  }
   [aria-expanded='true']:is(.brand, .file),
   [data-popup-open]:is(.brand, .file) {
-    background: rgb(14 17 14 / 0.7);
+    background: rgb(244 241 230 / 0.2);
   }
   .search,
   .solid {
@@ -243,68 +290,50 @@
     width: 19px;
     height: 19px;
   }
+  /* Only seen when the ground takes longer than half a second. */
+  .map-wait {
+    position: absolute;
+    left: 50%;
+    top: 34%;
+    translate: -50% 0;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background: rgb(18 21 18 / 0.96);
+    font-size: 14px;
+    white-space: nowrap;
+    animation: relief-wait 0.2s 0.5s both var(--out);
+  }
+  /* One slim bar. It covers a strip of the map no wider than a finger. */
   .controls {
     position: absolute;
     right: var(--edge);
     top: 76px;
     display: grid;
-    gap: 8px;
+    padding: 3px;
+    background: rgb(18 21 18 / 0.96);
+    border-radius: 12px;
   }
   [data-panel] .controls {
     right: calc(var(--panel) + var(--edge) + 10px);
   }
-  .controls {
-    justify-items: stretch;
-  }
-  .tool-button,
-  .pair {
-    background: rgb(18 21 18 / 0.96);
-    border-radius: 11px;
-  }
   .tool-button {
-    height: 40px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 14px 0 12px;
-    font-weight: 500;
-    white-space: nowrap;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    border-radius: 9px;
     transition:
       background 0.15s ease,
       color 0.15s ease,
       scale 0.14s var(--out);
   }
-  .tool-button svg {
-    font-size: 18px;
-  }
-  .tool-button[data-popup-open] {
-    background: #fff;
+  .tool-button:is([data-popup-open], [aria-pressed='true']) {
+    background: #f6f3ea;
     color: #121512;
   }
-  .tool-button[aria-pressed]::after {
-    content: 'Off';
-    margin-left: auto;
-    color: var(--soft);
-    font-weight: 450;
-  }
-  .tool-button[aria-pressed='true']::after {
-    content: 'On';
-    color: #fff;
-  }
-  .pair {
-    display: flex;
-  }
-  .pair button {
-    flex: 1;
-    height: 40px;
-    display: grid;
-    place-items: center;
-    font-size: 18px;
-    border-radius: 11px;
-    transition: background 0.15s ease;
-  }
-  .pair button + button {
-    box-shadow: -1px 0 var(--line);
+  .tool-button[data-apart] {
+    margin-top: 7px;
   }
   .labelled {
     flex: none;
@@ -430,7 +459,7 @@
     align-items: center;
     gap: 6px;
   }
-  :is(.map[data-ground='plain'], .map[data-ground='sketch']) ~ .controls :is(.tool-button:not([data-popup-open]), .pair) {
+  :is(.map[data-ground='plain'], .map[data-ground='sketch']) ~ .controls {
     background: #2f3630;
   }
   .map[data-ground='plain'],
@@ -839,6 +868,8 @@
     opacity: 0.5;
   }
   .tool {
+    color: inherit;
+    text-decoration: none;
     min-height: 54px;
     width: 300px;
   }
@@ -1173,14 +1204,14 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .brand:hover,
+    .workspaces a:not([aria-current]):hover,
     .file:hover {
-      background: rgb(14 17 14 / 0.5);
+      background: rgb(244 241 230 / 0.16);
     }
     .search:hover,
     .copy:hover,
-    .tool-button:not([data-popup-open]):hover,
+    .tool-button:not([data-popup-open], [aria-pressed='true']):hover,
     .labelled:not([data-on]):hover,
-    .pair button:hover,
     .icon:hover,
     .toggle-row:hover {
       background: var(--raised);
@@ -1195,6 +1226,17 @@
       background: #fff;
     }
   }
+  @media (max-width: 1100px) and (min-width: 761px) {
+    .workspaces {
+      display: none;
+    }
+    .brand[data-start] > b {
+      display: flex;
+    }
+    [data-open] .brand-name {
+      display: none;
+    }
+  }
   @media (max-width: 760px) {
     & {
       --edge: 18px;
@@ -1203,21 +1245,62 @@
       padding: 10px 12px 10px var(--edge);
       gap: 4px;
     }
-    .brand .caret {
-      display: none;
-    }
     .file {
       flex: 0 1 auto;
       padding: 0 8px;
     }
-    .file::before {
+    .file > svg:first-child {
       display: none;
     }
     .file span {
       max-width: 38vw;
     }
-    [data-open] .brand span {
+    .brand {
+      flex: none;
+      gap: 8px;
+      padding: 0 6px;
+      margin-left: -6px;
+      height: 44px;
+    }
+    [data-open] .brand-name {
       display: none;
+    }
+    .brand > b {
+      padding: 0 8px;
+    }
+    .brand > b svg:not(.caret) {
+      display: none;
+    }
+    .brand[data-start] > b {
+      display: flex;
+    }
+    .workspaces {
+      display: none;
+    }
+    .working {
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      height: auto;
+    }
+    .working .bar {
+      flex: 1 0 100%;
+      margin-bottom: 4px;
+    }
+    .working b {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 48vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .search,
+    .solid:not(.big) {
+      flex: none;
+    }
+    .file,
+    .file span {
+      min-width: 0;
     }
     .search {
       width: 44px;
@@ -1247,7 +1330,9 @@
       display: flex;
     }
     .tool-button {
+      width: 44px;
       height: 44px;
+      font-size: 20px;
     }
     .labelled {
       height: 44px;

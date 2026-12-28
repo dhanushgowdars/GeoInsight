@@ -3,7 +3,7 @@ import { num } from '../../relief/lib/geo';
 import { useSize } from '../../relief/lib/useSize';
 import { LEVELS } from './findings';
 
-const TALL = 30,
+const TALL = 34,
   BASE = 3,
   WORST = ['INVALID', 'ERROR', 'WARNING', 'UNSUPPORTED', 'CLEAR'],
   FAILED = ['INVALID', 'ERROR'];
@@ -29,7 +29,8 @@ export function SurveyStrip({ items, selected, hoveredIndex, onSelect, onHover }
     const most = Math.max(...list.map(cell => cell.count), 1);
     return list.map(cell => ({
       ...cell,
-      high: !cell.count ? BASE : grouped ? 10 + (20 * cell.count) / most : FAILED.includes(cell.level) ? TALL : 18,
+      most,
+      high: !cell.count ? BASE : grouped ? 8 + (26 * cell.count) / most : FAILED.includes(cell.level) ? TALL : 18,
     }));
   }, [items, slots, grouped]);
   const cellAt = index => {
@@ -51,13 +52,13 @@ export function SurveyStrip({ items, selected, hoveredIndex, onSelect, onHover }
   return (
     <figure className="survey-strip">
       <figcaption>
-        <b>Where in the file the findings are</b>
+        <b>Where the findings are in the file</b>
         <span>
           {shown
             ? says(shown)
             : grouped
-              ? `Each column is about ${num(Math.round(items.length / slots))} records. The higher it is, the more of them have findings.`
-              : 'Each column is one record. Raised columns have findings.'}
+              ? `One column is about ${num(Math.round(items.length / slots))} records. The highest has ${num(cells[0].most)} with findings.`
+              : 'One column is one record. The raised ones have findings.'}
         </span>
       </figcaption>
       <div ref={ref}>
@@ -111,6 +112,7 @@ export function SurveyStrip({ items, selected, hoveredIndex, onSelect, onHover }
               />
             );
           })}
+          {on >= 0 && <rect x={on * step - 1} y={0} width={step + 2} height={TALL + 1} rx={2} fill="#fff" fillOpacity={0.16} stroke="#fff" strokeWidth={1.2} />}
           {[...new Set([over, on])]
             .filter(index => index >= 0)
             .map(index => (

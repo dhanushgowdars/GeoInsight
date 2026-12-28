@@ -1,4 +1,3 @@
-import { num } from '../../relief/lib/geo';
 import { SwitchRow } from '../../relief/ui/controls';
 import { Sign } from '../../relief/ui/Sign';
 import { LEVELS } from './findings';
@@ -15,16 +14,22 @@ export function Key({ counts, hidden, onToggle }) {
     mixed = counts.CLEAR > 0 && present.length > 1;
   return (
     <div className="key" role="group" aria-label="Map key" data-scroll-x>
+      <span className="key-label">On the map</span>
       {present.map(([key, level]) => (
-        <button key={key} type="button" aria-pressed={!hidden.has(level.name)} title={level.about} onClick={() => onToggle(level.name)}>
+        <button
+          key={key}
+          type="button"
+          aria-pressed={!hidden.has(level.name)}
+          title={`${level.about} Select to ${hidden.has(level.name) ? 'show' : 'hide'} on the map.`}
+          onClick={() => onToggle(level.name)}
+        >
           <LevelMark level={key} />
           <span>{level.name}</span>
-          <small>{num(counts[key])}</small>
         </button>
       ))}
       {found > 1 && (
         <span className="key-group">
-          <i aria-hidden="true">2</i> Several findings here, select to open
+          <i aria-hidden="true">2</i> Several, select to open
         </span>
       )}
       {mixed && (

@@ -9,6 +9,7 @@ import {
   Command as CommandIcon,
   DownloadSimple,
   Eye,
+  File,
   FileArrowUp,
   FolderOpen,
   MagnifyingGlass,
@@ -390,10 +391,11 @@ export default function Measure() {
         <div className="scrim" aria-hidden="true" />
 
         <header className="top">
-          <ToolMenu current="measure" />
+          <ToolMenu current="measure" start={!open} />
           {open && (
             <Menu.Root>
               <Menu.Trigger className="file">
+                <File />
                 <span>{dataset.metadata.filename}</span>
                 <CaretDown weight="bold" className="caret" />
               </Menu.Trigger>
@@ -441,7 +443,7 @@ export default function Measure() {
           </button>
           {open && (
             <Menu.Root>
-              <Menu.Trigger className="solid">
+              <Menu.Trigger className="solid" aria-label="Export">
                 <DownloadSimple weight="bold" />
                 <span>Export</span>
               </Menu.Trigger>

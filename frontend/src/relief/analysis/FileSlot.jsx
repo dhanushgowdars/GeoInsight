@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react';
 import { Menu } from '@base-ui/react/menu';
-import { CaretDown, ClockCounterClockwise, FileArrowUp, Plus, X } from '@phosphor-icons/react';
+import { CaretDown, Check, ClockCounterClockwise, File, FileArrowUp, Plus, X } from '@phosphor-icons/react';
 import { getMeasurements } from '../../services/geospatialService';
 import { kindOf, num } from '../lib/geo';
 import { ChooseFile } from './choose';
@@ -37,13 +37,15 @@ const RecentFiles = ({ work, role }) => {
     <Menu.Group>
       <Menu.GroupLabel className="pop-head">Recent files</Menu.GroupLabel>
       {work.recent.map(file => {
+        const here = work.files[role.key]?.metadata.id === file.id;
         const has = kinds.get(file.id),
           why = has === null ? 'No longer on the server' : role.kind && has && !has.has(role.kind) ? NONE[role.kind] : '';
         return (
-          <Menu.Item key={file.id} className="line" disabled={Boolean(why)} onClick={() => work.reopen(role.key, file)}>
+          <Menu.Item key={file.id} className="line" disabled={Boolean(why) || here} onClick={() => work.reopen(role.key, file)}>
             <ClockCounterClockwise />
             <span dir="auto">{file.filename}</span>
-            {why && <small>{why}</small>}
+            {(why || here) && <small>{here ? 'Open now' : why}</small>}
+            {here && <Check weight="bold" />}
           </Menu.Item>
         );
       })}
@@ -76,8 +78,7 @@ export function FileSlot({ work, role, big }) {
   return (
     <Menu.Root>
       <Menu.Trigger className="slot" data-big={big || undefined} data-empty={!name || undefined} aria-label={`${role.name}: ${name || 'choose a file'}`}>
-        {big && <FileArrowUp />}
-        {!big && !name && <Plus weight="bold" />}
+        {big ? <FileArrowUp /> : name ? <File /> : <Plus weight="bold" />}
         <span>
           <b>{role.name}</b>
           <small dir="auto">{waiting ? waiting.stage : name || role.hint}</small>
@@ -88,13 +89,19 @@ export function FileSlot({ work, role, big }) {
         <Menu.Positioner sideOffset={8} align="start" collisionPadding={10} className="over">
           <Menu.Popup className="pop files">
             {dataset && (
-              <p className="pop-head" dir="auto">
-                {dataset.metadata.filename}, {count(dataset, role.kind)}
+              <p className="slot-file" dir="auto">
+                <b>{dataset.metadata.filename}</b>
+                <small>
+                  {role.name}, {count(dataset, role.kind)}
+                </small>
               </p>
             )}
             <Menu.Item className="line" onClick={() => choose(role.key)}>
               <FileArrowUp />
-              {dataset ? 'Choose another file' : 'Choose a file'}
+              <span>
+                {dataset ? 'Choose another file' : 'Choose a file'}
+                <small>KML, KMZ, GeoJSON or zipped Shapefile, up to 10 MB</small>
+              </span>
             </Menu.Item>
             {work.recent.length > 0 && (
               <>

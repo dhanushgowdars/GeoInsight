@@ -59,8 +59,11 @@ export function OverlapRuler({ metrics, selected, hovered, onSelect, onHover, ha
             <small>{part((value / total) * 100)}</small>
           </li>
         ))}
-        {thin && <li className="soft">Very thin parts are drawn wider so they can be seen.</li>}
       </ul>
+      <p className="soft">
+        Percentages are shares of the area in either survey, {ground(total)}. Figures here are rounded.
+        {thin && ' Very thin parts are drawn wider so they can be seen.'}
+      </p>
     </figure>
   );
 }

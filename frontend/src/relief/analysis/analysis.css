@@ -18,7 +18,11 @@
     gap: 7px;
     margin-top: 16px;
     font-size: 15px;
-    max-width: 640px;
+    flex-wrap: wrap;
+    max-width: 900px;
+  }
+  .start-or span {
+    color: #dcd9ce;
   }
   .start-or .text {
     flex: none;
@@ -32,12 +36,119 @@
     left: 12px;
     top: 68px;
     max-height: calc(100% - 80px);
-    width: 420px;
+    width: var(--side, 420px);
     display: flex;
     flex-direction: column;
     background: rgb(18 21 18 / 0.97);
     border-radius: 16px;
     overflow: clip;
+  }
+  .side-in {
+    display: contents;
+  }
+  .side-in[hidden] {
+    display: none;
+  }
+  /* Folded away, the panel beside the buttons becomes one line above them. */
+  &[data-folded][data-details]:not([data-result]) :is(.controls, .credit) {
+    right: var(--edge);
+  }
+  @media (min-width: 761px) {
+    &[data-folded][data-details]:not([data-result]) .controls {
+      top: 124px;
+    }
+  }
+  .side > .toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+  }
+  .side > .edge[data-upright] + .toggle {
+    font-size: 13px;
+  }
+  .side .verdict {
+    padding-right: 30px;
+  }
+  .side > .toggle ~ .side-in .side-head {
+    padding-right: 50px;
+  }
+  .side[data-shut] {
+    width: auto;
+    max-width: 420px;
+  }
+  .side-shut {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 0 14px 0 18px;
+    text-align: left;
+  }
+  .side-shut b {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .side-shut span {
+    margin-left: 10px;
+    color: var(--soft);
+  }
+  .side-shut svg {
+    color: var(--soft);
+    font-size: 12px;
+  }
+  /* The edge that resizes a panel. The short bar shows where to take hold of it. */
+  .edge {
+    position: absolute;
+    z-index: 4;
+    inset: 0 0 0 auto;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: 0;
+  }
+  .side:is(.east, .right) > .edge {
+    inset: 0 auto 0 0;
+  }
+  .edge[data-upright],
+  .side:is(.east, .right) > .edge[data-upright] {
+    inset: 0 0 auto;
+    width: auto;
+    height: 12px;
+    cursor: row-resize;
+  }
+  .edge::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 18px);
+    right: 4px;
+    width: 3px;
+    height: 36px;
+    border-radius: 2px;
+    background: #6b746c;
+    transition: background 0.15s ease;
+  }
+  .side:is(.east, .right) > .edge:not([data-upright])::after {
+    right: auto;
+    left: 4px;
+  }
+  .edge[data-upright]::after {
+    top: 5px;
+    right: auto;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 3px;
+  }
+  .edge:is([data-dragging], :focus-visible)::after {
+    background: #fff;
+  }
+  .edge:focus-visible::after {
+    box-shadow:
+      0 0 0 3px #121512,
+      0 0 0 5px #fff;
   }
   .side.east,
   .side.right {
@@ -49,7 +160,7 @@
     font-weight: 600;
   }
   &[data-details] :is(.controls, .credit) {
-    right: 446px;
+    right: calc(var(--side, 420px) + 26px);
   }
   .ask {
     padding: 22px 20px 20px;
@@ -102,6 +213,16 @@
     border-radius: 16px;
     z-index: 1;
   }
+  .dock > .toggle {
+    position: absolute;
+    z-index: 3;
+    top: 10px;
+    right: 10px;
+    font-size: 13px;
+  }
+  .dock-in {
+    display: contents;
+  }
   .dock-bar {
     display: flex;
     align-items: center;
@@ -152,11 +273,25 @@
   .credit {
     bottom: 12px;
   }
+  @media (min-width: 761px) {
+    .credit {
+      max-width: calc(100% - var(--side, 0px) - 44px);
+    }
+  }
   &[data-result] .credit {
     bottom: calc(var(--dock) + 20px);
   }
   &[data-result][data-table] .credit {
-    bottom: calc(46vh + 20px);
+    bottom: calc(var(--table) + 20px);
+  }
+  /* On a small window the credit stands beside the buttons, not under them. */
+  @media (min-width: 761px) and (max-width: 1100px), (min-width: 761px) and (max-height: 740px) {
+    &[data-result] .credit {
+      right: calc(var(--edge) + 50px);
+    }
+    &[data-result][data-details] .credit {
+      right: calc(var(--side, 420px) + 76px);
+    }
   }
   &[data-result] .side.right {
     max-height: calc(100% - var(--dock) - 92px);
@@ -280,7 +415,7 @@
     color: var(--soft);
     margin-top: 4px;
   }
-  .side-body > :not(.fold) + .fold {
+  .side-body > :not(.fold, .verdict) + .fold {
     margin-top: 22px;
   }
   .left-out {
@@ -382,7 +517,8 @@
     left: 12px;
     right: 12px;
     bottom: 12px;
-    height: 46vh;
+    height: var(--table);
+    max-height: calc(100% - 90px);
     display: flex;
     flex-direction: column;
     background: rgb(18 21 18 / 0.985);
@@ -443,7 +579,7 @@
   }
   @media (max-width: 1240px) and (min-width: 761px) {
     .side {
-      width: 372px;
+      max-width: 44vw;
     }
   }
   @media (max-width: 760px) {
@@ -471,7 +607,8 @@
       top: auto;
       bottom: 0;
       width: auto;
-      height: 52dvh;
+      height: var(--rise, 52dvh);
+      padding-top: 12px;
       max-height: none;
       border-radius: 18px 18px 0 0;
     }
@@ -486,7 +623,7 @@
     &[data-result] .side.right {
       left: 0;
       right: 0;
-      height: 72dvh;
+      height: var(--over, 72dvh);
       background: #121512;
       max-height: none;
       z-index: 4;
@@ -498,15 +635,58 @@
     .ask .slot {
       width: 100%;
     }
+    /* The next step and an error are as tall as what they say. */
+    .side:not(:has(> .side-in)) {
+      padding-top: 0;
+    }
+    .side[data-shut] {
+      width: auto;
+      max-width: none;
+      padding-top: 0;
+    }
+    .side-shut {
+      min-height: 58px;
+    }
+    .side > .toggle {
+      top: 10px;
+    }
+    .edge[data-upright],
+    .side:is(.east, .right) > .edge[data-upright] {
+      height: 22px;
+      right: 60px;
+    }
+    .edge[data-upright]::after,
+    .side:is(.east, .right) > .edge[data-upright]::after {
+      top: 7px;
+      left: calc(50vw - 20px);
+      right: auto;
+    }
     .dock {
       left: 0;
       right: 0;
       bottom: 0;
-      max-height: 50dvh;
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      max-height: min(var(--rise, 50dvh), 100% - 120px);
+      overflow: clip;
+      border-radius: 18px 18px 0 0;
+      padding: 0;
+    }
+    .dock-in {
+      display: block;
+      min-height: 0;
       overflow-y: auto;
       overscroll-behavior: contain;
-      border-radius: 18px 18px 0 0;
-      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+      padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+    }
+    .dock[data-shut] .dock-in {
+      overflow: clip;
+      padding-block: 7px;
+    }
+    .dock > .toggle {
+      top: 7px;
+      right: 7px;
     }
     .dock-bar {
       flex-wrap: wrap;
@@ -530,7 +710,7 @@
     }
     .data-table {
       inset: auto 0 0;
-      height: 62dvh;
+      height: var(--table);
       border-radius: 18px 18px 0 0;
     }
     .drop {
@@ -577,8 +757,30 @@
     color: #dcd9ce;
     max-width: 230px;
   }
-  .slot[data-popup-open] {
-    background: rgb(14 17 14 / 0.7);
+  .slot > svg:first-child:not(:only-of-type) {
+    flex: none;
+    color: #dcd9ce;
+    font-size: 17px;
+  }
+  .slot:not([data-big]) {
+    background: rgb(244 241 230 / 0.09);
+  }
+  .slot[data-popup-open]:not([data-big]) {
+    background: rgb(244 241 230 / 0.2);
+  }
+  .slot-file {
+    padding: 8px 12px 6px;
+  }
+  .slot-file b {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .slot-file small,
+  .files .line span small {
+    display: block;
+    font-size: 13px;
+    color: var(--soft);
   }
   .slot[data-empty]:not([data-big]) {
     background: rgb(18 21 18 / 0.96);
@@ -670,7 +872,10 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .slot:not([data-big]):hover {
-      background: rgb(14 17 14 / 0.5);
+      background: rgb(244 241 230 / 0.16);
+    }
+    .edge:hover::after {
+      background: #fff;
     }
     .slots-pop .slot:hover {
       background: var(--raised);
@@ -690,6 +895,9 @@
     .slot[data-big] small,
     .slots-pop .slot small {
       max-width: 250px;
+    }
+    .top .slot .caret {
+      display: none;
     }
     .top .slot > svg:first-child:not(:last-child) {
       display: none;

@@ -3,18 +3,19 @@ import { ArrowsOutSimple, Compass, Minus, Mountains, Plus, StackSimple } from '@
 import { SwitchRow } from './controls';
 import { Tip } from './Tip';
 
-/** The column of labelled buttons beside the map. `children` are the page's own layer choices. `view` comes from useGround. */
+/** One slim bar beside the map. Every button has a name on hover and focus. `children` are the page's own layer choices. `view` comes from useGround. */
 export function MapControls({ view, map, phone, calm, onFit, fitTip = 'Bring every feature into view', dimmable = true, children }) {
   const { ground, look, setLook, light, setLight, sketch, raised, height, bearing } = view;
   return (
     <nav className="controls" aria-label="Map controls">
       <Popover.Root>
-        <Popover.Trigger className="tool-button">
-          <StackSimple />
-          <span>Map layers</span>
-        </Popover.Trigger>
+        <Tip label="Map layers" side="left">
+          <Popover.Trigger className="tool-button">
+            <StackSimple />
+          </Popover.Trigger>
+        </Tip>
         <Popover.Portal>
-          <Popover.Positioner side="left" align="start" sideOffset={10} collisionPadding={12} className="over">
+          <Popover.Positioner side={phone ? 'bottom' : 'left'} align={phone ? 'end' : 'start'} sideOffset={10} collisionPadding={12} className="over">
             <Popover.Popup className="pop layers">
               {!sketch && (
                 <>
@@ -62,38 +63,43 @@ export function MapControls({ view, map, phone, calm, onFit, fitTip = 'Bring eve
         </Popover.Portal>
       </Popover.Root>
       {!sketch && !phone && raised && (
-        <button type="button" className="tool-button" aria-pressed={look.solid} onClick={() => setLook({ ...look, solid: !look.solid })}>
-          <Mountains />
-          <span>3D terrain</span>
-        </button>
+        <Tip label={look.solid ? 'Lay the terrain flat' : 'Raise the terrain in 3D'} side="left">
+          <button
+            type="button"
+            className="tool-button"
+            aria-label="3D terrain"
+            aria-pressed={look.solid}
+            onClick={() => setLook({ ...look, solid: !look.solid })}
+          >
+            <Mountains weight={look.solid ? 'fill' : 'regular'} />
+          </button>
+        </Tip>
       )}
       {!sketch && !phone && (
         <Tip label="Turn the map so north is at the top" side="left">
           <button type="button" className="tool-button" aria-label="North up" onClick={() => map.current?.easeTo({ bearing: 0, duration: calm ? 0 : 500 })}>
             <Compass style={{ rotate: `${-bearing}deg` }} />
-            <span>North up</span>
           </button>
         </Tip>
       )}
       <Tip label={fitTip} side="left">
         <button type="button" className="tool-button" aria-label="Fit features" onClick={onFit}>
           <ArrowsOutSimple />
-          <span>Fit features</span>
         </button>
       </Tip>
       {!sketch && !phone && (
-        <span className="pair">
-          <Tip label="Zoom out">
-            <button type="button" onClick={() => map.current?.zoomOut()}>
-              <Minus />
-            </button>
-          </Tip>
-          <Tip label="Zoom in">
-            <button type="button" onClick={() => map.current?.zoomIn()}>
+        <>
+          <Tip label="Zoom in" side="left">
+            <button type="button" className="tool-button" data-apart onClick={event => map.current?.zoomIn({}, { originalEvent: event.nativeEvent })}>
               <Plus />
             </button>
           </Tip>
-        </span>
+          <Tip label="Zoom out" side="left">
+            <button type="button" className="tool-button" onClick={event => map.current?.zoomOut({}, { originalEvent: event.nativeEvent })}>
+              <Minus />
+            </button>
+          </Tip>
+        </>
       )}
     </nav>
   );

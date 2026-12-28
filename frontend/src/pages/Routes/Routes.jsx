@@ -1,7 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, CaretRight, Info, Warning, X } from '@phosphor-icons/react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, CaretDown, CaretRight, Info, Warning, X } from '@phosphor-icons/react';
 import { compact, num } from '../../relief/lib/geo';
-import { usePhone } from '../../relief/lib/hooks';
+import { useCalm, usePhone } from '../../relief/lib/hooks';
+import { useMore } from '../../relief/lib/useMore';
+import { usePanel } from '../../relief/lib/usePanel';
 import { saveJson } from '../../relief/lib/save';
 import { exact } from '../../relief/lib/units';
 import { useDock } from '../../relief/lib/useDock';
@@ -14,6 +16,7 @@ import { saveResult } from '../../relief/analysis/sources';
 import { useAnalysis } from '../../relief/analysis/useAnalysis';
 import { Copy } from '../../relief/ui/Copy';
 import { FeatureFacts } from '../../relief/ui/FeatureFacts';
+import { Grip, PanelToggle, Stepper } from '../../relief/ui/Panel';
 import { Thumb } from '../../relief/ui/Thumb';
 import { Tip } from '../../relief/ui/Tip';
 import { Choice } from '../../relief/ui/controls';
@@ -69,13 +72,14 @@ const Crossing = ({ item, title, onSelect, onHover }) => (
 );
 
 /** Exact values for the whole result, one route, one zone, or one crossing. */
-function Details({ selected, lane, result, lanes, sections, files, onSelect, onHover, onClose }) {
+function Details({ panel, selected, lane, result, lanes, sections, files, place, total, step, onSelect, onHover, onClose }) {
   const list = { onSelect, onHover },
     crossing = selected?.section ? selected : null,
     inZone = selected && !crossing && !lane ? sections.filter(item => item.zone === selected) : [],
     { summary } = result;
   return (
     <aside className="side right" aria-label="Exact values">
+      <Grip panel={panel} label="Resize the details" />
       <header className="side-head">
         {selected ? (
           <button type="button" className="back" onClick={() => onSelect(null)}>
@@ -85,6 +89,7 @@ function Details({ selected, lane, result, lanes, sections, files, onSelect, onH
           <b>Exact values</b>
         )}
         <span className="gap" />
+        {(lane || crossing) && <Stepper name={crossing ? 'Crossing' : 'Route'} place={place} total={total} step={step} />}
         <Tip label="Close" keys="E">
           <button type="button" className="icon" onClick={onClose}>
             <X />
@@ -218,7 +223,11 @@ export default function Routes() {
   const work = useAnalysis({ tool: 'routes', roles: ROLES, execute }),
     { files, result } = work,
     phone = usePhone(),
-    [dock, tall] = useDock();
+    calm = useCalm(),
+    [dock, tall] = useDock(),
+    panel = usePanel('routes', { low: 280, share: 0.46, phoneShare: 0.5 }),
+    aside = usePanel('details', { side: -1, phoneShare: 0.72, rise: '--over' }),
+    { attach, more, next: scrollOn, show: reveal } = useMore('.lane-row');
   const [chosen, setChosen] = useState(null),
     [hovered, setHovered] = useState(null),
     [hidden, setHidden] = useState(() => new Set()),
@@ -287,11 +296,22 @@ export default function Routes() {
       },
     },
   ];
+  // A crossing steps to the next crossing in the order of the list, a route to the next route.
+  const crossings = listed.flatMap(entry => entry.sections);
   const step = by => {
+    if (selected?.section) {
+      const at = crossings.indexOf(selected);
+      select(crossings[(at + by + crossings.length) % crossings.length].index);
+      return;
+    }
     const at = listed.findIndex(entry => entry === lane || entry.at === selected?.lane),
       next = listed[at < 0 ? (by > 0 ? 0 : listed.length - 1) : (at + by + listed.length) % listed.length];
     if (next?.route) select(next.route.index);
   };
+  // A route picked on the map, or with the keys, comes into view in the list.
+  useEffect(() => {
+    if (chosen != null) reveal('[data-on]');
+  }, [chosen, reveal, order, panel.shut]);
   const keys = {
     e: () => result && setDetails(!details),
     arrowleft: () => step(-1),
@@ -329,14 +349,12 @@ export default function Routes() {
       }
       onSelect={select}
       onHover={setHovered}
-      padding={
-        phone
-          ? { top: 124, bottom, left: 34, right: 34 }
-          : { top: 100, bottom: table ? Math.round(innerHeight * 0.46) + 30 : bottom, left: 130, right: details ? 620 : 230 }
-      }
+      padding={phone ? { top: 124, bottom, left: 34, right: 60 } : { top: 100, bottom, left: 60, right: details ? aside.size + 110 : 110 }}
       style={{ '--dock': `${tall}px` }}
       data={{ 'data-table': table || undefined, 'data-details': details || undefined, 'data-result': Boolean(result) || undefined }}
       keys={keys}
+      panel={result ? panel : undefined}
+      panels={[panel, aside]}
       failTitle="The routes could not be checked"
       exports={documents || undefined}
       findText="Routes, zones and crossings"
@@ -363,97 +381,130 @@ export default function Routes() {
       }
     >
       {result && !table && (
-        <section ref={dock} className="dock" aria-label="Routes">
-          <div className="dock-top">
-            <div className="told">
-              <h1>{outcome(result.summary)}</h1>
-              <p>
-                {result.summary.routes_crossing_zones > 0
-                  ? `${compact(result.summary.total_length_inside_any_zone_m, 'm')} of route lies inside at least one zone. `
-                  : ''}
-                Lines are drawn to one scale, from the start in the file to the end.
-              </p>
-              {result.partial && (
-                <button
-                  type="button"
-                  className="partial"
-                  onClick={() => {
-                    setChosen(null);
-                    setDetails(true);
-                  }}
-                >
-                  <Warning weight="fill" /> Some features were left out. See which
+        <section ref={dock} className="dock" aria-label="Routes" data-shut={panel.shut || undefined}>
+          {!panel.shut && <Grip panel={panel} />}
+          <PanelToggle panel={panel} />
+          <div className="dock-in">
+            <div className="dock-top">
+              <div className="told">
+                <h1>{outcome(result.summary)}</h1>
+                {result.summary.routes_crossing_zones > 0 && (
+                  <p>{compact(result.summary.total_length_inside_any_zone_m, 'm')} of route lies inside at least one zone.</p>
+                )}
+                {result.partial && (
+                  <button
+                    type="button"
+                    className="partial"
+                    onClick={() => {
+                      setChosen(null);
+                      setDetails(true);
+                    }}
+                  >
+                    <Warning weight="fill" /> Some features were left out. See which
+                  </button>
+                )}
+                <SampleCheck check={work.check} />
+                <ExampleNote work={work} />
+              </div>
+              <div className="dock-side">
+                {lanes.length > 1 && (
+                  <Choice
+                    label="Order of the routes"
+                    value={order}
+                    options={[
+                      ['file', 'File order'],
+                      ['length', 'Longest'],
+                      ['inside', 'Most inside'],
+                    ]}
+                    onChange={setOrder}
+                  />
+                )}
+                <button type="button" className="labelled" aria-pressed={details} onClick={() => setDetails(!details)}>
+                  <Info />
+                  <span>Exact values</span>
                 </button>
-              )}
-              <SampleCheck check={work.check} />
-              <ExampleNote work={work} />
+              </div>
             </div>
-            <div className="dock-side">
-              {lanes.length > 1 && (
-                <Choice
-                  label="Order of the routes"
-                  value={order}
-                  options={[
-                    ['file', 'File order'],
-                    ['length', 'Longest'],
-                    ['inside', 'Most inside'],
-                  ]}
-                  onChange={setOrder}
-                />
-              )}
-              <button type="button" className="labelled" aria-pressed={details} onClick={() => setDetails(!details)}>
-                <Info />
-                <span>Exact values</span>
+            <div ref={attach} className="lanes" role="table" hidden={panel.shut} aria-label="Length of each route inside and outside zones">
+              <div className="lane-head" role="row">
+                <span role="columnheader">Route</span>
+                <span role="columnheader">
+                  <i className="swatch" data-kind="line" style={{ '--c': LOOKS.inside.colour, height: 8 }} /> Inside a zone
+                  <i className="swatch" data-kind="line" style={{ '--c': LOOKS.route.colour }} /> Outside
+                  <small>Drawn to one scale, from the start in the file to the end</small>
+                </span>
+                <span role="columnheader">Inside</span>
+                <span role="columnheader">Outside</span>
+              </div>
+              {listed.map(entry => {
+                const on = entry === lane || entry.at === selected?.lane,
+                  over = hovered != null && (entry.route?.index === hovered || entry.sections.some(item => item.index === hovered));
+                return (
+                  <div
+                    key={entry.at}
+                    role="row"
+                    className="lane-row"
+                    data-on={on || undefined}
+                    data-over={over || undefined}
+                    data-off={(selected && !on && !(selected.layer === LOOKS.zone.name && entry.sections.some(item => item.zone === selected))) || undefined}
+                    onClick={() => entry.route && select(entry.route.index)}
+                    onPointerEnter={event => event.pointerType === 'mouse' && setHovered(entry.route?.index ?? null)}
+                    onPointerLeave={() => setHovered(null)}
+                  >
+                    <span role="rowheader">
+                      <button type="button" dir="auto" title={entry.name} aria-pressed={on} disabled={!entry.route}>
+                        {entry.name}
+                      </button>
+                    </span>
+                    <span role="cell">
+                      <Lane
+                        lane={entry}
+                        longest={longest}
+                        hovered={hovered}
+                        picked={chosen}
+                        onSelect={select}
+                        onHover={index => setHovered(index ?? entry.route?.index ?? null)}
+                      />
+                    </span>
+                    <b role="cell">{entry.inside_any_zone_m > 0 ? compact(entry.inside_any_zone_m, 'm') : 'None'}</b>
+                    <b role="cell">{entry.outside_all_zones_m > 0 ? compact(entry.outside_all_zones_m, 'm') : 'None'}</b>
+                    {on && entry.sections.length > 0 && (
+                      <div role="cell" className="lane-parts">
+                        {entry.sections.map(item => (
+                          <button
+                            key={item.index}
+                            type="button"
+                            aria-pressed={item === selected}
+                            onClick={event => {
+                              event.stopPropagation();
+                              select(item === selected ? entry.route.index : item.index);
+                            }}
+                            onPointerEnter={event => event.pointerType === 'mouse' && setHovered(item.index)}
+                            onPointerLeave={() => setHovered(entry.route?.index ?? null)}
+                          >
+                            <span dir="auto">{item.zoneName}</span> <b>{compact(item.planar, 'm')}</b>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+            {more > 0 && !panel.shut && !phone && (
+              <button type="button" className="lanes-more" onClick={() => scrollOn(calm)}>
+                {num(more)} more {more === 1 ? 'route' : 'routes'} below <CaretDown weight="bold" />
               </button>
-            </div>
-          </div>
-          <div className="lanes" role="table" aria-label="Length of each route inside and outside zones">
-            <div className="lane-head" role="row">
-              <span role="columnheader">Route</span>
-              <span role="columnheader">
-                <i className="swatch" data-kind="line" style={{ '--c': LOOKS.inside.colour, height: 8 }} /> Inside a zone
-                <i className="swatch" data-kind="line" style={{ '--c': LOOKS.route.colour }} /> Outside
-              </span>
-              <span role="columnheader">Inside</span>
-              <span role="columnheader">Outside</span>
-            </div>
-            {listed.map(entry => {
-              const on = entry === lane || entry.at === selected?.lane;
-              return (
-                <div
-                  key={entry.at}
-                  role="row"
-                  className="lane-row"
-                  data-on={on || undefined}
-                  data-off={(selected && !on && !(selected.layer === LOOKS.zone.name && entry.sections.some(item => item.zone === selected))) || undefined}
-                  onClick={() => entry.route && select(entry.route.index)}
-                  onPointerEnter={event => event.pointerType === 'mouse' && setHovered(entry.route?.index ?? null)}
-                  onPointerLeave={() => setHovered(null)}
-                >
-                  <span role="rowheader">
-                    <button type="button" dir="auto" title={entry.name} aria-pressed={on} disabled={!entry.route}>
-                      {entry.name}
-                    </button>
-                  </span>
-                  <span role="cell">
-                    <Lane
-                      lane={entry}
-                      longest={longest}
-                      hovered={hovered}
-                      onSelect={select}
-                      onHover={index => setHovered(index ?? entry.route?.index ?? null)}
-                    />
-                  </span>
-                  <b role="cell">{entry.inside_any_zone_m > 0 ? compact(entry.inside_any_zone_m, 'm') : 'None'}</b>
-                  <b role="cell">{entry.outside_all_zones_m > 0 ? compact(entry.outside_all_zones_m, 'm') : 'None'}</b>
-                </div>
-              );
-            })}
+            )}
           </div>
         </section>
       )}
       {result && details && (
         <Details
+          panel={aside}
+          place={selected?.section ? crossings.indexOf(selected) : listed.indexOf(lane)}
+          total={selected?.section ? crossings.length : listed.length}
+          step={step}
           selected={selected}
           lane={lane}
           result={result}

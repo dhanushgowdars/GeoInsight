@@ -17,7 +17,12 @@ const heightPixels = site => {
         const canvas = new OffscreenCanvas(bitmap.width, bitmap.height),
           context = canvas.getContext('2d', { willReadFrequently: true });
         context.drawImage(bitmap, 0, 0);
-        return context.getImageData(0, 0, bitmap.width, bitmap.height);
+        const picture = context.getImageData(0, 0, bitmap.width, bitmap.height);
+        let sum = 0,
+          count = 0;
+        for (let at = 0; at < picture.data.length; at += 4 * 97, count += 1) sum += picture.data[at] * 256 + picture.data[at + 1];
+        picture.middle = sum / count;
+        return picture;
       })(),
     );
   return heightCache.get(site);
@@ -31,13 +36,19 @@ maplibre.addProtocol('heights', async ({ url }) => {
     clamp = (v, max) => Math.min(Math.max(Math.round(v), 0), max);
   for (let row = 0; row < 256; row += 1)
     for (let column = 0; column < 256; column += 1) {
-      const from =
-          (clamp((y * step - meta.y) * 256 + (row + 0.5) * step - 0.5, source.height - 1) * source.width +
-            clamp((x * step - meta.x) * 256 + (column + 0.5) * step - 0.5, source.width - 1)) *
-          4,
-        to = (row * 256 + column) * 4;
-      tile.data[to] = source.data[from];
-      tile.data[to + 1] = source.data[from + 1];
+      const down = (y * step - meta.y) * 256 + (row + 0.5) * step - 0.5,
+        across = (x * step - meta.x) * 256 + (column + 0.5) * step - 0.5,
+        near = clamp(down, source.height - 1),
+        side = clamp(across, source.width - 1),
+        from = (near * source.width + side) * 4,
+        to = (row * 256 + column) * 4,
+        // Past the saved heights the land levels out. Repeating the last row instead would draw long streaks.
+        away = Math.min(Math.hypot(Math.abs(down - near) - 0.5, Math.abs(across - side) - 0.5) / 20, 1),
+        beyond = Math.abs(down - near) > 1 || Math.abs(across - side) > 1;
+      let height = source.data[from] * 256 + source.data[from + 1];
+      if (beyond) height = Math.round(height + (source.middle - height) * away * away * (3 - 2 * away));
+      tile.data[to] = height >> 8;
+      tile.data[to + 1] = height & 255;
       tile.data[to + 3] = 255;
     }
   const canvas = new OffscreenCanvas(256, 256);

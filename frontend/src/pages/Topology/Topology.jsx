@@ -1,8 +1,10 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { ArrowLeft, CaretLeft, CaretRight, CheckCircle, MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowLeft, CaretRight, CheckCircle, MagnifyingGlass } from '@phosphor-icons/react';
 import { compact, num } from '../../relief/lib/geo';
+import { backTo } from '../../relief/lib/backTo';
 import { usePhone } from '../../relief/lib/hooks';
 import { saveJson } from '../../relief/lib/save';
+import { usePanel } from '../../relief/lib/usePanel';
 import { exact } from '../../relief/lib/units';
 import { ExampleNote } from '../../relief/analysis/ExampleNote';
 import { DataTable } from '../../relief/analysis/DataTable';
@@ -15,8 +17,8 @@ import { useAnalysis } from '../../relief/analysis/useAnalysis';
 import { Copy } from '../../relief/ui/Copy';
 import { FeatureFacts } from '../../relief/ui/FeatureFacts';
 import { Facts, Fold } from '../../relief/ui/Fold';
+import { Side, Stepper } from '../../relief/ui/Panel';
 import { Thumb } from '../../relief/ui/Thumb';
-import { Tip } from '../../relief/ui/Tip';
 import { Choice } from '../../relief/ui/controls';
 import { analyse } from '../../services/geospatialService';
 import { PairPicture } from './PairPicture';
@@ -150,20 +152,25 @@ function Overlap({ item, result, frame, setFrame, onSelect }) {
 }
 
 /** One overlap in the list: its plan, its size, and the two parcels in the colours of the plan. */
-function Tile({ item, onSelect, onHover }) {
+function Tile({ item, last, hovered, onSelect, onHover }) {
   return (
     <button
       type="button"
       className="tile-pair"
+      data-last={last === item.index || undefined}
+      data-over={hovered === item.index || undefined}
       onClick={() => onSelect(item.index)}
       onPointerEnter={event => event.pointerType === 'mouse' && onHover(item.index)}
       onPointerLeave={() => onHover(null)}
     >
       <PairPicture item={item} width={132} height={92} />
       <span>
-        <b className="amount">{area(item.planar)}</b>
+        <b className="amount">
+          {area(item.planar)}
+          {item.planar >= 1e4 && <small>{num(item.planar, 0)} m²</small>}
+        </b>
         {item.names.map((name, i) => (
-          <small key={i} style={{ '--c': LOOKS[i ? 'second' : 'first'].colour }} dir="auto">
+          <small key={i} className="of" style={{ '--c': LOOKS[i ? 'second' : 'first'].colour }} dir="auto">
             {name}
           </small>
         ))}
@@ -177,8 +184,10 @@ function Tile({ item, onSelect, onHover }) {
 export default function Topology() {
   const work = useAnalysis({ tool: 'topology', roles: ROLES, execute }),
     { files, result } = work,
-    phone = usePhone();
+    phone = usePhone(),
+    panel = usePanel('topology', { side: -1 });
   const [chosen, setChosen] = useState(null),
+    [last, setLast] = useState(null),
     [hovered, setHovered] = useState(null),
     [hidden, setHidden] = useState(() => new Set()),
     [list, setList] = useState('overlaps'),
@@ -190,6 +199,7 @@ export default function Topology() {
   if (seen !== result) {
     setSeen(result);
     setChosen(null);
+    setLast(null);
     setHovered(null);
     setHidden(new Set());
     setList('overlaps');
@@ -215,6 +225,7 @@ export default function Topology() {
     place = order ? order.indexOf(selected) : -1;
   const select = useCallback(index => {
     setChosen(index);
+    if (index != null) setLast(index);
     setFrame('overlap');
   }, []);
   const step = by => {
@@ -314,14 +325,12 @@ export default function Topology() {
       onSelect={select}
       onHover={setHovered}
       closest={19}
-      padding={
-        phone
-          ? { top: 124, bottom: Math.round(innerHeight * 0.52) + 60, left: 34, right: 34 }
-          : { top: 96, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 90, left: 90, right: result ? 640 : 210 }
-      }
+      padding={phone ? { top: 124, bottom: panel.size + 60, left: 34, right: 60 } : { top: 96, bottom: 116, left: 60, right: result ? panel.size + 110 : 110 }}
       style={{ '--dock': '0px' }}
       data={{ 'data-details': Boolean(result) || undefined, 'data-table': table || undefined }}
       keys={keys}
+      panel={result ? panel : undefined}
+      panels={[panel]}
       failTitle="The parcels could not be checked"
       exports={documents || undefined}
       findText="Overlaps and parcels"
@@ -352,33 +361,17 @@ export default function Topology() {
     >
       {result && (
         <>
-          <aside className="side east" aria-label={selected ? 'Finding' : 'Findings'}>
+          <Side panel={panel} at="right" label={selected ? 'Finding' : 'Findings'} title={selected ? selected.name : outcome(result)}>
             {selected && (
               <header className="side-head">
                 <button type="button" className="back" onClick={() => select(null)}>
                   <ArrowLeft /> All findings
                 </button>
                 <span className="gap" />
-                {order && order.length > 1 && (
-                  <>
-                    <Tip label="Previous" keys="←">
-                      <button type="button" className="icon" onClick={() => step(-1)}>
-                        <CaretLeft />
-                      </button>
-                    </Tip>
-                    <small>
-                      {num(place + 1)} of {num(order.length)}
-                    </small>
-                    <Tip label="Next" keys="→">
-                      <button type="button" className="icon" onClick={() => step(1)}>
-                        <CaretRight />
-                      </button>
-                    </Tip>
-                  </>
-                )}
+                {order && <Stepper name="Overlap" place={place} total={order.length} step={step} />}
               </header>
             )}
-            <div className="side-body" key={selected ? selected.index : 'list'}>
+            <div className="side-body" key={selected ? selected.index : 'list'} ref={selected ? undefined : backTo}>
               {selected ? (
                 <>
                   <div className="side-title">
@@ -443,6 +436,7 @@ export default function Topology() {
                         <li key={item.gap}>
                           <button
                             type="button"
+                            data-last={last === item.index || undefined}
                             disabled={!item.shape}
                             onClick={() => select(item.index)}
                             onPointerEnter={event => event.pointerType === 'mouse' && setHovered(item.index)}
@@ -454,6 +448,7 @@ export default function Topology() {
                               <small>{GAP[item.gap][0]}</small>
                             </span>
                             <b>{item.planar > 0 ? area(item.planar) : 'None'}</b>
+                            {item.shape && <CaretRight />}
                           </button>
                         </li>
                       ))}
@@ -491,7 +486,7 @@ export default function Topology() {
                       <div className="tiles">
                         <p>Largest first</p>
                         {tiles.map(item => (
-                          <Tile key={item.index} item={item} onSelect={select} onHover={setHovered} />
+                          <Tile key={item.index} item={item} last={last} hovered={hovered} onSelect={select} onHover={setHovered} />
                         ))}
                       </div>
                     ) : (
@@ -506,6 +501,8 @@ export default function Topology() {
                           key={item.index}
                           type="button"
                           className="result"
+                          data-last={last === item.index || undefined}
+                          data-over={hovered === item.index || undefined}
                           style={{ '--c': conflicts.has(item.index) ? LOOKS.overlap.colour : LOOKS.parcel.colour }}
                           onClick={() => select(item.index)}
                           onPointerEnter={event => event.pointerType === 'mouse' && setHovered(item.index)}
@@ -537,7 +534,7 @@ export default function Topology() {
                 </>
               )}
             </div>
-          </aside>
+          </Side>
           {!table && (
             <ul className="legend" aria-label="Map key">
               {(

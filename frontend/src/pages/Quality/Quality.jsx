@@ -1,8 +1,11 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
-import { CaretLeft, CaretRight, ArrowLeft, CheckCircle, MagnifyingGlass, MapPinLine, X } from '@phosphor-icons/react';
+import { CaretRight, ArrowLeft, CheckCircle, MagnifyingGlass, MapPinLine, X } from '@phosphor-icons/react';
 import { compact, num } from '../../relief/lib/geo';
-import { explain } from '../../relief/lib/explain';
+import { explain, faultOf } from '../../relief/lib/explain';
+import { backTo } from '../../relief/lib/backTo';
 import { usePhone } from '../../relief/lib/hooks';
+import { useDock } from '../../relief/lib/useDock';
+import { usePanel } from '../../relief/lib/usePanel';
 import { save, saveJson } from '../../relief/lib/save';
 import { exact, symbol } from '../../relief/lib/units';
 import { DataTable } from '../../relief/analysis/DataTable';
@@ -13,9 +16,10 @@ import { Workspace } from '../../relief/analysis/Workspace';
 import { useAnalysis } from '../../relief/analysis/useAnalysis';
 import { Copy } from '../../relief/ui/Copy';
 import { FeatureFacts } from '../../relief/ui/FeatureFacts';
+import { Facts, Fold } from '../../relief/ui/Fold';
+import { Side, Stepper } from '../../relief/ui/Panel';
 import { Sign } from '../../relief/ui/Sign';
 import { Thumb } from '../../relief/ui/Thumb';
-import { Tip } from '../../relief/ui/Tip';
 import { getDocument, getGeojson, getQuality, getSummary } from '../../services/geospatialService';
 import { Key, LevelMark } from './Key';
 import { SurveyStrip } from './SurveyStrip';
@@ -25,7 +29,8 @@ import './quality.css';
 const ROLES = [{ key: 'survey', name: 'Survey file', hint: 'Any areas, lines or points' }],
   execute = (files, signal) => getQuality(files.survey.metadata.id, signal),
   NONE = [],
-  PAGE = 40;
+  PAGE = 40,
+  FIRST = 10;
 const COLOURS = Object.fromEntries(Object.values(LEVELS).map(level => [level.name, level.colour])),
   MARKS = Object.fromEntries(Object.values(LEVELS).map(level => [level.name, level.mark]));
 const statusOf = item => STATUS[item.status] || item.status;
@@ -93,12 +98,20 @@ const documents = files => {
   ];
 };
 
-function Row({ item, selected, onSelect, onHover, detail }) {
+/** What tells one row from the next: its size, or the record and what the server found there. */
+const about = item => {
+  if (!item.findings.length) return size(item) ? `${size(item)}, ${item.geometry_type}` : item.geometry_type;
+  const reason = faultOf(item.findings[0].message)?.reason || (size(item) ? size(item) : item.geometry_type === 'Unknown' ? '' : item.geometry_type);
+  return `Record ${num(item.index + 1)}${reason && `, ${reason[0].toLowerCase()}${reason.slice(1)}`}`;
+};
+
+function Row({ item, last, hovered, onSelect, onHover }) {
   return (
     <button
       type="button"
       className="result"
-      aria-current={selected || undefined}
+      data-last={last === item.index || undefined}
+      data-over={hovered === item.index || undefined}
       style={{ '--c': LEVELS[item.level].colour }}
       onClick={() => onSelect(item.index)}
       onPointerEnter={event => event.pointerType === 'mouse' && onHover(item.index)}
@@ -113,15 +126,15 @@ function Row({ item, selected, onSelect, onHover, detail }) {
       )}
       <span>
         <b dir="auto">{item.name}</b>
-        <small>{detail || (size(item) ? `${size(item)}, ${item.geometry_type}` : item.geometry_type)}</small>
+        <small>{about(item)}</small>
       </span>
       <CaretRight />
     </button>
   );
 }
 
-function Group({ items, children, ...rest }) {
-  const [limit, setLimit] = useState(PAGE);
+function Group({ items, first = PAGE, children, ...rest }) {
+  const [limit, setLimit] = useState(items.length > first + 4 ? first : first + 4);
   return (
     <section className="cause">
       {children}
@@ -130,7 +143,7 @@ function Group({ items, children, ...rest }) {
       ))}
       {items.length > limit && (
         <button type="button" className="text" onClick={() => setLimit(limit + PAGE * 4)}>
-          Show {num(Math.min(PAGE * 4, items.length - limit))} more of {num(items.length)}
+          Show {num(Math.min(PAGE * 4, items.length - limit))} more
         </button>
       )}
     </section>
@@ -146,23 +159,7 @@ function Finding({ item, file, onBack, step, place, total }) {
           <ArrowLeft /> All findings
         </button>
         <span className="gap" />
-        {total > 1 && (
-          <>
-            <Tip label="Previous" keys="←">
-              <button type="button" className="icon" onClick={() => step(-1)}>
-                <CaretLeft />
-              </button>
-            </Tip>
-            <small>
-              {num(place + 1)} of {num(total)}
-            </small>
-            <Tip label="Next" keys="→">
-              <button type="button" className="icon" onClick={() => step(1)}>
-                <CaretRight />
-              </button>
-            </Tip>
-          </>
-        )}
+        <Stepper place={place} total={total} step={step} />
       </header>
       <div className="side-body" key={item.index}>
         <div className="side-title">
@@ -174,7 +171,9 @@ function Finding({ item, file, onBack, step, place, total }) {
         {item.findings.map((issue, index) => {
           const [title, fix] = causeOf(issue.code),
             level = levelOf([issue]),
-            said = issue.severity === 'ERROR' ? explain({ ...item, issues: [issue], error: issue.message }) : null;
+            said = issue.severity === 'ERROR' ? explain({ ...item, issues: [issue], error: issue.message }) : null,
+            fault = faultOf(issue.message),
+            degrees = item.crs === 'EPSG:4326';
           return (
             <section key={index} className="found" style={{ '--c': LEVELS[level].colour }}>
               <p>
@@ -182,7 +181,32 @@ function Finding({ item, file, onBack, step, place, total }) {
                 <b>{title}</b>
               </p>
               <p>{said ? `${said.what} ${said.fix}` : fix}</p>
-              <p className="said">Server message: {issue.message}</p>
+              {fault ? (
+                <>
+                  <Facts
+                    rows={[
+                      ['Reason', fault.reason],
+                      [
+                        degrees ? 'Latitude' : 'Y',
+                        <span key="y" className="digits">
+                          {fault.y}
+                        </span>,
+                      ],
+                      [
+                        degrees ? 'Longitude' : 'X',
+                        <span key="x" className="digits">
+                          {fault.x}
+                        </span>,
+                      ],
+                    ]}
+                  />
+                  <Fold title="Message from the server">
+                    <p className="said">{issue.message}</p>
+                  </Fold>
+                </>
+              ) : (
+                <p className="said">Message from the server: {issue.message}</p>
+              )}
             </section>
           );
         })}
@@ -218,21 +242,15 @@ function Finding({ item, file, onBack, step, place, total }) {
   );
 }
 
-/** Tells the page how high the key is, so the map credit stays above it. */
-const dock = element => {
-  if (!element) return undefined;
-  const app = element.closest('.app'),
-    watch = new ResizeObserver(() => app.style.setProperty('--dock-high', `${element.offsetHeight + 12}px`));
-  watch.observe(element);
-  return () => watch.disconnect();
-};
-
 /** Survey quality: which features have findings, what the findings mean, and where they are. */
 export default function Quality() {
   const work = useAnalysis({ tool: 'quality', roles: ROLES, execute }),
     { files, result } = work,
-    phone = usePhone();
+    phone = usePhone(),
+    panel = usePanel('quality'),
+    [dock, tall] = useDock();
   const [chosen, setChosen] = useState(null),
+    [last, setLast] = useState(null),
     [hovered, setHovered] = useState(null),
     [hidden, setHidden] = useState(() => new Set()),
     [level, setLevel] = useState(null),
@@ -247,6 +265,7 @@ export default function Quality() {
   if (seen !== file) {
     setSeen(file);
     setChosen(null);
+    setLast(null);
     setHovered(null);
     setHidden(new Set());
     setLevel(null);
@@ -270,12 +289,15 @@ export default function Quality() {
   }, [causes, clear, level]);
   const selected = items.find(item => item.index === chosen) || null,
     place = order.indexOf(selected);
-  const select = useCallback(index => setChosen(index), []);
+  const select = useCallback(index => {
+    setChosen(index);
+    if (index != null) setLast(index);
+  }, []);
   const step = useCallback(
     by => {
-      if (order.length) setChosen(order[place < 0 ? (by > 0 ? 0 : order.length - 1) : (place + by + order.length) % order.length].index);
+      if (order.length) select(order[place < 0 ? (by > 0 ? 0 : order.length - 1) : (place + by + order.length) % order.length].index);
     },
-    [order, place],
+    [order, place, select],
   );
   const keys = useMemo(() => ({ arrowleft: () => step(-1), arrowright: () => step(1) }), [step]);
   const layers = Object.entries(LEVELS)
@@ -292,7 +314,12 @@ export default function Quality() {
       if (!next.delete(name)) next.add(name);
       return next;
     });
-  const list = { onSelect: select, onHover: setHovered };
+  const list = { onSelect: select, onHover: setHovered, last, hovered },
+    clearFilters = () => {
+      setQuery('');
+      setLevel(null);
+      setNear(null);
+    };
   return (
     <Workspace
       work={work}
@@ -316,12 +343,11 @@ export default function Quality() {
       onSelect={select}
       onHover={setHovered}
       closest={18}
-      padding={
-        phone
-          ? { top: 120, bottom: Math.round(innerHeight * 0.52) + 74, left: 34, right: 34 }
-          : { top: 90, bottom: table ? Math.round(innerHeight * 0.46) + 30 : 190, left: 500, right: 190 }
-      }
+      padding={phone ? { top: 120, bottom: panel.size + 74, left: 34, right: 60 } : { top: 90, bottom: tall + 44, left: panel.size + 60, right: 110 }}
       keys={keys}
+      panel={panel}
+      panels={[panel]}
+      style={{ '--dock': `${tall}px` }}
       exports={documents(files).map(item => ({ ...item, save: signal => item.save(signal, result) }))}
       findText="Features"
       find={words =>
@@ -355,7 +381,11 @@ export default function Quality() {
         </>
       }
     >
-      <aside className="side" aria-label={selected ? 'Finding' : 'Findings'}>
+      <Side
+        panel={panel}
+        label={selected ? 'Finding' : 'Findings'}
+        title={selected ? selected.name : result ? verdict(result) : work.failure ? 'The file could not be checked' : 'Checking every feature…'}
+      >
         {work.failure ? (
           <Failure work={work} title="The file could not be checked" />
         ) : !result ? (
@@ -364,35 +394,38 @@ export default function Quality() {
           <Finding item={selected} file={file} onBack={() => select(null)} step={step} place={Math.max(place, 0)} total={place < 0 ? 0 : order.length} />
         ) : (
           <>
-            <div className="side-body">
+            <div className="side-body" ref={backTo}>
               <div className="verdict">
                 <h1>{verdict(result)}</h1>
-                <ul className="results" aria-label="What was measured">
-                  {resultsOf(summary).map(([status, count, about]) => (
-                    <li key={status}>
-                      <b>{num(count)}</b>
-                      <span>
-                        {STATUS[status]}
-                        <small>{about}</small>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {(totals?.area_m2 > 0 || totals?.length_m > 0) && (
-                  <p>
-                    {totals.area_m2 > 0 && `Area in total: ${compact(totals.area_m2, 'm2')}. `}
-                    {totals.length_m > 0 && `Length in total: ${compact(totals.length_m, 'm')}.`}
-                  </p>
-                )}
                 {unplaced > 0 && (
                   <p>
-                    {num(unplaced)} {unplaced === 1 ? 'feature' : 'features'} with findings {unplaced === 1 ? 'has' : 'have'} no position, so only the list
-                    shows {unplaced === 1 ? 'it' : 'them'}.
+                    {num(unplaced)} of them {unplaced === 1 ? 'has' : 'have'} no position, so {unplaced === 1 ? 'it is' : 'they are'} only in this list.
                   </p>
                 )}
                 <ExampleNote work={work} />
                 <SampleCheck check={work.check} />
               </div>
+              <Fold title="What was measured" note={`${num(summary.measured)} of ${num(summary.total_features)}`}>
+                <ul className="results">
+                  {resultsOf(summary).map(([status, count, meaning]) => (
+                    <li key={status}>
+                      <b>{num(count)}</b>
+                      <span>
+                        {STATUS[status]}
+                        <small>{meaning}</small>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {(totals?.area_m2 > 0 || totals?.length_m > 0) && (
+                  <Facts
+                    rows={[
+                      totals.area_m2 > 0 && ['Total area', compact(totals.area_m2, 'm2')],
+                      totals.length_m > 0 && ['Total length', compact(totals.length_m, 'm')],
+                    ]}
+                  />
+                )}
+              </Fold>
               <div className="side-tools">
                 <label className="find">
                   <MagnifyingGlass weight="bold" />
@@ -404,7 +437,11 @@ export default function Quality() {
                     aria-label="Search the features"
                   />
                 </label>
-                <div className="chips" role="group" aria-label="Show">
+                <div className="chips" role="group" aria-label="Show" data-scroll-x>
+                  <button type="button" className="cat" aria-pressed={!level} onClick={() => setLevel(null)}>
+                    All
+                    <small>{num(items.length)}</small>
+                  </button>
                   {Object.entries(LEVELS)
                     .filter(([key]) => counts[key])
                     .map(([key, entry]) => (
@@ -421,12 +458,22 @@ export default function Quality() {
                     <X weight="bold" aria-label="Show all findings" />
                   </button>
                 )}
+                {filtering && !near && rows.length > 0 && (
+                  <p className="filtered" role="status">
+                    <span>
+                      Showing {num(rows.length)} of {num(items.length)} features{!rows.some(item => item.shape) && ', none with a position on the map'}
+                    </span>
+                    <button type="button" className="text" onClick={clearFilters}>
+                      Clear
+                    </button>
+                  </p>
+                )}
               </div>
               {causes.map(cause => {
                 const [title, fix] = causeOf(cause.code),
                   kind = levelOf([cause]);
                 return (
-                  <Group key={`${cause.code}-${asked}`} items={cause.items} {...list}>
+                  <Group key={`${cause.code}-${asked}-${filtering}`} items={cause.items} first={filtering || causes.length < 2 ? PAGE : FIRST} {...list}>
                     <header style={{ '--c': LEVELS[kind].colour }}>
                       <Sign kind={kind} size={18} />
                       <h2>{title}</h2>
@@ -459,15 +506,7 @@ export default function Quality() {
               {!rows.length && (
                 <p className="none">
                   No feature matches.{' '}
-                  <button
-                    type="button"
-                    className="text"
-                    onClick={() => {
-                      setQuery('');
-                      setLevel(null);
-                      setNear(null);
-                    }}
-                  >
+                  <button type="button" className="text" onClick={clearFilters}>
                     Show all findings
                   </button>
                 </p>
@@ -475,7 +514,7 @@ export default function Quality() {
             </div>
           </>
         )}
-      </aside>
+      </Side>
       {result && !table && (
         <div className="dock-key" ref={dock}>
           <Key counts={counts} hidden={hidden} onToggle={toggle} />

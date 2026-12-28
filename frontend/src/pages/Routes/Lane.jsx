@@ -5,9 +5,9 @@ import { LOOKS } from './crossings';
 const ROW = 19;
 /**
  * One route drawn as a straight line to scale, from its start in the file to its end. Thick parts lie inside a zone.
- * If the order cannot be shown reliably, only the inside and outside shares are drawn and the lane says so.
+ * `picked` is the crossing that is open. If the order cannot be shown reliably, only the inside and outside shares are drawn and the lane says so.
  */
-export function Lane({ lane, longest, hovered, chosen, onSelect, onHover }) {
+export function Lane({ lane, longest, hovered, picked, onSelect, onHover }) {
   const [ref, width] = useSize(),
     long = Math.max((lane.length_m / longest) * (width - 2), 6),
     rows = lane.pieces ? Math.max(1, ...lane.pieces.map(piece => piece.row + 1)) : 1,
@@ -15,7 +15,7 @@ export function Lane({ lane, longest, hovered, chosen, onSelect, onHover }) {
     base = tall - 4,
     share = lane.inside_any_zone_m / lane.length_m;
   return (
-    <div ref={ref} className="lane" data-chosen={chosen || undefined}>
+    <div ref={ref} className="lane">
       <svg
         width={width}
         height={tall}
@@ -29,12 +29,13 @@ export function Lane({ lane, longest, hovered, chosen, onSelect, onHover }) {
               const x = 1 + piece.from * long,
                 w = Math.max((piece.to - piece.from) * long, 3),
                 y = base - 7 - piece.row * ROW,
-                on = hovered === piece.section.index;
+                on = hovered === piece.section.index || picked === piece.section.index;
               return (
                 <g
                   key={i}
                   className="piece"
                   data-over={on || undefined}
+                  data-picked={picked === piece.section.index || undefined}
                   onClick={event => {
                     event.stopPropagation();
                     onSelect(piece.section.index);
@@ -51,7 +52,7 @@ export function Lane({ lane, longest, hovered, chosen, onSelect, onHover }) {
                     rx={Math.min(2, w / 2)}
                     fill={LOOKS.inside.colour}
                     stroke={on ? '#fff' : 'none'}
-                    strokeWidth="1.5"
+                    strokeWidth={picked === piece.section.index ? 2.5 : 1.5}
                   />
                   {w > piece.section.zoneName.length * 6.6 + 12 && (
                     <text x={x + 6} y={y + 3.5}>

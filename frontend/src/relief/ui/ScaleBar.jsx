@@ -11,7 +11,11 @@ export function ScaleBar({ map, mapKey }) {
     const read = () => {
       const now = map.current;
       if (!now) return;
-      setBar(now.getPitch() > 1 ? null : barFor((40075016.686 * Math.cos((now.getCenter().lat * Math.PI) / 180)) / (512 * 2 ** now.getZoom()), 110));
+      setBar(
+        now.getPitch() > 1
+          ? null
+          : barFor((40075016.686 * Math.cos((now.getCenter().lat * Math.PI) / 180)) / (512 * 2 ** now.getZoom()), innerWidth < 1100 ? 74 : 110),
+      );
     };
     // The map is made a little after the page, and again whenever the background changes.
     const attach = () => {

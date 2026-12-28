@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ArrowsLeftRight, Info, Warning, X } from '@phosphor-icons/react';
+import { ArrowLeft, ArrowsLeftRight, Info, Warning, X } from '@phosphor-icons/react';
 import { compact, num } from '../../relief/lib/geo';
 import { usePhone } from '../../relief/lib/hooks';
+import { usePanel } from '../../relief/lib/usePanel';
 import { saveJson } from '../../relief/lib/save';
 import { exact } from '../../relief/lib/units';
 import { useDock } from '../../relief/lib/useDock';
@@ -14,6 +15,7 @@ import { resultItem, saveResult, sourceItems } from '../../relief/analysis/sourc
 import { useAnalysis } from '../../relief/analysis/useAnalysis';
 import { Copy } from '../../relief/ui/Copy';
 import { FeatureFacts } from '../../relief/ui/FeatureFacts';
+import { Grip, PanelToggle } from '../../relief/ui/Panel';
 import { Tip } from '../../relief/ui/Tip';
 import { Choice } from '../../relief/ui/controls';
 import { analyse } from '../../services/geospatialService';
@@ -63,13 +65,14 @@ function useLinked() {
       return found && found !== map && found.getCanvas()?.isConnected ? found : null;
     };
     const view = from => ({ center: from.getCenter(), zoom: from.getZoom(), bearing: from.getBearing(), pitch: from.getPitch() });
-    map.on('move', () => {
+    map.on('move', event => {
       const target = other();
       // The map that answers must not answer back.
       if (!target || map.linking) return;
       target.linking = true;
       target.setMaxZoom(map.getMaxZoom());
-      target.jumpTo(view(map));
+      // A move by hand counts as one on both maps, so neither jumps back later.
+      target.jumpTo(view(map), event.originalEvent && { originalEvent: event.originalEvent });
       target.linking = false;
     });
     if (key === 'after' && other()) {
@@ -82,25 +85,36 @@ function useLinked() {
 }
 
 const METRICS = [
-  ['Earlier survey', 'baseline_area_m2'],
-  ['Later survey', 'current_area_m2'],
-  ['Added', 'added_area_m2'],
-  ['Removed', 'removed_area_m2'],
-  ['Unchanged', 'overlap_area_m2'],
-  ['Ground in either survey', 'union_area_m2'],
-  ['Overall change', 'net_change_m2'],
-  ['Unchanged, share of earlier', 'overlap_pct_of_baseline'],
-  ['Unchanged, share of later', 'overlap_pct_of_current'],
-  ['Unchanged, share of either', 'intersection_over_union_pct'],
+  [
+    'Area in square metres',
+    [
+      ['Earlier survey', 'baseline_area_m2'],
+      ['Later survey', 'current_area_m2'],
+      ['Added', 'added_area_m2', 'Only in the later survey'],
+      ['Removed', 'removed_area_m2', 'Only in the earlier survey'],
+      ['Unchanged', 'overlap_area_m2', 'In both surveys'],
+      ['In either survey', 'union_area_m2', 'The three above together'],
+      ['Overall change', 'net_change_m2', 'Later survey minus earlier survey'],
+    ],
+  ],
+  [
+    'How much of it is unchanged',
+    [
+      ['Of the earlier survey', 'overlap_pct_of_baseline'],
+      ['Of the later survey', 'overlap_pct_of_current'],
+      ['Of the area in either survey', 'intersection_over_union_pct'],
+    ],
+  ],
 ];
-function Details({ result, item, file, files, onClose, onClear }) {
+function Details({ panel, result, item, file, files, onClose, onClear }) {
   const { metrics } = result;
   return (
     <aside className="side right" aria-label="Exact values">
+      <Grip panel={panel} label="Resize the details" />
       <header className="side-head">
         {item ? (
           <button type="button" className="back" onClick={onClear}>
-            All values
+            <ArrowLeft /> All values
           </button>
         ) : (
           <b>Exact values</b>
@@ -133,18 +147,27 @@ function Details({ result, item, file, files, onClose, onClear }) {
           </>
         ) : (
           <>
-            <dl className="values">
-              {METRICS.map(([name, key]) => (
-                <div key={key}>
-                  <dt>{name}</dt>
-                  <dd>
-                    {key === 'net_change_m2' && metrics[key] > 0 && '+'}
-                    {exact(metrics[key])} {key.endsWith('m2') ? 'm²' : '%'}
-                    <Copy value={metrics[key]} label={`Copy ${name.toLowerCase()}`} />
-                  </dd>
-                </div>
-              ))}
-            </dl>
+            <p className="soft">Every value as the server returned it. The figures under the map are the same values, rounded.</p>
+            {METRICS.map(([title, rows]) => (
+              <section key={title} className="metrics">
+                <h3>{title}</h3>
+                <dl className="values">
+                  {rows.map(([name, key, meaning]) => (
+                    <div key={key}>
+                      <dt>
+                        {name}
+                        {meaning && <small>{meaning}</small>}
+                      </dt>
+                      <dd>
+                        {key === 'net_change_m2' && metrics[key] > 0 && '+'}
+                        {exact(metrics[key])} {key.endsWith('m2') ? 'm²' : '%'}
+                        <Copy value={metrics[key]} label={`Copy ${name.toLowerCase()}`} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
             <LeftOut
               groups={[
                 [files.baseline.metadata.filename, result.excluded_features.baseline],
@@ -169,7 +192,9 @@ export default function Compare() {
     { files, result } = work,
     phone = usePhone(),
     [dock, tall] = useDock(),
-    link = useLinked();
+    link = useLinked(),
+    panel = usePanel('compare', { low: 250, share: 0.6, phoneShare: 0.5 }),
+    aside = usePanel('details', { side: -1, phoneShare: 0.72, rise: '--over' });
   const [view, setView] = useState('change'),
     [chosen, setChosen] = useState(null),
     [hovered, setHovered] = useState(null),
@@ -307,10 +332,10 @@ export default function Compare() {
       onHover={setHovered}
       padding={
         phone
-          ? { top: 124, bottom, left: 30, right: 30 }
+          ? { top: 124, bottom, left: 30, right: 60 }
           : view === 'side' && result
             ? { top: 130, bottom, left: 110, right: 110 }
-            : { top: 96, bottom: table ? Math.round(innerHeight * 0.46) + 30 : bottom, left: 190, right: details ? 640 : 250 }
+            : { top: 96, bottom, left: 110, right: details ? aside.size + 110 : 110 }
       }
       style={{ '--split': '50%', '--dock': `${tall}px` }}
       data={{
@@ -320,6 +345,8 @@ export default function Compare() {
         'data-result': Boolean(result) || undefined,
       }}
       keys={keys}
+      panel={result ? panel : undefined}
+      panels={[panel, aside]}
       between={
         <Tip label="Swap earlier and later">
           <button type="button" className="icon" disabled={!files.baseline || !files.current} onClick={() => work.swap('baseline', 'current')}>
@@ -380,64 +407,70 @@ export default function Compare() {
         </>
       )}
       {result && !table && (
-        <section ref={dock} className="dock" aria-label="Comparison">
-          <div className="dock-bar">
-            <Choice label="Map view" value={view} options={VIEWS} onChange={look} />
-            <span className="gap" />
-            {selected && !selected.result && !details && (
-              <button type="button" className="labelled" onClick={() => setDetails(true)}>
-                <Info />
-                <span>About {selected.name}</span>
-              </button>
-            )}
-            <button type="button" className="labelled" aria-pressed={details} onClick={() => setDetails(!details)}>
-              <Info />
-              <span>Exact values</span>
-            </button>
-          </div>
-          <div className="dock-main">
-            <div className="told">
-              {selected ? (
-                <>
-                  <h1 dir="auto">{selected.result ? `${selected.name}: ${ground(selected.planar)}` : selected.name}</h1>
-                  <p>
-                    {selected.result
-                      ? `${CHANGE[selected.change].where}. ${part((selected.planar / metrics.union_area_m2) * 100)} of the area in either survey.`
-                      : `From the ${selected.layer.toLowerCase()}${selected.planar == null ? '' : `, ${compact(selected.planar, selected.unit)}`}. Parcels are not matched between the files.`}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <h1>{out[0]}</h1>
-                  <p>
-                    {out[1]}
-                    {brief.ok &&
-                      metrics.net_change_m2 !== 0 &&
-                      ` ${part(brief.brief.derived_display.net_change_pct_of_baseline)} ${metrics.net_change_m2 > 0 ? 'more' : 'less'} than the earlier survey.`}
-                  </p>
-                </>
-              )}
-              {result.partial && (
-                <button type="button" className="partial" onClick={() => setDetails(true)}>
-                  <Warning weight="fill" /> Some features were left out. See which
+        <section ref={dock} className="dock" aria-label="Comparison" data-shut={panel.shut || undefined}>
+          {phone && !panel.shut && <Grip panel={panel} />}
+          <PanelToggle panel={panel} />
+          <div className="dock-in">
+            <div className="dock-bar">
+              <Choice label="Map view" value={view} options={VIEWS} onChange={look} />
+              {panel.shut && <b className="dock-title">{selected ? selected.name : out[0]}</b>}
+              <span className="gap" />
+              {selected && !selected.result && !details && (
+                <button type="button" className="labelled" onClick={() => setDetails(true)}>
+                  <Info />
+                  <span>About {selected.name}</span>
                 </button>
               )}
-              <SampleCheck check={work.check} />
-              <ExampleNote work={work} />
+              <button type="button" className="labelled" aria-pressed={details} onClick={() => setDetails(!details)}>
+                <Info />
+                <span>Exact values</span>
+              </button>
             </div>
-            <OverlapRuler
-              metrics={metrics}
-              selected={selected?.change}
-              hovered={items.find(item => item.index === hovered)?.change}
-              has={key => items.some(item => item.change === key)}
-              onSelect={key => select(key ? items.find(item => item.change === key).index : null)}
-              onHover={key => setHovered(key ? (items.find(item => item.change === key)?.index ?? null) : null)}
-            />
+            <div className="dock-main" hidden={panel.shut}>
+              <div className="told">
+                {selected ? (
+                  <>
+                    <h1 dir="auto">{selected.result ? `${selected.name}: ${ground(selected.planar)}` : selected.name}</h1>
+                    <p>
+                      {selected.result
+                        ? `${CHANGE[selected.change].where}. ${part((selected.planar / metrics.union_area_m2) * 100)} of the area in either survey.`
+                        : `From the ${selected.layer.toLowerCase()}${selected.planar == null ? '' : `, ${compact(selected.planar, selected.unit)}`}. Parcels are not matched between the files.`}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h1>{out[0]}</h1>
+                    <p>
+                      {out[1]}
+                      {brief.ok &&
+                        metrics.net_change_m2 !== 0 &&
+                        ` ${part(brief.brief.derived_display.net_change_pct_of_baseline)} ${metrics.net_change_m2 > 0 ? 'more' : 'less'} than the earlier survey.`}
+                    </p>
+                  </>
+                )}
+                {result.partial && (
+                  <button type="button" className="partial" onClick={() => setDetails(true)}>
+                    <Warning weight="fill" /> Some features were left out. See which
+                  </button>
+                )}
+                <SampleCheck check={work.check} />
+                <ExampleNote work={work} />
+              </div>
+              <OverlapRuler
+                metrics={metrics}
+                selected={selected?.change}
+                hovered={items.find(item => item.index === hovered)?.change}
+                has={key => items.some(item => item.change === key)}
+                onSelect={key => select(key ? items.find(item => item.change === key).index : null)}
+                onHover={key => setHovered(key ? (items.find(item => item.change === key)?.index ?? null) : null)}
+              />
+            </div>
           </div>
         </section>
       )}
       {result && details && (
         <Details
+          panel={aside}
           result={result}
           files={files}
           item={selected && !selected.result ? selected : null}

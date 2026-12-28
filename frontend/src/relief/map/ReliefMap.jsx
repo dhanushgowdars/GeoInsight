@@ -72,9 +72,14 @@ export function ReliefMap({
 }) {
   const holder = useRef(null),
     own = useRef(null),
+    // True once the visitor has moved the map since it last framed something.
+    touched = useRef(false),
+    framed = useRef(''),
     latest = useRef({}),
     [ready, setReady] = useState(null),
-    [failed, setFailed] = useState(null);
+    [failed, setFailed] = useState(null),
+    // The map whose ground has been drawn at least once. Until then it is an empty surface, and the page says why.
+    [drawn, setDrawn] = useState(null);
   const { key } = ground,
     id = `${key}|${start}|${light}`,
     sketch = noGl || failed === id,
@@ -115,8 +120,18 @@ export function ReliefMap({
       map.on('error', () => {
         /* A missing tile leaves a gap in the ground; the survey is still drawn. */
       });
+      const look = () => {
+        if (!alive || !map.areTilesLoaded()) return;
+        map.off('render', look);
+        setDrawn(id);
+      };
+      map.on('render', look);
       map.on('idle', () => {
-        if (holder.current) holder.current.dataset.idle = Number(holder.current.dataset.idle || 0) + 1;
+        if (!holder.current) return;
+        holder.current.dataset.idle = Number(holder.current.dataset.idle || 0) + 1;
+        // For the browser checks: where the map is looking.
+        const { lng, lat } = map.getCenter();
+        holder.current.dataset.view = [lng, lat, map.getZoom(), map.getBearing()].map(value => value.toFixed(5)).join();
       });
       map.once('style.load', () => {
         if (!alive) return;
@@ -130,7 +145,8 @@ export function ReliefMap({
       // A flight that draws under 12 frames a second is reported once, so the page can offer a lighter map.
       let frames = 0,
         from = 0;
-      map.on('movestart', () => {
+      map.on('movestart', event => {
+        if (event.originalEvent) touched.current = true;
         frames = 0;
         from = performance.now();
       });
@@ -238,13 +254,21 @@ export function ReliefMap({
     move.current = { items, selected, focus, closest, loose, plan };
   });
   useEffect(() => {
-    if (map && !start && !follow) theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm });
-  }, [map, start, follow, fileId, chosen, paddingKey, look.solid, theme]);
+    if (!map || start || follow) return;
+    // Resizing or folding a panel frames the shapes again, but never takes away a view the visitor chose.
+    const what = `${id}|${fileId}|${chosen}|${look.solid}`;
+    if (framed.current === what && touched.current) return;
+    framed.current = what;
+    touched.current = false;
+    theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm });
+  }, [map, id, start, follow, fileId, chosen, paddingKey, look.solid, theme]);
 
   // “Fit features” shows the whole file and keeps the selection.
   useEffect(() => {
-    if (map && refit && !follow)
+    if (map && refit && !follow) {
+      touched.current = false;
       theme.move(map, { ...move.current, selected: null, focus: null, padding: latest.current.padding, instant: latest.current.calm });
+    }
   }, [map, refit, follow, theme]);
 
   if (sketch)
@@ -272,6 +296,11 @@ export function ReliefMap({
   return (
     <div className="map" role="application" aria-label={label} style={style} aria-busy={!map} data-ground={ground.base} data-drawn={ground.drawn || undefined}>
       <div ref={holder} className="map-canvas" />
+      {!start && drawn !== id && (
+        <p className="map-wait" role="status" style={{ left: `calc(50% + ${((padding?.left || 0) - (padding?.right || 0)) / 2}px)` }}>
+          Drawing the map…
+        </p>
+      )}
     </div>
   );
 }

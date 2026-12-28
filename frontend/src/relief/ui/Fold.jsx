@@ -3,13 +3,14 @@ import { CaretDown } from '@phosphor-icons/react';
 import { num } from '../lib/geo';
 
 /** A titled section that opens and closes. */
-export function Fold({ title, count, children, open }) {
+export function Fold({ title, count, note, children, open }) {
   return (
     <Collapsible.Root className="fold" defaultOpen={open}>
       <Collapsible.Trigger>
         <span>
           {title}
           {count != null && <small>{num(count)}</small>}
+          {note && <small>{note}</small>}
         </span>
         <CaretDown weight="bold" />
       </Collapsible.Trigger>

@@ -7,7 +7,50 @@
     display: none;
   }
   .dock {
-    padding: 8px 20px 18px;
+    padding: 8px 20px 16px;
+  }
+  .dock[data-shut] {
+    padding-block: 6px;
+  }
+  .dock-bar {
+    padding-right: 34px;
+  }
+  .dock-title {
+    margin-left: 12px;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-main[hidden] {
+    display: none;
+  }
+  .metrics h3 {
+    margin: 18px 0 2px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .metrics dt small {
+    display: block;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--soft);
+  }
+  .metrics dt {
+    min-width: 0;
+  }
+  .metrics .values div {
+    padding-block: 5px;
+  }
+  /* The second map fades in once it has something to show, instead of flashing an empty ground. */
+  .map + .map {
+    transition: opacity 0.2s var(--out);
+  }
+  .map + .map[aria-busy='true'] {
+    opacity: 0;
   }
   .dock-main {
     display: grid;
@@ -97,10 +140,18 @@
   .ruler li b {
     font-weight: 600;
   }
-  .ruler li :is(small, .soft),
-  .ruler li.soft {
+  .ruler > .soft {
+    margin-top: 6px;
+    font-size: 13px;
+    text-wrap: pretty;
+  }
+  .ruler li small {
     color: var(--soft);
     font-size: 13px;
+  }
+  /* The second map is seen only right of the divider, so its waiting line stands there. */
+  &[data-view='swipe'] .map-wait {
+    margin-left: 25%;
   }
   .pane-name {
     position: absolute;
@@ -139,7 +190,7 @@
   &[data-view='side']::before {
     content: '';
     position: absolute;
-    inset: 0 auto calc(var(--dock) + 12px) 50%;
+    inset: 60px auto calc(var(--dock) + 12px) 50%;
     width: 3px;
     margin-left: -1.5px;
     background: #f4f1e6;
@@ -147,7 +198,7 @@
   }
   .divider {
     position: absolute;
-    top: 0;
+    top: 60px;
     bottom: calc(var(--dock) + 12px);
     left: var(--split);
     width: 44px;
@@ -200,6 +251,23 @@
     .dock-main {
       grid-template-columns: 1fr;
       gap: 18px;
+    }
+    .dock[data-shut] :is(.dock-title, .gap, .labelled) {
+      display: none;
+    }
+    .dock,
+    .dock[data-shut] {
+      padding: 0;
+    }
+    .dock-bar {
+      padding-right: 0;
+      margin-inline: -4px;
+    }
+    .dock-bar .gap {
+      display: none;
+    }
+    .dock-main {
+      padding-top: 6px;
     }
     .pane-name {
       top: 118px;

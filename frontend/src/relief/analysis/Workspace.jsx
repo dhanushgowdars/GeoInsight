@@ -10,6 +10,7 @@ import {
   DownloadSimple,
   FileArrowUp,
   Files,
+  SidebarSimple,
   Flask,
   MagnifyingGlass,
   MapTrifold,
@@ -19,6 +20,7 @@ import {
 } from '@phosphor-icons/react';
 import { num } from '../lib/geo';
 import { useCalm, useDrop, useMedia, usePhone, useShortcuts } from '../lib/hooks';
+import { usePanel } from '../lib/usePanel';
 import { useGround } from '../lib/useGround';
 import { useReliefPage } from '../lib/useReliefPage';
 import { ReliefMap } from '../map/ReliefMap';
@@ -35,17 +37,19 @@ import { ToolMenu } from '../ui/ToolMenu';
 import { API_DOCS, TOOLS } from '../ui/tools';
 import { Failure } from './Failure';
 import { FileSlot } from './FileSlot';
-import { ChooseFile } from './choose';
+import { ChooseFile, TablePanel } from './choose';
 import '../relief.css';
 import '../workspace.css';
 import './analysis.css';
 
 const START_LOOK = { ground: 'natural', solid: true, names: false },
   NOTHING = new Set(),
+  NO_PANELS = [],
   ONE = [{ key: 'main' }];
 
 /**
  * The frame of an analysis page: files, map, layers, search, saving and messages. What the result looks like is up to the page.
+ * `panel` is the main panel of the page, which P folds, and `panels` are all that change the space for the map.
  * `start` is shown before a file is open, `children` after. `panes` are maps drawn over each other, for before and after.
  */
 export function Workspace({
@@ -80,6 +84,8 @@ export function Workspace({
   findText,
   table,
   setTable,
+  panel,
+  panels = NO_PANELS,
   style,
   data,
   between,
@@ -90,7 +96,9 @@ export function Workspace({
   const navigate = useNavigate(),
     phone = usePhone(),
     calm = useCalm(),
-    narrow = useMedia('(max-width: 1600px)');
+    narrow = useMedia('(max-width: 1600px)'),
+    grid = usePanel('table', { share: 0.46, phoneShare: 0.62, rise: '--table' }),
+    room = table && !phone ? { ...padding, bottom: grid.size + 30 } : padding;
   const own = useRef(null),
     map = mapRef || own,
     input = useRef(null),
@@ -124,7 +132,7 @@ export function Workspace({
     () => ({
       'mod+k': () => setCommand(now => !now),
       '/': () => setCommand(true),
-      ...(open ? { t: () => setTable?.(!table), ...keys } : {}),
+      ...(open ? { t: () => setTable?.(!table), p: () => !table && panel?.toggle(), ...keys } : {}),
       escape: () => {
         if (work.problem) work.setProblem(null);
         else if (table) setTable(false);
@@ -132,7 +140,7 @@ export function Workspace({
         else keys?.escape?.();
       },
     }),
-    [keys, open, work, table, setTable, selected, onSelect],
+    [keys, open, work, table, setTable, selected, onSelect, panel],
   );
   useShortcuts(shortcuts);
   const groups = [
@@ -144,6 +152,7 @@ export function Workspace({
             { id: 'fit', label: 'Fit all features', icon: <ArrowsOutSimple />, run: fit },
             selected && { id: 'clear', label: 'Clear the selection', icon: <X />, keys: 'Esc', run: () => onSelect(null) },
             setTable && { id: 'table', label: table ? 'Close the data table' : 'Open the data table', icon: <Table />, keys: 'T', run: () => setTable(!table) },
+            panel && !table && { id: 'panel', label: panel.shut ? 'Show the panel' : 'Hide the panel', icon: <SidebarSimple />, keys: 'P', run: panel.toggle },
             ...commands,
             ...(sketch
               ? []
@@ -221,7 +230,8 @@ export function Workspace({
         <div
           className={`app analysis ${className}`}
           data-open={open || undefined}
-          style={style}
+          style={Object.assign({}, grid.style, ...panels.map(entry => entry.style), style)}
+          data-folded={panel?.shut || undefined}
           {...data}
           onDragOver={event => roles.length > 1 && setAim(at(event))}
         >
@@ -251,7 +261,7 @@ export function Workspace({
               colourBy="layer"
               colours={colours}
               marks={marks}
-              padding={pane.padding || padding}
+              padding={pane.padding || room}
               closest={closest}
               loose
               plan={open}
@@ -282,7 +292,7 @@ export function Workspace({
           <div className="scrim" aria-hidden="true" />
 
           <header className="top">
-            <ToolMenu current={work.tool} />
+            <ToolMenu current={work.tool} start={!open} />
             {open &&
               (phone && roles.length > 1 ? (
                 <Popover.Root>
@@ -326,7 +336,7 @@ export function Workspace({
             </button>
             {work.result && documents.length > 0 && (
               <Menu.Root>
-                <Menu.Trigger className="solid">
+                <Menu.Trigger className="solid" aria-label="Export">
                   <DownloadSimple weight="bold" />
                   <span>Export</span>
                 </Menu.Trigger>
@@ -391,7 +401,7 @@ export function Workspace({
             </section>
           )}
           {open ? (
-            children
+            <TablePanel value={grid}>{children}</TablePanel>
           ) : (
             <main className="stage">
               <section className="caption start">

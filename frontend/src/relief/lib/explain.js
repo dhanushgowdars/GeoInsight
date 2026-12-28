@@ -38,6 +38,15 @@ export function explain(item) {
   };
 }
 
+/**
+ * The reason and the position inside a server message such as "Invalid geometry: Self-intersection[76.5 12.0]".
+ * The numbers stay as the server wrote them. A message of another form gives null and is shown as it is.
+ */
+export function faultOf(message) {
+  const found = /^(?:[^:[\]]*:\s*)?([^:[\]]+)\[(-?[\d.]+(?:e-?\d+)?) (-?[\d.]+(?:e-?\d+)?)\]$/i.exec(String(message ?? '').trim());
+  return found && { reason: found[1].trim(), x: found[2], y: found[3] };
+}
+
 /** Where and on what surface the planar value was measured, in words. */
 export function gridOf(crs) {
   const zone = /^EPSG:32([67])(\d\d)$/.exec(crs || '');

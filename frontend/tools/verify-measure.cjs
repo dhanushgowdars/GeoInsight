@@ -112,6 +112,10 @@ const zip = (name, body) => {
 const chosen = page => page.locator('.caption.chosen h1').innerText(),
   text = locator => locator.innerText().then(value => value.replace(/\s+/g, ' '));
 
+const reach = async (locator, count) => {
+  for (let i = 0; i < 60 && (await locator.count()) !== count; i += 1) await locator.page().waitForTimeout(100);
+  return (await locator.count()) === count;
+};
 const groups = {
   async explorer(page) {
     await open(page);
@@ -482,7 +486,28 @@ const groups = {
           ).length,
       );
     check('every control has a name', (await named()) === 0, await named());
-    for (const name of ['Map layers', '3D terrain', 'North up', 'Fit features', 'Filter', 'Sort', 'Hide'])
+    // The bar on the map has room for signs only. Each names itself, and says what it does under the pointer and on focus.
+    await page.keyboard.press('Tab');
+    for (const [name, says] of [
+      ['Map layers', /Map layers/],
+      ['3D terrain', /terrain/],
+      ['North up', /north is at the top/],
+      ['Fit features', /into view/],
+      ['Zoom in', /Zoom in/],
+      ['Zoom out', /Zoom out/],
+    ]) {
+      const control = page.locator('.controls').getByRole('button', { name, exact: true }),
+        tip = page.locator('.tip', { hasText: says });
+      await page.mouse.move(5, 400);
+      await control.hover();
+      const under = await reach(tip, 1);
+      await page.mouse.move(5, 400);
+      await reach(page.locator('.tip'), 0);
+      await control.focus();
+      check(`“${name}” is named, and explained by pointer and by keyboard`, under && (await reach(tip, 1)));
+      await control.blur();
+    }
+    for (const name of ['Filter', 'Sort', 'Hide'])
       check(
         `“${name}” is written on its control`,
         await page.locator('button', { hasText: name }).first().locator('span', { hasText: name }).first().isVisible(),
@@ -600,6 +625,8 @@ const groups = {
     );
     await page.route(/tile\.openstreetmap/, route => route.abort());
     await page.getByRole('button', { name: 'Map layers' }).tap();
+    const layers = await page.locator('.layers').boundingBox();
+    check('the layers list lies inside the window', layers.x >= 0 && layers.x + layers.width <= 390, layers);
     await page.getByRole('radio', { name: /Streets/ }).tap();
     await page.keyboard.press('Escape');
     await page.locator('.ground-note').waitFor();
@@ -609,6 +636,30 @@ const groups = {
     await page.getByRole('button', { name: 'Dismiss note' }).tap();
     check('and can be dismissed', (await page.locator('.ground-note').count()) === 0);
     check('touch targets are large enough', !small.length, small);
+    await page.getByRole('button', { name: 'Export', exact: true }).tap();
+    check('Export has a name although only its sign shows', await reach(page.locator('.pop .export'), await page.locator('.pop .export').count()));
+    await page.keyboard.press('Escape');
+    await page.locator('.brand').tap();
+    const link = await page
+      .locator('.tools a')
+      .first()
+      .evaluate(e => [getComputedStyle(e).textDecorationLine, getComputedStyle(e).color, getComputedStyle(e.closest('.tools')).color]);
+    check('the workspaces are drawn as a list, not as browser links', link[0] === 'none' && link[1] === link[2], link);
+    // While a file loads, its line fits the window.
+    let go;
+    const gate = new Promise(resolve => (go = resolve));
+    await page.route('**/measurements/**', async route => {
+      await gate;
+      await route.continue();
+    });
+    await page.goto(`${url}?graphics=none`);
+    await page.locator('.sample').first().tap();
+    await page.locator('.working', { hasText: 'measurements' }).waitFor();
+    const wide = await page.evaluate(
+      () => [...document.querySelectorAll('.start > *, .working > *')].filter(e => e.getBoundingClientRect().right > innerWidth).length,
+    );
+    check('loading fits the window', wide === 0, wide);
+    go();
     await page.setViewportSize({ width: 844, height: 390 });
     check('turned sideways, nothing spills', (await page.evaluate(() => document.documentElement.scrollWidth)) === 844);
   },
@@ -903,7 +954,7 @@ const groups = {
       check(`${tool} opens at its address`, words.test(await page.locator('body').innerText()));
       await page.goto(`${url}?graphics=none`);
       await page.locator('.brand').click();
-      await page.locator(`a[href="/geospatial/${tool}"]`).click();
+      await page.locator(`.tools a[href="/geospatial/${tool}"]`).click();
       await page.waitForURL(`**/geospatial/${tool}`);
       // The address changes before the page does, so wait until the start screen of Measure is gone.
       await page.locator('.samples').waitFor({ state: 'detached' });
