@@ -21,6 +21,25 @@ Upload geospatial files. Measure in the right coordinate system. Inspect *why* a
 
 ---
 
+## Two applications in this repository
+
+| | **GeoInsight** (this README) | **Spatial Asset Management Platform** |
+| --- | --- | --- |
+| Purpose | Upload geospatial files; measure and check them | Track assets and their locations per user |
+| Backend | `aereo.api:app`, using `app/services/geospatial/` | `app.main:app`, using the rest of `app/` |
+| Geometry engine | Shapely + pyproj in Python | PostGIS SQL |
+| Database | SQLite or PostgreSQL (no PostGIS needed) | PostgreSQL **with PostGIS**, Alembic migrations |
+| Authentication | None | JWT with roles |
+| Frontend routes | `/geospatial/*` | `/`, `/register`, `/dashboard`, `/assets`, `/map`, `/settings` |
+| Tests | `aereo_tests/` | `tests/` |
+| Guide | Below | [docs/SPATIAL_ASSET_MANAGEMENT_PLATFORM.md](docs/SPATIAL_ASSET_MANAGEMENT_PLATFORM.md) |
+
+Both live in one React build. The Docker release serves only the GeoInsight routes.
+
+> **V3 status:** the geodesic comparison and fixes described here are in the repository. The hosted demo linked below was deployed from V2 and does not include them.
+
+---
+
 ## Explore the live product
 
 | Workspace | What a reviewer can do | Open |
@@ -354,7 +373,45 @@ An HTTP **201 Created** means the upload was accepted and persisted; it does **n
 | Missing/unknown source CRS (for example, Shapefile without usable `.prj`) | Fail the measurement rather than guessing coordinates |
 | Display geometry and overlays | WGS84 coordinates for web-map interoperability |
 
-The implemented method is **2D projected planar geometry**, not a geodesic/terrain or survey-certification engine. Projection distortion, bad source coordinates and elevations can still affect real-world accuracy.
+The primary `measurement` is **2D projected planar geometry**. It is not a terrain or survey-certification engine; projection distortion, bad source coordinates and elevations can still affect real-world accuracy.
+
+### Geodesic comparison (V3)
+
+Each measured feature also carries `geodesic_measurement`, computed on the WGS84 ellipsoid with `pyproj.Geod`:
+
+```json
+"measurement": { "type": "area", "value": 10000.0, "unit": "m2" },
+"geodesic_measurement": {
+  "type": "area", "value": 10008.004802, "unit": "m2", "perimeter_m": 400.160064,
+  "method": "geodesic_wgs84_ellipsoid",
+  "difference": -8.004802, "relative_difference_percent": -0.079984
+}
+```
+
+`difference` is projected minus geodesic. Here the 0.08% is the UTM scale factor (0.9996) on the zone's central meridian: the projected value is the area **on the grid**, the geodesic value the area **on the ellipsoid**. Neither is wrong; choose the one your task calls for.
+
+![Geodesic comparison in the feature inspector](docs/images/geoinsight/14-geodesic-comparison.png)
+
+Accuracy against the closed-form area of a WGS84 latitude/longitude quadrangle (`python -m benchmarks.v3.spatial_accuracy`):
+
+| Case | Planar error | Geodesic error |
+| --- | ---: | ---: |
+| Southern India, 0.01° | −0.0046% | < 0.000001% |
+| Across the equator, 0.01° | +0.1954% | < 0.000001% |
+| Across the antimeridian, 0.01° | +0.1725% | < 0.000001% |
+| Central India, 4° | +0.1593% | < 0.000001% |
+| Central India, 10° (equal-area projection) | −0.1895% | < 0.000001% |
+
+The test quadrangles have densified edges, so both methods follow the same boundary. Line lengths are also checked against the published Flinders Peak–Buninyong distance and the WGS84 quarter meridian.
+
+Limits of the comparison:
+
+- Edges are geodesics between consecutive vertices. A boundary meant to follow a parallel, or a straight line on a grid, is a different curve; long edges diverge most.
+- An edge spanning more than 180° of longitude is taken the shorter way, and the feature is flagged.
+- Projected sources are converted to WGS84 with PROJ's default transformation, so datum accuracy depends on the installed PROJ data.
+- Rings enclosing a pole or more than half the ellipsoid are not supported or tested.
+- Survey comparison, topology and route-zone analysis remain projected only and reject antimeridian-crossing extents.
+- Cost: upload processing took about 17% longer for 250 or 5,000 four-vertex polygons and 48% longer for 100 polygons of 2,000 vertices (median of 5 in-process runs on a 4-core container: 5.38 s → 6.32 s for 5,000 features).
 
 ### Worked example — a known-size square
 
@@ -441,6 +498,7 @@ flowchart LR
 | `POST` | `/api/analysis/topology` | `{ "file_id": "…", "reference_file_id": "…" }` (reference optional) |
 | `POST` | `/api/analysis/route-zones` | `{ "route_file_id": "…", "zone_file_id": "…" }` |
 | `GET` | `/health` | Database-aware readiness check |
+| `GET` | `/health/storage` | Active backend (`sqlite` / `postgresql`) and persistence kind; no URL or credentials |
 | `GET` | `/docs` | Swagger UI |
 
 ### Copy, run, inspect (PowerShell)
@@ -589,6 +647,18 @@ uvicorn aereo.api:app --host 127.0.0.1 --port 18130
 
 Swagger is at `http://127.0.0.1:18130/docs`. Without `AEREO_DATABASE_URL`, the API uses local SQLite under `.aereo/`. Use the Docker method to reproduce the public frontend/API integration.
 
+For frontend development, run `npm ci` and `npm run dev` in `frontend/`; Vite proxies GeoInsight API calls to port 18130.
+
+### Database and storage
+
+| Setup | Setting | Survives a restart when |
+| --- | --- | --- |
+| Local Python | none (SQLite in `.aereo/`) | the directory is kept |
+| Docker | SQLite in `/data` | `/data` is a volume, as in the command above |
+| PostgreSQL | `AEREO_DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB` | the database server keeps its data |
+
+GeoInsight creates its one table at startup. It does not store the uploaded file, only the parsed results and the file's SHA-256.
+
 ### Deployed environment
 
 | Item | Live configuration |
@@ -599,6 +669,7 @@ Swagger is at `http://127.0.0.1:18130/docs`. Without `AEREO_DATABASE_URL`, the A
 | Hosting | Render free web service; React and API on one HTTPS origin |
 | Persistence | Render PostgreSQL, connected by private `AEREO_DATABASE_URL` environment variable |
 | Health | [`/health`](https://geoinsight-aereo.onrender.com/health) checks database availability |
+| Version | V2; V3 has not been deployed |
 
 **No credentials or database connection strings are included in this repository guide.** Do not upload private/customer survey datasets to the unauthenticated public demo. Render free services can spin down, and the free database has short-lived retention; this is an assessment deployment, not permanent storage.
 
@@ -606,35 +677,42 @@ Swagger is at `http://127.0.0.1:18130/docs`. Without `AEREO_DATABASE_URL`, the A
 
 ## Testing and reproducibility
 
-V2 passed **160/160 isolated Aereo backend tests**, **44/44 frontend Node tests** and **4/4 PDF polish tests**; ESLint and the Vite production build also passed. The **post-polish** Docker image was rebuilt and smoke-tested with a real upload and PDF download. Separately, a local PostgreSQL 16 container retained the known-size 10,000 m² result after an **application-container restart** (the database container stayed running). On Render, commit `23e7c3a` became **Live** and the public measurement upload, 10,000 m² Evidence Passport, six expected comparison checks and two-page PDF with 400 m perimeter were verified. Public database restart persistence and load/security testing were **not** performed.
+| Check | V2 baseline | V3 |
+| --- | ---: | ---: |
+| `aereo_tests` (GeoInsight) | 160 passed | 182 passed |
+| `tests` (asset platform, PostGIS 16-3.4) | 43 passed, not in CI | 46 passed, in CI |
+| Frontend `node --test` | 44 passed | 48 passed |
+| ESLint and production build | passed | passed |
+| Migrations: upgrade, check, downgrade on an empty database | failed | passed |
 
-| Check | Recorded verification |
-| --- | --- |
-| Isolated Aereo backend suite | **V2 local 160 / 160 passed**; original public submission previously reported 81 / 81 |
-| Frontend logic/presentation tests | **44 / 44 V2 tests passed** in one Node test run; updated CI workflow includes all seven test modules |
-| Real HTTP acceptance probes | Local V2 HTTP 200/304/404/429/503, PDF and health checks passed; public upload, measurement, comparison and PDF also verified |
-| Frontend lint and production build | Passed locally and in GitHub PR CI; final Linux Docker image built and deployed |
-| Public reviewer routes | V2 `/geospatial` and `/geospatial/compare` viewed successfully on Render; older seven-route check was on the prior release |
-| Cloud health | Render logs showed HTTP 200 for `/health` on live V2 |
-| Cloud data persistence | Public V2 upload and stored report retrieval verified; **restart persistence tested with local PostgreSQL 16**, not on the live service |
-| GitHub Actions | Both FastAPI/GIS and React CI checks passed on [V2 pull request #1](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/pull/1) before merge |
+V3 was also checked locally with the release image (upload, container replacement, read back from the volume), a real server on PostgreSQL across a restart, and a browser run of both applications. The V3 image and hosted service were **not** load tested or security audited. V2's live-deployment evidence is in the [V2 verification record](docs/GEOINSIGHT_V2_VERIFICATION.md).
 
-The visible regression evidence is **test evidence**, not certified land-survey precision, a security audit or a production load test. CI includes isolated Aereo backend tests and the seven frontend Node test modules, lint and build. Benchmarks were local, synthetic and small-sample.
+GeoInsight tests need no services:
 
-Run the isolated checks (the **V2** local worktree should use its explicit `.venv` interpreter for Python checks, and should never run the legacy root-level pytest suite):
-
-```powershell
+```bash
+python -m pip install -r requirements.txt -r aereo-requirements.txt
 python -m pytest aereo_tests -q
-node --test frontend/src/pages/SpatialIntelligence/demoContracts.test.mjs `
-  frontend/src/pages/SpatialIntelligence/derivedProvenance.test.mjs `
-  frontend/src/pages/SpatialIntelligence/presentation.test.mjs
-npm --prefix frontend ci
-npm --prefix frontend run lint
-npm --prefix frontend run build
 ```
 
-> [!CAUTION]
-> The repository's *older* `tests/conftest.py` can drop/recreate tables in its configured **test** database. Do not run indiscriminate legacy tests or database migrations without proving isolation. The Aereo assessment suite is explicitly in [`aereo_tests/`](aereo_tests/).
+The asset platform tests need PostGIS. They drop all tables, so they read only `TEST_DATABASE_URL` and refuse any database whose name does not end in `_test`. The default matches the compose file:
+
+```bash
+docker compose up -d
+```
+
+```bash
+docker compose exec db createdb -U geouser geoasset_test
+```
+
+```bash
+python -m pytest tests -q
+```
+
+Frontend, from `frontend/`:
+
+```bash
+npm ci && node --test src/pages/*/*.test.mjs src/services/*.test.mjs && npm run lint && npm run build
+```
 
 ### What is tested
 
@@ -663,14 +741,16 @@ For verification methodology and automated coverage, see the **[Aereo regression
 
 - The **publicly deployed V2** has **no authentication or per-user isolation**. It adds in-memory, per-peer upload rate limiting, bounded upload/analysis admission control, a bounded read cache with ETags, and request timing/IDs, but these safeguards do **not** replace authentication or user isolation. Use public/synthetic data only; knowing a stored ID enables retrieval. Uploaded-result retention/deletion is not managed for end users.
 - Limits include 10 MiB compressed uploads, up to 5,000 features per upload and tighter limits for complex overlays. Inputs exceeding those boundaries can be rejected.
-- Metrics are **2D projected planar** results; not certified cadastral, geodesic over continental extents, elevation-aware, raster/DEM or photogrammetric reconstructions.
+- Metrics are **2D** projected values with a geodesic comparison; not certified cadastral, elevation-aware, raster/DEM or photogrammetric results.
+- Records saved before V3 have no geodesic value and are not recalculated.
+- A 5,000-feature result is about 5 MB of JSON, returned unpaginated and above the 4 MiB per-item read-cache limit.
 - The free Render deployment may cold-start and its free PostgreSQL offering is temporary (30-day lifetime in the configured assessment plan). It should not be treated as long-lived production hosting.
 
 ### What I learned / next steps
 
 This assignment exercises **file-format interoperability, coordinate reference system handling, geometric validation, REST contract design, failure semantics, persistent evidence, deterministic spatial analysis and reviewer-first UI design**.
 
-Possible follow-ups—**not claimed as implemented**—include authentication and user-scoped files, retention/deletion controls, background processing for large surveys, async job status, certified geodesic/field benchmarking, database backups and a separate standalone GeoInsight repository after the assessment.
+Possible follow-ups—**not claimed as implemented**—include authentication and user-scoped files, retention/deletion controls, background processing for large surveys, async job status, field benchmarking against surveyed ground truth, database backups and a separate standalone GeoInsight repository after the assessment.
 
 ---
 

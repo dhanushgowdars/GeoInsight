@@ -1,3 +1,8 @@
+> **Note (V3):** this is the asset platform, a separate application from [GeoInsight](../README.md) in the same repository.
+> Run `alembic upgrade head` against a PostGIS database before starting `app.main:app` on port 8000, and `npm run dev` in `frontend/` for the UI on port 5173.
+> Tests drop all tables: they use `TEST_DATABASE_URL` (database name ending `_test`), never `DATABASE_URL`.
+> The compose database listens on port **5433**.
+
 > **Original Spatial Asset Management Platform — full historical README.** [Current GeoInsight assignment README](../README.md). This older application has a separate API and is not running on the linked GeoInsight deployment.
 
 # 🌍 Spatial Asset Management Platform
@@ -556,7 +561,6 @@ Spatial-Asset-Management-Platform/
 ├── .gitignore
 ├── alembic.ini
 ├── docker-compose.yml
-├── Dockerfile
 ├── requirements.txt
 ├── README.md
 └── LICENSE

@@ -28,11 +28,25 @@ Targeted upgrade of the existing project. No rebuild, no new services, no AI fea
 | # | Milestone | Acceptance criteria | Status |
 | --- | --- | --- | --- |
 | 1 | Repository cleanup | Stray files removed; `.env.example` not ignored | Done |
-| 2 | Database and CI | Tests cannot target a non-`_test` database; migrations upgrade, check and downgrade cleanly; CI runs both suites | Done; CI result pending PR |
-| 3 | Geodesic measurements | Additive field, planar values unchanged, independent reference tests, antimeridian fixed | Planned |
-| 4 | Reliability and persistence | Restart persistence tested; storage backend reported without credentials | Planned |
-| 5 | Product identity and UI | The two applications documented separately; UI shows the geodesic comparison | Planned |
-| 6-7 | Evidence and documentation | Measured results recorded; README matches behaviour | Planned |
+| 2 | Database and CI | Tests cannot target a non-`_test` database; migrations upgrade, check and downgrade cleanly; CI runs both suites | Done |
+| 3 | Geodesic measurements | Additive field, planar values unchanged, independent reference tests, antimeridian fixed | Done |
+| 4 | Reliability and persistence | Restart persistence tested; storage backend reported without credentials | Done |
+| 5 | Product identity and UI | The two applications documented separately; UI shows the geodesic comparison | Done |
+| 6-7 | Evidence and documentation | Measured results recorded; README matches behaviour | Done |
+
+Further defects found and fixed during milestone 4: a lone Unicode surrogate led to 500 on every read; filenames over 255 characters returned 503 on PostgreSQL; the browser CSV export lacked formula neutralisation.
+
+Results are in the [README](../README.md#testing-and-reproducibility); CI status is on the pull request.
+
+## Known limitations and deferred work
+
+- No authentication or per-user isolation in GeoInsight; rate limiting and caching are per process.
+- Geodesic values assume geodesic edges between vertices and are not stored for pre-V3 records.
+- Spatial analyses (compare, topology, route-zone) are projected only.
+- The asset platform's `GET /db-test` returns the database user name without authentication. Recommended follow-up: remove it or require an admin.
+- The frontend main chunk exceeds 500 kB.
+- CI does not build the Docker image.
+- V3 has not been deployed.
 
 ## Out of scope
 

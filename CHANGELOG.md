@@ -2,6 +2,24 @@
 
 All notable GeoInsight assessment enhancements are recorded here. The original Spatial Asset Management Platform is a separate legacy codebase in this repository; this changelog describes the **GeoInsight** application.
 
+## V3 (unreleased)
+
+### Added
+- `geodesic_measurement` per feature, with geodesic totals and export columns.
+- `GET /health/storage`.
+- PostGIS integration tests and migration checks in CI.
+
+### Fixed
+- Integration tests could drop tables in the application database.
+- Migrations failed on an empty database, drifted from the models and could not be downgraded.
+- Antimeridian-crossing shapes were measured wrongly or rejected.
+- A lone Unicode surrogate produced a stored record that returned 500 on read.
+- Filenames over 255 characters returned 503 on PostgreSQL.
+- Browser CSV export did not neutralise spreadsheet formulas.
+
+### Changed
+- Removed three accidentally committed files.
+
 ## [v2.0.0] — GeoInsight V2 public release (2026-10-12)
 
 > **Deployment status:** V2 was merged through [pull request #1](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/pull/1), deployed on Render from commit `23e7c3a`, and verified with a public upload, known-size measurement, comparison and PDF download. For the local benchmark and test scope see [V2 verification](docs/GEOINSIGHT_V2_VERIFICATION.md).
