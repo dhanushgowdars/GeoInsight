@@ -230,7 +230,7 @@ Geospatial data is not automatically measurable just because a map can display i
 
 ```mermaid
 flowchart TB
-    USER["Reviewer / GIS engineer"] --> UI["React workspace + Leaflet<br/>measure / quality / compare / topology / routes"]
+    USER["Reviewer / GIS engineer"] --> UI["React workspace + MapLibre<br/>measure / quality / compare / topology / routes"]
     subgraph APP["GeoInsight V2 · one Docker image · Uvicorn / FastAPI"]
         STATIC["production.py<br/>Serve compiled Vite frontend"]
         TRACE["Request telemetry<br/>X-Request-ID · Server-Timing · structured logs"]
@@ -584,7 +584,7 @@ Invoke-RestMethod -Method Post "$base/api/analysis/compare" -ContentType "applic
 | GIS | **Shapely · pyproj · PyShp · safe XML/ZIP parsing** | Extract, transform and measure vector geometry |
 | Data | **SQLAlchemy · PostgreSQL** (hosted), **SQLite** (local preview) | Persist feature results and metadata |
 | UI | **React · Vite · React Router** | File upload, analysis workspaces and navigation |
-| Maps | **Leaflet · React Leaflet** | Vector display, overlays and feature inspection |
+| Maps | **MapLibre GL JS** | Vector display, overlays and feature inspection |
 | Release | **Docker · Uvicorn · Render** | One-origin deploy of static React assets and FastAPI |
 | Verification | **pytest · Node tests · ESLint · Vite · GitHub Actions** | Regression, lint and production-build checks |
 
@@ -601,8 +601,9 @@ Spatial-Asset-Management-Platform/
 │   ├── reporting.py                    ← summary, CSV and GeoJSON
 │   └── spatial_intelligence.py         ← compare, topology, route/zone
 ├── frontend/src/pages/
-│   ├── Geospatial/                     ← measurement workspace
-│   ├── SpatialIntelligence/            ← QA, compare, topology, routes
+│   ├── Measure/                        ← measurement workspace
+│   ├── Quality/ Compare/ Topology/ Routes/  ← analysis workspaces
+│   ├── Geospatial/ SpatialIntelligence/     ← tested evidence and presentation logic
 │   └── GeoGuide/                       ← reviewer documentation
 ├── frontend/public/samples/           ← browser demo datasets
 ├── aereo_samples/                     ← synthetic GIS fixtures

@@ -126,6 +126,7 @@ jobs:
             src/pages/SpatialIntelligence/presentation.test.mjs \
             src/pages/SpatialIntelligence/negativeZeroDisplay.test.mjs \
             src/pages/SpatialIntelligence/surveyChangeBrief.test.mjs \
+            src/pages/Routes/routePosition.test.mjs \
             src/pages/Geospatial/measurementPagination.test.mjs \
             src/pages/Geospatial/surveyEvidence.test.mjs \
             src/pages/Geospatial/geodesic.test.mjs \

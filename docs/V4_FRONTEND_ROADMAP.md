@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **The owner approved the integrated Measure page (commit `d03dbd5`), which closes checkpoint 3. M5, the four analysis pages, is in progress on this branch and stops at checkpoint 4.** The [integration record](#measure-integrated) is in section 7 and the [M5 plan](#plan-for-the-remaining-pages) in section 8. Sections 1 to 3 describe V3 as it was measured.
+Status: **The owner approved the integrated Measure page (commit `d03dbd5`), which closes checkpoint 3. M5, the four analysis pages, is complete on this branch and waits for the owner at checkpoint 4.** The [Measure record](#measure-integrated) and the [analysis pages record](#analysis-pages-integrated) are in section 7 and the [M5 plan](#plan-for-the-remaining-pages) in section 8. Sections 1 to 3 describe V3 as it was measured.
 
 | | |
 |---|---|
@@ -474,7 +474,49 @@ The browser checks are in `frontend/tools/verify-measure.cjs`. They cover KML (I
 
 The main bundle went from 527 KB to 334 KB. Measure adds 454 KB (143 KB compressed) when it opens. The saved imagery, heights and streets add about 6 MB to the repository and load only when needed.
 
-`react-leaflet`, already used by V3, has the Hippocratic 2.1 licence, which is not a standard open-source licence. Moving the analysis pages to the Relief map would remove it.
+`leaflet` and `react-leaflet` are removed since no page uses them. `react-leaflet` had the Hippocratic 2.1 licence, which is not a standard open-source licence.
+
+### Analysis pages integrated
+
+**Waits for the owner at checkpoint 4.** Survey quality, Compare, Topology, and Routes and zones now use the Relief design. Each is its own commit, so each can be undone alone:
+
+| Part | Commit |
+|---|---|
+| Shared parts | `72f325d` |
+| Survey quality | `b730ad0` |
+| Compare | `a99ee4a` |
+| Topology | `5094ca6` |
+| Routes and zones | `005824d` |
+
+| Survey quality | Compare |
+|---|---|
+| ![Survey quality](images/v4-analysis/quality.webp) | ![Compare](images/v4-analysis/compare-change.webp) |
+| **Topology** | **Routes and zones** |
+| ![Topology](images/v4-analysis/topology.webp) | ![Routes and zones](images/v4-analysis/routes.webp) |
+
+More pictures, also from phones, are in `docs/images/v4-analysis`. The parcels, routes and zones near Hallare in them are invented test data. Measurements come from the running application.
+
+**Checked on the production build**
+
+| Check | Result |
+|---|---|
+| Backend tests | 182 passed |
+| PostGIS tests | 46 passed |
+| Frontend unit tests | 56 passed, 8 of them new |
+| Browser checks of the analysis pages (`frontend/tools/verify-analysis.cjs`) | 162 passed |
+| Browser checks of Measure (`frontend/tools/verify-measure.cjs`) | 149 passed |
+| Measure compared with pictures from before this work | 13 of 14 identical, one differs only in text smoothing |
+| Lint, production build, opening every address directly | Passed |
+
+The browser checks compare the numbers shown with the server's answers and the downloads with the V3 files. No backend file changed.
+
+**Limits**
+
+- Only Chromium was tested. Firefox, Safari, real phones, a real graphics card and the Docker image were not.
+- Compare looks at outlines only. Imagery is background and is never compared.
+- Topology finds gaps only against a boundary file.
+- A route's crossings are drawn in order from the returned shapes. If that picture would differ from the server's length by more than 2% of the route, only shares are drawn.
+- The limits of the server stay: 250 features per file, 120 parcels or routes, and 150 route crossings. The pages explain them when they are reached.
 
 ## 8. Implementation milestones
 
@@ -487,7 +529,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M2. Foundations (**done**) | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell (**done**) | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure (**done**, `d03dbd5` approved; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
-| M5. Analysis pages (**in progress**) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
+| M5. Analysis pages (**waits for approval**) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
 | M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
@@ -507,7 +549,7 @@ Every page uses the same foundations: map, menus, command menu, details panel, m
 | 5 | Guide | How do I use this, and can I trust it? | A reading page. Shorter text, searchable questions, methods and limits, and links that open the right tool. No map workspace. |
 | 6 | GeoAsset Tracker | What do we own, and where is it? | Behind login. Asset list and map together, forms in a panel, clear delete confirmation. All existing asset, user and role rules stay. |
 
-Shared work for steps 1 to 4 comes first: a file slot that takes an upload or a recent file of the right shape, a run and result state, and a result list linked to the map. The page with one file is first because it tests this with the least risk. `SpatialIntelligence.jsx` stays until all four pages have moved.
+Shared work for steps 1 to 4 comes first: a file slot that takes an upload or a recent file of the right shape, a run and result state, and a result list linked to the map. The page with one file is first because it tests this with the least risk. `SpatialIntelligence.jsx` was removed after all four pages had moved. It stays in `main` and in the history; its tested logic modules are still here and in use.
 
 **M5 in detail.** Each part is its own commit, so each can be undone alone. Checkpoint 4 covers all four pages together, so there is no owner stop between them.
 
