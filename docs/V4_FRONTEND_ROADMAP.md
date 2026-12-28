@@ -583,6 +583,42 @@ The owner approved the direction and asked for a last pass over the whole applic
 | Review | Every other screen and state looked at, and every V3 feature confirmed. |
 | Verification | 1534 × 729, 1366 × 768 and 390 × 844, all suites, and the cause of the blank map in an earlier picture. |
 
+**Done in `9a6f576`. It waits for the owner's acceptance.** The approved state before it is `ed57288`, and its 16 pictures stay in [`v4-analysis`](images/v4-analysis). The 50 new pictures are in [`v4-final`](images/v4-final/README.md).
+
+| Area | What changed |
+|---|---|
+| Finding a workspace | Start pages show all five in a row. With files open, a button names the current one and opens the list. Compare and Routes have shorter names. |
+| Files | Each file button shows its role and name. Its menu lists the formats, the size limit and recent files, and marks the one that is open. |
+| Map controls | One narrow bar of signs instead of labelled buttons. Each has a name for screen readers and an explanation on hover and on keyboard focus. |
+| Panels | They scroll on their own, fold to one line with P, and can be resized by dragging or with the arrow keys. The browser remembers the size. The table can be resized too. The credit always stays visible. |
+| Routes | "2 more routes below" when rows are hidden. The selected route is outlined and lists its crossings as buttons. Map and list select, highlight and scroll together. Arrow keys step through routes, or through crossings when one is open. |
+| Compare | Linked maps keep the same place whichever is moved. Changing the view or folding the panel keeps a place chosen by hand. The page states what percentages are shares of, and which figures are rounded. |
+| Survey quality | One row of filters with counts, and a line that says what a filter leaves. Reason and position are set apart from the sentence, and the server's own text is one press away. Groups show ten records first. Totals are folded. |
+| Topology | "Overlap 1 of 12" with next and previous. Coming back, the list is where it was and marks the last item. Square metres stand beside hectares. |
+
+**Faults found by looking at every screen, and corrected.** Some were there before this pass.
+
+- On a phone the layers list was cut off at the left, the loading line was wider than the screen, and Export had no name for screen readers.
+- The list of workspaces used the browser's blue, underlined links.
+- Shading drew long streaks outside the saved heights.
+- On a window of 1024 × 700 the credit lay under a panel or under the map controls.
+
+**The blank map in an earlier picture** was caused by taking many pictures at once, not by a fault in the page. The test opened Compare, chose Before and after, and watched both maps.
+
+| Test | Both maps drawn after | Lost graphics contexts, errors |
+|---|---|---|
+| One page, normal size | 4 s | None |
+| One page, double resolution | 5 s | None |
+| One page, processor slowed four times | 7 s | None |
+| Four pages at once | 6 to 12 s | None |
+| Eight pages at once, double resolution (as when the picture was taken) | 19 to 25 s | None |
+
+Every map was drawn in the end. These times include taking the picture, and this machine draws without a graphics card, so a visitor's computer should be faster; that was not measured. During the wait the map was an empty surface with no explanation. It now says "Drawing the map…" after half a second.
+
+**Results on the production build:** analysis pages 354 browser checks, Measure 156, frontend unit tests 58, backend 182, PostGIS 46, all passing. ESLint and the build are clean. The backend, the database schema and the API are unchanged. What V3 could do is compared in the [functionality map](V4_FUNCTIONALITY_MAP.md#v3-features-and-where-they-are-now).
+
+**Still open:** the Guide keeps its V3 look until M6. Tests ran in Chromium only, not Firefox or Safari, and with a software renderer, not a graphics card. Outside the two saved areas, satellite pictures need a map service (see [Measure integrated](#measure-integrated)). The main script is larger than 500 kB; splitting it belongs to M8.
+
 ### Later: two separate repositories
 
 **Decided by the owner, not started.** It begins after the analysis pages and the Guide are finished and verified.
@@ -605,7 +641,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M2. Foundations (**done**) | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell (**done**) | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure (**done**, `d03dbd5` approved; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
-| M5. Analysis pages (**refined, waits for approval**) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
+| M5. Analysis pages (**done**, look approved at `ed57288`; final refinement `9a6f576` waits for acceptance) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
 | M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |

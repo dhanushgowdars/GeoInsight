@@ -110,3 +110,28 @@ V3 features kept: both inputs, map layers, lengths per route and zone, verified 
 | List every stored file, or open one from another computer | No endpoint lists files. Recent files live in one browser. |
 | Reopen or share a finished Compare, Topology or Routes result | Analysis results are returned once and not stored |
 | Measure mixed geometry collections | The API marks them unsupported |
+
+# V3 features and where they are now
+
+Each row was checked in the running production build by `frontend/tools/verify-measure.cjs` or `verify-analysis.cjs`. The last column names the group of checks.
+
+| V3 feature | Where it is in V4 | Checked by |
+|---|---|---|
+| Upload of KML, KMZ, zipped Shapefile and GeoJSON; size and type checked first | Choose a file, or drop it anywhere | `formats`, `errors` |
+| Samples through the real API | Start page and file menu | `start`, `parity` |
+| Loading text, cancel, messages, replaced requests | Loading line with Cancel; message with "Try again" | `errors`, `phone` |
+| Planar and geodesic values, difference, percent | Selected feature, details, table | `measure`, `parity` |
+| CSV, GeoJSON, survey PDF, verification record with ID and SHA-256 check | Export; About the file | `exports` |
+| Totals, counts, warnings, source CRS, projection | Caption, About the file | `measure`, `parity` |
+| Fit, only the selection, streets or shapes only, legend, tooltip, click to select | Map controls, layers list, command menu | `labels`, `streets`, `map`, `parity` |
+| Search, filter by type or failed, table | Feature Explorer, data table | `explorer`, `table` |
+| CRS, methods, provenance, attributes, errors | Measurement details | `measure` |
+| Recent analyses, close | File menu | `parity`, `quality-errors` |
+| Quality: counts, findings, CSV, GeoJSON, JSON report, known values | Survey quality | `quality`, `quality-groups`, `quality-errors` |
+| Compare: areas, change brief, coverage, warnings, decision brief, report, map file | Compare | `compare`, `compare-cases`, `compare-map` |
+| Topology: overlaps, optional boundary, report, map file | Topology | `topology`, `topology-cases` |
+| Routes: length inside and outside, per zone, report, map file | Routes | `routes`, `routes-cases`, `routes-sync` |
+| Partial results, limits, method notes | Every analysis page | the `-cases` groups |
+| Addresses, Back, links between pages | Unchanged | `tools`, `switcher` |
+| Guide, API documentation | Workspace list; the Guide itself is the V3 page | `tools` |
+| GeoAsset Tracker | Not changed | PostGIS suite; not part of the browser checks |

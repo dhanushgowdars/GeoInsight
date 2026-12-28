@@ -927,6 +927,10 @@ const groups = {
       'internal fields stay hidden, the source record is there',
       !/_parse_error/.test(await text(panel)) && /1 of 1/.test(await text(panel)) && /[0-9a-f]{64}/.test(await text(panel)),
     );
+    await open(page, '?graphics=none');
+    await page.locator('.file').click();
+    await page.getByRole('menuitem', { name: 'Close this file' }).click();
+    check('closing the file goes back to the start', (await reach(page.locator('.samples'), 1)) && (await reach(page.locator('.app[data-open]'), 0)));
   },
   async tools(page) {
     // Moving between this page and the other tools: same addresses, no style left behind.

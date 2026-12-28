@@ -959,6 +959,7 @@ const groups = {
       { timeout: 25000 },
     );
     check('moving one map redraws the other', true);
+    check('the waiting line goes once both maps are drawn', await reach(page.locator('.map-wait'), 0));
     // Both show the same place, whichever of them is moved, and also after turning.
     const views = () => page.locator('.map-canvas').evaluateAll(all => all.map(e => e.dataset.view)),
       same = async () => {
