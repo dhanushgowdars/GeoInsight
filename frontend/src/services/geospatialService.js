@@ -76,6 +76,27 @@ export async function getMeasuredDataset(id, signal) {
   return { metadata, measurements, summary };
 }
 
+/** Findings for each feature: code, severity and the server's message. */
+export async function getQuality(id, signal) {
+  return unwrap(await request(`${ROOT}${encodeURIComponent(id)}/quality/`, { signal }));
+}
+
+/** The features that have geometry, as the API draws them. */
+export async function getGeojson(id, signal) {
+  return unwrap(await request(`${ROOT}${encodeURIComponent(id)}/geojson/`, { signal }));
+}
+
+/** `kind` is compare, topology or route-zones. The answer is the server's own result. */
+export async function analyse(kind, body, signal) {
+  const response = await request(`/api/analysis/${kind}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  });
+  return unwrap(response);
+}
+
 /** A file the API prepares, for example the survey PDF. */
 export async function getDocument(id, path, signal) {
   const response = await request(`${ROOT}${encodeURIComponent(id)}/${path}`, { signal });

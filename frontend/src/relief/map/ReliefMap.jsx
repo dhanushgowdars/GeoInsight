@@ -24,7 +24,10 @@ const surveyData = (items, wrapped) =>
       ),
   );
 
-/** The survey on its ground. Without WebGL the same shapes are drawn as a plain picture instead. */
+/**
+ * The survey on its ground. Without WebGL the same shapes are drawn as a plain picture instead.
+ * `focus` is what the camera frames when it is not simply the selected item. A map with `follow` never moves by itself.
+ */
 export function ReliefMap({
   ground,
   start,
@@ -48,6 +51,11 @@ export function ReliefMap({
   onReady,
   onSlow,
   mapRef,
+  focus = null,
+  closest,
+  follow = false,
+  label = 'Map of the survey',
+  style,
 }) {
   const holder = useRef(null),
     own = useRef(null),
@@ -178,19 +186,20 @@ export function ReliefMap({
   }, [map, hoveredIndex]);
   // The whole file comes into view when it opens; a chosen feature comes into view when it is chosen.
   const paddingKey = JSON.stringify(padding),
-    chosen = selected?.index;
+    chosen = focus ? focus.map(item => item.index).join() : selected?.index;
   const move = useRef(null);
   useEffect(() => {
-    move.current = { items, selected };
+    move.current = { items, selected, focus, closest };
   });
   useEffect(() => {
-    if (map && !start) theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm });
-  }, [map, start, fileId, chosen, paddingKey, look.solid, theme]);
+    if (map && !start && !follow) theme.move(map, { ...move.current, padding: latest.current.padding, instant: latest.current.calm });
+  }, [map, start, follow, fileId, chosen, paddingKey, look.solid, theme]);
 
   // “Fit features” shows the whole file and keeps the selection.
   useEffect(() => {
-    if (map && refit) theme.move(map, { items: move.current.items, selected: null, padding: latest.current.padding, instant: latest.current.calm });
-  }, [map, refit, theme]);
+    if (map && refit && !follow)
+      theme.move(map, { ...move.current, selected: null, focus: null, padding: latest.current.padding, instant: latest.current.calm });
+  }, [map, refit, follow, theme]);
 
   if (sketch)
     return (
@@ -198,6 +207,10 @@ export function ReliefMap({
         items={shown}
         all={items}
         selected={selected}
+        focus={focus}
+        closest={closest}
+        label={label}
+        style={style}
         hidden={hidden}
         colours={colours}
         marks={marks}
@@ -209,7 +222,7 @@ export function ReliefMap({
       />
     );
   return (
-    <div className="map" role="application" aria-label="Map of the survey" aria-busy={!map} data-ground={ground.base} data-drawn={ground.drawn || undefined}>
+    <div className="map" role="application" aria-label={label} style={style} aria-busy={!map} data-ground={ground.base} data-drawn={ground.drawn || undefined}>
       <div ref={holder} className="map-canvas" />
     </div>
   );

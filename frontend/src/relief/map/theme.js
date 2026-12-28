@@ -337,6 +337,13 @@ export const theme = {
     );
     map.setPaintProperty('areas', 'fill-opacity', ['case', hovered, 1, (byMark ? 0.85 : 0.6) * fade]);
     map.setPaintProperty('lines', 'line-dasharray', byMark ? match(name => ['literal', DASHES[marks[name]] || DASHES.plain]) : ['literal', DASHES.plain]);
+    // Boundaries of an earlier survey, a site or a zone are dashed. Nothing else is, so those pages keep a plain edge.
+    if (Object.values(marks).includes('outline-dash'))
+      map.setPaintProperty(
+        'edges',
+        'line-dasharray',
+        match(name => ['literal', marks[name] === 'outline-dash' ? [3, 1.6] : DASHES.plain]),
+      );
     ['edges', 'lines'].forEach(id => map.setPaintProperty(id, 'line-opacity', ['case', hovered, 1, fade]));
     map.setPaintProperty('points', 'circle-opacity', fade);
   },
@@ -359,8 +366,8 @@ export const theme = {
     if (map.getLayer('tint')) map.setPaintProperty('tint', 'color-relief-opacity', quiet ? 0.45 : 1);
     ['labels-start', 'grid-labels'].filter(id => map.getLayer(id)).forEach(id => map.setLayoutProperty(id, 'visibility', names ? 'visible' : 'none'));
   },
-  move(map, { items, selected, padding, instant }) {
-    const box = extentOf(selected ? [selected] : items);
+  move(map, { items, selected, focus, closest = 16.4, padding, instant }) {
+    const box = extentOf(focus || (selected ? [selected] : items));
     if (!box) return;
     // On a small window the padding must leave some map to fit into.
     const { clientWidth: across, clientHeight: down } = map.getContainer(),
@@ -373,6 +380,7 @@ export const theme = {
       room.top = Math.min(room.top, 70);
       room.bottom = Math.max(0, down - room.top - 120);
     }
+    if (closest > map.getMaxZoom()) map.setMaxZoom(closest);
     const phone = innerWidth <= 760,
       flat = !map.getTerrain(),
       wide = box[2] - box[0] > 0.1,
@@ -381,7 +389,7 @@ export const theme = {
           [box[0], box[1]],
           [box[2], box[3]],
         ],
-        { padding: room, maxZoom: selected?.kind === 'point' ? 14 : 16.4, bearing: flat ? 0 : selected ? 18 : 4 },
+        { padding: room, maxZoom: selected?.kind === 'point' ? 14 : closest, bearing: flat ? 0 : selected ? 18 : 4 },
       );
     if (!target) return;
     const level = flat || target.zoom < 7,

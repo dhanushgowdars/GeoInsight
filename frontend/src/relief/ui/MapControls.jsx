@@ -1,0 +1,100 @@
+import { Popover } from '@base-ui/react/popover';
+import { ArrowsOutSimple, Compass, Minus, Mountains, Plus, StackSimple } from '@phosphor-icons/react';
+import { SwitchRow } from './controls';
+import { Tip } from './Tip';
+
+/** The column of labelled buttons beside the map. `children` are the page's own layer choices. `view` comes from useGround. */
+export function MapControls({ view, map, phone, calm, onFit, fitTip = 'Bring every feature into view', dimmable = true, children }) {
+  const { ground, look, setLook, light, setLight, sketch, raised, height, bearing } = view;
+  return (
+    <nav className="controls" aria-label="Map controls">
+      <Popover.Root>
+        <Popover.Trigger className="tool-button">
+          <StackSimple />
+          <span>Map layers</span>
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner side="left" align="start" sideOffset={10} collisionPadding={12} className="over">
+            <Popover.Popup className="pop layers">
+              {!sketch && (
+                <>
+                  <p className="pop-head">Background map</p>
+                  <div className="grounds" role="radiogroup" aria-label="Map">
+                    {ground.options.map(item => (
+                      <button key={item.key} type="button" role="radio" aria-checked={ground.base === item.key} onClick={() => view.choose(item.key)}>
+                        <b>{item.label}</b>
+                        <small>{ground.lost === item.key ? (ground.drawn ? 'Saved copy of this area' : 'Not available here') : item.detail}</small>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {children}
+              {!sketch && ground.base !== 'streets' && <hr className="rule" />}
+              {!sketch && raised && (
+                <SwitchRow on={look.solid} onClick={() => setLook({ ...look, solid: !look.solid })}>
+                  <span>Raised terrain, {height} times height</span>
+                </SwitchRow>
+              )}
+              {dimmable && ground.base === 'satellite' && !sketch && (
+                <SwitchRow on={look.ground === 'quiet'} onClick={() => setLook({ ...look, ground: look.ground === 'quiet' ? 'natural' : 'quiet' })}>
+                  <span>Dim the imagery</span>
+                </SwitchRow>
+              )}
+              {!sketch && ['satellite', 'plain'].includes(ground.base) && (
+                <SwitchRow on={look.names} onClick={() => setLook({ ...look, names: !look.names })}>
+                  <span>{ground.base === 'plain' ? 'Degree labels' : 'Place names'}</span>
+                </SwitchRow>
+              )}
+              {!sketch && (
+                <SwitchRow
+                  on={light}
+                  onClick={() => {
+                    setLight(!light);
+                    setLook({ ...look, solid: light });
+                  }}
+                >
+                  <span>Lighter map for slow devices</span>
+                </SwitchRow>
+              )}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+      {!sketch && !phone && raised && (
+        <button type="button" className="tool-button" aria-pressed={look.solid} onClick={() => setLook({ ...look, solid: !look.solid })}>
+          <Mountains />
+          <span>3D terrain</span>
+        </button>
+      )}
+      {!sketch && !phone && (
+        <Tip label="Turn the map so north is at the top" side="left">
+          <button type="button" className="tool-button" aria-label="North up" onClick={() => map.current?.easeTo({ bearing: 0, duration: calm ? 0 : 500 })}>
+            <Compass style={{ rotate: `${-bearing}deg` }} />
+            <span>North up</span>
+          </button>
+        </Tip>
+      )}
+      <Tip label={fitTip} side="left">
+        <button type="button" className="tool-button" aria-label="Fit features" onClick={onFit}>
+          <ArrowsOutSimple />
+          <span>Fit features</span>
+        </button>
+      </Tip>
+      {!sketch && !phone && (
+        <span className="pair">
+          <Tip label="Zoom out">
+            <button type="button" onClick={() => map.current?.zoomOut()}>
+              <Minus />
+            </button>
+          </Tip>
+          <Tip label="Zoom in">
+            <button type="button" onClick={() => map.current?.zoomIn()}>
+              <Plus />
+            </button>
+          </Tip>
+        </span>
+      )}
+    </nav>
+  );
+}

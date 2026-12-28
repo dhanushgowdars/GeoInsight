@@ -34,7 +34,9 @@ export function ToolMenu({ current }) {
                 className="tool"
                 render={<Link to={tool.to} aria-current={tool.key === current ? 'page' : undefined} />}
               >
-                <Tool label={tool.label} detail={tool.detail} icon={tool.icon}>{tool.key === current && <Check weight="bold" />}</Tool>
+                <Tool label={tool.label} detail={tool.detail} icon={tool.icon}>
+                  {tool.key === current && <Check weight="bold" />}
+                </Tool>
               </Menu.LinkItem>
             ))}
             <Menu.Separator className="rule" />

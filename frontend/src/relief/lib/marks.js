@@ -52,6 +52,12 @@ export function tile(mark, colour) {
     canvas = document.createElement('canvas');
   canvas.width = canvas.height = size;
   const c = canvas.getContext('2d');
+  // An outline has no fill of its own, so what lies under it stays readable.
+  if (mark.startsWith('outline')) {
+    const none = c.getImageData(0, 0, size, size);
+    pictures.set(key, none);
+    return none;
+  }
   c.globalAlpha = mark === 'plain' ? 0.46 : 0.42;
   c.fillStyle = colour;
   c.fillRect(0, 0, size, size);

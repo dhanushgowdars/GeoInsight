@@ -1,4 +1,5 @@
 import { downloadCSV, getDocument } from '../../services/geospatialService';
+import { save } from '../../relief/lib/save';
 import { reportFilename, retrieveVerificationReport } from '../Geospatial/surveyEvidence.mjs';
 
 export const EXPORTS = [
@@ -7,16 +8,6 @@ export const EXPORTS = [
   { key: 'pdf', label: 'Survey report', format: 'PDF', detail: 'Printable summary' },
   { key: 'verification', label: 'Verification record', format: 'JSON', detail: 'Methods, limits and file fingerprint' },
 ];
-
-function save(blob, name) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = name;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-}
 
 /** Saves one document and returns a sentence for the notice. Content always comes from the API's stored result. */
 export async function exportDataset({ metadata, measurements }, key, signal) {

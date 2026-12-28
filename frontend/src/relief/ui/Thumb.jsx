@@ -12,11 +12,13 @@ export const Thumb = memo(function Thumb({ item, mark, width = 52, height = 52, 
       </span>
     );
   return (
-    <svg className="outline" viewBox={`0 0 ${width} ${height}`} width={width} height={height} data-kind={item.kind} aria-hidden="true">
+    <svg className="outline" data-mark={mark} viewBox={`0 0 ${width} ${height}`} width={width} height={height} data-kind={item.kind} aria-hidden="true">
       {path ? (
         <>
           <path d={path} fillRule="evenodd" data-mark={item.kind === 'line' ? mark : undefined} />
-          {item.kind === 'polygon' && mark && mark !== 'plain' && <path className="weave" d={path} fillRule="evenodd" mask={`url(#m-${mark})`} />}
+          {item.kind === 'polygon' && ['hatch', 'dots', 'cross'].includes(mark) && (
+            <path className="weave" d={path} fillRule="evenodd" mask={`url(#m-${mark})`} />
+          )}
         </>
       ) : (
         <>

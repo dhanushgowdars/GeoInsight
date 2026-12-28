@@ -456,6 +456,20 @@
   .sketch [data-kind='polygon'] path {
     fill-opacity: 0.28;
   }
+  .sketch [data-mark^='outline'] path,
+  .outline[data-mark^='outline'] path {
+    fill-opacity: 0;
+  }
+  .sketch [data-mark='outline-dash'] path,
+  .outline[data-mark='outline-dash'] path {
+    stroke-dasharray: 5 3;
+  }
+  .swatch[data-mark^='outline'] {
+    background: none;
+  }
+  .swatch[data-mark='outline-dash'] {
+    border-style: dashed;
+  }
   .sketch [data-kind='line'] path {
     fill: none;
     stroke-width: 2.6;

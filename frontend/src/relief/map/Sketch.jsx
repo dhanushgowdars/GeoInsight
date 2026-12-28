@@ -1,21 +1,45 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { extentOf, unwrap } from './base';
 
+const WOVEN = ['hatch', 'dots', 'cross'];
 /** The survey as a picture, for browsers that cannot draw the 3D map. It needs no graphics hardware and no network. */
-export function Sketch({ items, all, selected, hidden, colours, marks, wrapped, padding, hoveredIndex, onSelect, onHover }) {
+export function Sketch({
+  items,
+  all,
+  selected,
+  focus,
+  closest,
+  label = 'Drawing of the survey',
+  style,
+  hidden,
+  colours,
+  marks,
+  wrapped,
+  padding,
+  hoveredIndex,
+  onSelect,
+  onHover,
+}) {
+  const holder = useRef(null),
+    [size, setSize] = useState(null);
+  useEffect(() => {
+    const watch = new ResizeObserver(([entry]) => setSize({ width: entry.contentRect.width, height: entry.contentRect.height }));
+    watch.observe(holder.current);
+    return () => watch.disconnect();
+  }, []);
   const view = useMemo(() => {
-    const box = extentOf(selected?.shape ? [selected] : all) || [-1, -1, 1, 1],
+    const box = extentOf(focus || (selected?.shape ? [selected] : all)) || [-1, -1, 1, 1],
       middle = extentOf(all) || box,
       squeeze = Math.max(Math.cos(((middle[1] + middle[3]) / 360) * Math.PI), 0.05);
     const w = Math.max((box[2] - box[0]) * squeeze, 0.0004),
       h = Math.max(box[3] - box[1], 0.0004),
-      across = innerWidth,
-      down = innerHeight,
+      across = size?.width || innerWidth,
+      down = size?.height || innerHeight,
       left = Math.min(padding.left, across / 5),
       right = Math.min(padding.right, across / 3),
       top = padding.top,
       bottom = Math.min(padding.bottom, down * 0.6);
-    const scale = Math.min((across - left - right) / w, (down - top - bottom) / h, 60000),
+    const scale = Math.min((across - left - right) / w, (down - top - bottom) / h, closest ? (512 * 2 ** closest) / 360 : 60000),
       cx = ((box[0] + box[2]) / 2) * squeeze,
       cy = (box[1] + box[3]) / 2;
     return {
@@ -24,7 +48,7 @@ export function Sketch({ items, all, selected, hidden, colours, marks, wrapped, 
       across,
       down,
     };
-  }, [all, selected, padding.left, padding.right, padding.top, padding.bottom]);
+  }, [all, selected, focus, closest, size, padding.left, padding.right, padding.top, padding.bottom]);
   const drawn = useMemo(
     () =>
       items
@@ -65,7 +89,7 @@ export function Sketch({ items, all, selected, hidden, colours, marks, wrapped, 
   );
   const order = [...drawn.filter(entry => entry.item.index !== selected?.index), ...drawn.filter(entry => entry.item.index === selected?.index)];
   return (
-    <div className="map" role="application" aria-label="Drawing of the survey" aria-busy="false" data-ground="sketch">
+    <div ref={holder} className="map" role="application" aria-label={label} style={style} aria-busy="false" data-ground="sketch">
       <svg
         className="sketch"
         width="100%"
@@ -81,12 +105,13 @@ export function Sketch({ items, all, selected, hidden, colours, marks, wrapped, 
           <g
             key={item.index}
             data-kind={item.kind}
+            data-mark={marks[item.layer]}
             data-on={item.index === selected?.index || undefined}
             data-over={item.index === hoveredIndex || undefined}
             style={{ '--c': colours[item.layer] }}
           >
             {path && <path d={path} data-index={item.index} fillRule="evenodd" data-mark={item.kind === 'line' ? marks[item.layer] : undefined} />}
-            {path && item.kind === 'polygon' && marks[item.layer] !== 'plain' && (
+            {path && item.kind === 'polygon' && WOVEN.includes(marks[item.layer]) && (
               <path className="weave" d={path} fillRule="evenodd" mask={`url(#m-${marks[item.layer]})`} />
             )}
             {dots.map((dot, i) =>

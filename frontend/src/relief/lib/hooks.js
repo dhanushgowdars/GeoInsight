@@ -106,7 +106,7 @@ export function useDrop(onFile) {
         event.preventDefault();
         depth = 0;
         setOver(false);
-        onFile(event.dataTransfer.files[0]);
+        onFile(event.dataTransfer.files[0], event);
       }
     };
     const list = [
@@ -137,7 +137,7 @@ export function useShortcuts(map) {
         event.altKey ||
         event.defaultPrevented ||
         event.target.closest?.('input, textarea, select, [role=menu], [role=dialog]') ||
-        (key !== 'escape' && event.target.closest?.('[role=slider], [role=separator]'))
+        (key.startsWith('arrow') && event.target.closest?.('[role=slider], [role=separator]'))
       )
         return;
       const action = map[key];

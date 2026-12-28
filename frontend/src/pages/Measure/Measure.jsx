@@ -1,22 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu } from '@base-ui/react/menu';
-import { Popover } from '@base-ui/react/popover';
 import {
   ArrowsOutSimple,
   CaretDown,
   Check,
   ClockCounterClockwise,
   Command as CommandIcon,
-  Compass,
   DownloadSimple,
   Eye,
   FileArrowUp,
   FolderOpen,
   MagnifyingGlass,
-  Minus,
   Mountains,
-  Plus,
   Rows,
   SidebarSimple,
   StackSimple,
@@ -27,21 +23,21 @@ import {
 import { EXAMPLE_DATASETS } from '../../services/geospatialService';
 import { compact, fixed, num } from '../../relief/lib/geo';
 import { gridOf } from '../../relief/lib/explain';
-import { GRAPHICS } from '../../relief/lib/graphics';
 import { useCalm, useDrop, useMedia, usePhone, useResize, useShortcuts } from '../../relief/lib/hooks';
 import { RAMP, coloursFor, marksFor, rampAt } from '../../relief/lib/marks';
-import { recall, remember } from '../../relief/lib/storage';
+import { useGround } from '../../relief/lib/useGround';
 import { useReliefPage } from '../../relief/lib/useReliefPage';
 import { ReliefMap } from '../../relief/map/ReliefMap';
 import { creditFor } from '../../relief/map/credits';
-import { useBase } from '../../relief/map/base';
 import { CommandMenu } from '../../relief/ui/CommandMenu';
 import { Choice, SwitchRow } from '../../relief/ui/controls';
 import { DropTarget, Notice, Problem, Working } from '../../relief/ui/feedback';
+import { MapControls } from '../../relief/ui/MapControls';
+import { GroundNote, SlowNote } from '../../relief/ui/MapNotes';
 import { MarkDefs } from '../../relief/ui/MarkDefs';
 import { Sheet } from '../../relief/ui/Sheet';
 import { Thumb } from '../../relief/ui/Thumb';
-import { Tip, Tips } from '../../relief/ui/Tip';
+import { Tips } from '../../relief/ui/Tip';
 import { ToolMenu } from '../../relief/ui/ToolMenu';
 import { API_DOCS, TOOLS } from '../../relief/ui/tools';
 import { Caption } from './Caption';
@@ -52,6 +48,7 @@ import { List } from './List';
 import { SAMPLE_SHAPES } from './sampleShapes';
 import { useMeasure } from './useMeasure';
 import '../../relief/relief.css';
+import '../../relief/workspace.css';
 import './measure.css';
 
 const START_LOOK = { ground: 'natural', solid: true, names: false };
@@ -95,16 +92,12 @@ export default function Measure() {
     [units, setUnits] = useState({});
   const [view, setView] = useState('shapes'),
     [explorer, setExplorer] = useState(true),
-    [wanted, setWanted] = useState(() => recall('ground')),
-    [light, setLight] = useState(GRAPHICS === 'light'),
-    [slow, setSlow] = useState(false);
-  const [look, setLook] = useState({ ground: 'natural', solid: GRAPHICS === 'full', names: true }),
-    [pointer, setPointer] = useState(null),
-    [bearing, setBearing] = useState(0);
+    [pointer, setPointer] = useState(null);
   const panel = useResize('geoinsight:relief:panel', { initial: 392, min: 320, max: 620, side: -1, collapseBelow: 220, onCollapse: () => setDetails(false) });
   const open = Boolean(dataset),
-    ground = useBase(items, wanted, !open),
-    sketch = GRAPHICS === 'none';
+    view3d = useGround(items, !open),
+    { ground, look, setLook, light, sketch, height, ready } = view3d,
+    chooseGround = view3d.choose;
   const choose = useCallback(() => input.current?.click(), []),
     over = useDrop(work.upload);
   const worst = useMemo(() => Math.max(...items.map(item => Math.abs(item.percent ?? 0)), 1e-9), [items]),
@@ -131,10 +124,6 @@ export default function Measure() {
       setExplorer(true);
       requestAnimationFrame(() => search.current?.focus());
     }, []);
-  const chooseGround = key => {
-    setWanted(key);
-    remember('ground', key);
-  };
   const shortcuts = useMemo(
     () => ({
       'mod+k': () => setCommand(now => !now),
@@ -163,10 +152,6 @@ export default function Measure() {
 
   // A slow drift over the landscape, only while no file is open.
   const resting = !dataset && !calm && !light;
-  const ready = useCallback(instance => {
-    instance.on('rotate', () => setBearing(instance.getBearing()));
-    setBearing(instance.getBearing());
-  }, []);
   useEffect(() => {
     if (!resting) return undefined;
     let frame,
@@ -182,7 +167,6 @@ export default function Measure() {
   }, [resting]);
 
   // Imagery steps back when the colours carry the numbers.
-  const height = ground.base === 'relief' && ground.range && ground.range[1] - ground.range[0] > 700 ? 1.15 : 1.7;
   const shownLook = useMemo(
     () => (!dataset ? START_LOOK : colourBy === 'difference' ? { ...look, height, ground: 'quiet' } : { ...look, height }),
     [dataset, look, colourBy, height],
@@ -221,8 +205,7 @@ export default function Measure() {
     }
     return found;
   }, [items, asked]);
-  const [noteSeen, setNoteSeen] = useState(null),
-    [refit, setRefit] = useState(0),
+  const [refit, setRefit] = useState(0),
     fitAll = () => {
       if (sketch) fit();
       else setRefit(now => now + 1);
@@ -395,9 +378,7 @@ export default function Measure() {
           refit={refit}
           mapRef={map}
           onReady={ready}
-          onSlow={() => {
-            if (!light && !recall('slow-seen')) setSlow(true);
-          }}
+          onSlow={view3d.reportSlow}
           onSelect={index => {
             if (open) select(index);
           }}
@@ -484,133 +465,40 @@ export default function Measure() {
         </header>
 
         {open && (
-          <nav className="controls" aria-label="Map controls">
-            <Popover.Root>
-              <Popover.Trigger className="tool-button">
-                <StackSimple />
-                <span>Map layers</span>
-              </Popover.Trigger>
-              <Popover.Portal>
-                <Popover.Positioner side="left" align="start" sideOffset={10} collisionPadding={12} className="over">
-                  <Popover.Popup className="pop layers">
-                    {!sketch && (
-                      <>
-                        <p className="pop-head">Background map</p>
-                        <div className="grounds" role="radiogroup" aria-label="Map">
-                          {ground.options.map(item => (
-                            <button key={item.key} type="button" role="radio" aria-checked={ground.base === item.key} onClick={() => chooseGround(item.key)}>
-                              <b>{item.label}</b>
-                              <small>{ground.lost === item.key ? (ground.drawn ? 'Saved copy of this area' : 'Not available here') : item.detail}</small>
-                            </button>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                    <p className="pop-head">Colour features by</p>
-                    <Choice
-                      label="Colour features by"
-                      value={colourBy}
-                      onChange={setColourBy}
-                      options={[
-                        ['layer', 'Category'],
-                        ['difference', 'Difference'],
-                      ]}
-                    />
-                    {colourBy === 'difference' && (
-                      <div className="ramp">
-                        <i style={{ background: `linear-gradient(90deg, ${RAMP.join(',')})` }} />
-                        <span>0%</span>
-                        <span>{fixed(-worst, 4).replace('-', '−')}%</span>
-                      </div>
-                    )}
-                    {selected && (
-                      <SwitchRow on={alone} onClick={() => work.setAlone(!alone)}>
-                        <span>Show only the selected feature</span>
-                      </SwitchRow>
-                    )}
-                    <p className="pop-head">Layers</p>
-                    <div className="layer-rows">
-                      {layers.map(layer => (
-                        <SwitchRow key={layer.name} on={!hidden.has(layer.name)} onClick={() => work.toggleLayer(layer.name)}>
-                          {colourBy === 'layer' && (
-                            <i className="swatch" data-kind={layer.kind} data-mark={marks[layer.name]} style={{ '--c': colours[layer.name] }} />
-                          )}
-                          <span>{layer.name}</span>
-                          <small>{num(layer.count)}</small>
-                        </SwitchRow>
-                      ))}
-                    </div>
-                    {!sketch && ground.base !== 'streets' && <hr className="rule" />}
-                    {!sketch && ['satellite', 'relief'].includes(ground.base) && (
-                      <SwitchRow on={look.solid} onClick={() => setLook({ ...look, solid: !look.solid })}>
-                        <span>Raised terrain, {height} times height</span>
-                      </SwitchRow>
-                    )}
-                    {colourBy === 'layer' && ground.base === 'satellite' && !sketch && (
-                      <SwitchRow on={look.ground === 'quiet'} onClick={() => setLook({ ...look, ground: look.ground === 'quiet' ? 'natural' : 'quiet' })}>
-                        <span>Dim the imagery</span>
-                      </SwitchRow>
-                    )}
-                    {!sketch && ['satellite', 'plain'].includes(ground.base) && (
-                      <SwitchRow on={look.names} onClick={() => setLook({ ...look, names: !look.names })}>
-                        <span>{ground.base === 'plain' ? 'Degree labels' : 'Place names'}</span>
-                      </SwitchRow>
-                    )}
-                    {!sketch && (
-                      <SwitchRow
-                        on={light}
-                        onClick={() => {
-                          setLight(!light);
-                          setLook({ ...look, solid: light });
-                        }}
-                      >
-                        <span>Lighter map for slow devices</span>
-                      </SwitchRow>
-                    )}
-                  </Popover.Popup>
-                </Popover.Positioner>
-              </Popover.Portal>
-            </Popover.Root>
-            {!sketch && !phone && ['satellite', 'relief'].includes(ground.base) && (
-              <button type="button" className="tool-button" aria-pressed={look.solid} onClick={() => setLook({ ...look, solid: !look.solid })}>
-                <Mountains />
-                <span>3D terrain</span>
-              </button>
+          <MapControls view={view3d} map={map} phone={phone} calm={calm} onFit={fitAll} dimmable={colourBy === 'layer'}>
+            <p className="pop-head">Colour features by</p>
+            <Choice
+              label="Colour features by"
+              value={colourBy}
+              onChange={setColourBy}
+              options={[
+                ['layer', 'Category'],
+                ['difference', 'Difference'],
+              ]}
+            />
+            {colourBy === 'difference' && (
+              <div className="ramp">
+                <i style={{ background: `linear-gradient(90deg, ${RAMP.join(',')})` }} />
+                <span>0%</span>
+                <span>{fixed(-worst, 4).replace('-', '−')}%</span>
+              </div>
             )}
-            {!sketch && !phone && (
-              <Tip label="Turn the map so north is at the top" side="left">
-                <button
-                  type="button"
-                  className="tool-button"
-                  aria-label="North up"
-                  onClick={() => map.current?.easeTo({ bearing: 0, duration: calm ? 0 : 500 })}
-                >
-                  <Compass style={{ rotate: `${-bearing}deg` }} />
-                  <span>North up</span>
-                </button>
-              </Tip>
+            {selected && (
+              <SwitchRow on={alone} onClick={() => work.setAlone(!alone)}>
+                <span>Show only the selected feature</span>
+              </SwitchRow>
             )}
-            <Tip label="Bring every feature into view" side="left">
-              <button type="button" className="tool-button" aria-label="Fit features" onClick={fitAll}>
-                <ArrowsOutSimple />
-                <span>Fit features</span>
-              </button>
-            </Tip>
-            {!sketch && !phone && (
-              <span className="pair">
-                <Tip label="Zoom out">
-                  <button type="button" onClick={() => map.current?.zoomOut()}>
-                    <Minus />
-                  </button>
-                </Tip>
-                <Tip label="Zoom in">
-                  <button type="button" onClick={() => map.current?.zoomIn()}>
-                    <Plus />
-                  </button>
-                </Tip>
-              </span>
-            )}
-          </nav>
+            <p className="pop-head">Layers</p>
+            <div className="layer-rows">
+              {layers.map(layer => (
+                <SwitchRow key={layer.name} on={!hidden.has(layer.name)} onClick={() => work.toggleLayer(layer.name)}>
+                  {colourBy === 'layer' && <i className="swatch" data-kind={layer.kind} data-mark={marks[layer.name]} style={{ '--c': colours[layer.name] }} />}
+                  <span>{layer.name}</span>
+                  <small>{num(layer.count)}</small>
+                </SwitchRow>
+              ))}
+            </div>
+          </MapControls>
         )}
 
         {hovered && pointer && !phone && hovered !== selected && (
@@ -774,48 +662,8 @@ export default function Measure() {
           </Problem>
         )}
         {work.notice && <Notice>{work.notice}</Notice>}
-        {ground.lost && open && !work.notice && !work.problem && noteSeen !== ground.key && (
-          <div className="ground-note" role="status">
-            <p>
-              {ground.lost === 'relief' ? 'The terrain service' : 'OpenStreetMap'}{' '}
-              {ground.why === 'policy' ? 'is blocked by this page’s security rules' : 'could not be reached'}, so{' '}
-              {ground.drawn ? 'this street map is drawn from saved OpenStreetMap data.' : 'the shapes are on a plain grid.'} Measurements are not affected.{' '}
-              <button type="button" className="text" onClick={ground.retry}>
-                Try again
-              </button>
-            </p>
-            <button type="button" className="icon" aria-label="Dismiss note" onClick={() => setNoteSeen(ground.key)}>
-              <X />
-            </button>
-          </div>
-        )}
-        {slow && (
-          <div className="toast" role="status">
-            <p>The map is drawing slowly on this device.</p>
-            <button
-              type="button"
-              className="text"
-              onClick={() => {
-                setLight(true);
-                setLook({ ...look, solid: false });
-                setSlow(false);
-              }}
-            >
-              Use a lighter map
-            </button>
-            <button
-              type="button"
-              className="icon"
-              aria-label="Keep the full map"
-              onClick={() => {
-                setSlow(false);
-                remember('slow-seen', '1');
-              }}
-            >
-              <X />
-            </button>
-          </div>
-        )}
+        {open && <GroundNote ground={ground} quiet={Boolean(work.notice || work.problem)} />}
+        <SlowNote view={view3d} />
         {over && <DropTarget>Drop to measure</DropTarget>}
         <CommandMenu
           open={command}

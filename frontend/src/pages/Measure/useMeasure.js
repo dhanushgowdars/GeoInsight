@@ -1,36 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { centreOf, kindOf, nameOf, shapeOf } from '../../relief/lib/geo';
+import { kindOf } from '../../relief/lib/geo';
+import { present } from '../../relief/lib/present';
 import { addRecent, readRecent } from '../../relief/lib/recent';
 import { EXAMPLE_DATASETS, getMeasuredDataset, sampleAsFile, uploadDataset } from '../../services/geospatialService';
 import { exportDataset } from './exports';
 
-const GEOMETRY_LABEL = { polygon: 'Areas', line: 'Lines', point: 'Points', unsupported: 'Other shapes' };
 export const BY_SHAPE = ' shape';
 /** The feature types that the table could always be filtered by. */
 export const KINDS = { polygon: 'Areas', line: 'Lines', point: 'Points', unsupported: 'Other shapes', failed: 'Not measured' };
 const fitsKind = (item, kind) => (kind === 'failed' ? item.status === 'FAILED' : kindOf(item.geometry_type) === kind);
-
-/** Adds display fields to an API measurement. The measurement values are not changed. */
-const present = item => {
-  const shape = shapeOf(item),
-    centre = centreOf(item) || (shape?.type === 'Point' ? shape.coordinates : null),
-    warnings = [...new Set([...(item.warnings || []), ...(item.issues || []).filter(issue => issue.severity !== 'ERROR').map(issue => issue.message)])];
-  return {
-    ...item,
-    name: nameOf(item),
-    shape,
-    centre,
-    kind: kindOf(shape?.type || item.geometry_type),
-    form: GEOMETRY_LABEL[kindOf(item.geometry_type)],
-    notes: warnings,
-    state: item.status === 'FAILED' ? 'bad' : warnings.length ? 'warning' : 'ok',
-    percent: item.geodesic_measurement?.relative_difference_percent ?? null,
-    difference: item.geodesic_measurement?.difference ?? null,
-    geodesic: item.geodesic_measurement?.value ?? null,
-    planar: item.measurement?.value ?? null,
-    unit: item.measurement?.unit,
-  };
-};
 
 /** Attributes that sort the file into a readable number of categories. */
 function groupings(items) {
