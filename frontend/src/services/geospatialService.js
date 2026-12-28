@@ -1,3 +1,4 @@
+import { csvCell } from './csvCell.mjs';
 /** The Aereo assessment API is proxied by Vite in development and same-origin in production. */
 const ROOT = '/api/files/';
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -59,12 +60,12 @@ export async function sampleAsFile(sample, signal) {
 }
 
 export function downloadCSV(fileName, measurements) {
-  const fields = ['index', 'id', 'geometry_type', 'status', 'measurement_type', 'measurement_value', 'unit', 'source_crs', 'measurement_crs', 'error'];
-  const csvEscape = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`;
+  const fields = ['index', 'id', 'geometry_type', 'status', 'measurement_type', 'measurement_value', 'unit', 'source_crs', 'measurement_crs', 'error', 'geodesic_value', 'planar_minus_geodesic', 'relative_difference_percent'];
   const rows = (measurements?.measurements || []).map(item => [
     item.index, item.id, item.geometry_type, item.status, item.measurement?.type,
     item.measurement?.value, item.measurement?.unit, item.crs, item.measurement_crs, item.error,
-  ].map(csvEscape).join(','));
+    item.geodesic_measurement?.value, item.geodesic_measurement?.difference, item.geodesic_measurement?.relative_difference_percent,
+  ].map(csvCell).join(','));
   const csv = [fields.join(','), ...rows].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);

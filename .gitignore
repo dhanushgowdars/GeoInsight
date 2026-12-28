@@ -34,3 +34,12 @@ Thumbs.db
 .env.*
 **/.env
 **/.env.*
+
+# Example environment files are documentation and must stay trackable
+!.env.example
+!**/.env.example
+
+# Coverage and logs
+coverage.xml
+.coverage.*
+*.log

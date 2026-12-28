@@ -5,8 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from alembic import context
 
-from app.config.settings import settings
-from app.config.test_settings import test_settings
+from app.config.test_settings import resolve_test_database_url
 from app.database.base import Base
 import app.models.asset
 import app.models.user
@@ -16,11 +15,15 @@ import app.models.location_history
 config = context.config
 
 # Choose database based on environment
-database_url = (
-    test_settings.database_url if os.getenv("TESTING") == "1" else settings.database_url
-)
+if os.getenv("TESTING") == "1":
+    database_url = resolve_test_database_url()
+else:
+    from app.config.settings import settings
 
-config.set_main_option("sqlalchemy.url", database_url)
+    database_url = settings.database_url
+
+# ConfigParser treats "%" as interpolation; URL-encoded passwords contain it.
+config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 # Configure Python logging
 if config.config_file_name is not None:
