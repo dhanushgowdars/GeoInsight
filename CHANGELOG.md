@@ -16,6 +16,7 @@ All notable GeoInsight assessment enhancements are recorded here. The original S
 - A lone Unicode surrogate produced a stored record that returned 500 on read.
 - Filenames over 255 characters returned 503 on PostgreSQL.
 - Browser CSV export did not neutralise spreadsheet formulas.
+- Updated axios, react-router and follow-redirects for published advisories.
 
 ### Changed
 - Removed three accidentally committed files.
