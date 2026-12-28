@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **The owner approved Relief and the Measure prototype (commit `5a1b9e0`). Measure is now part of the application (M2 to M4). Work has stopped at checkpoint 3, before the other pages.** The [integration record](#measure-integrated) is in section 7. Sections 1 to 3 describe V3 as it was measured.
+Status: **The owner approved the integrated Measure page (commit `d03dbd5`), which closes checkpoint 3. M5, the four analysis pages, is in progress on this branch and stops at checkpoint 4.** The [integration record](#measure-integrated) is in section 7 and the [M5 plan](#plan-for-the-remaining-pages) in section 8. Sections 1 to 3 describe V3 as it was measured.
 
 | | |
 |---|---|
@@ -425,6 +425,8 @@ git worktree add ../relief-explorer d5df0bb
 
 ### Measure integrated
 
+**Approved by the owner in the application, commit `d03dbd5`.** This is the checkpoint to return to if M5 has to be undone. Its design is final and is not reopened by M5.
+
 The owner gave final approval to `5a1b9e0`, which stays in the branch history. The prototypes, including Field, are still in `frontend/prototypes/`. V3 is on `main` and in `v3.0.0`.
 
 What changed in the application:
@@ -484,8 +486,8 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M1. Mock-up (**done**, `5a1b9e0` approved) | Two new visual directions for the primary workspace | One is approved | 2 |
 | M2. Foundations (**done**) | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell (**done**) | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
-| M4. Measure (**done**, awaiting owner review; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
-| M5. Analysis pages | Quality, Compare, Topology, Routes | Every item in 1.2 passes; samples match | 4 |
+| M4. Measure (**done**, `d03dbd5` approved; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
+| M5. Analysis pages (**in progress**) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
 | M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
@@ -506,6 +508,18 @@ Every page uses the same foundations: map, menus, command menu, details panel, m
 | 6 | GeoAsset Tracker | What do we own, and where is it? | Behind login. Asset list and map together, forms in a panel, clear delete confirmation. All existing asset, user and role rules stay. |
 
 Shared work for steps 1 to 4 comes first: a file slot that takes an upload or a recent file of the right shape, a run and result state, and a result list linked to the map. The page with one file is first because it tests this with the least risk. `SpatialIntelligence.jsx` stays until all four pages have moved.
+
+**M5 in detail.** Each part is its own commit, so each can be undone alone. Checkpoint 4 covers all four pages together, so there is no owner stop between them.
+
+| Part | What is special to it | What the API does not supply, so the page does not claim it |
+|---|---|---|
+| M5.0 Shared parts | Map controls, messages, file slots, data table and saving, taken out of Measure without changing how Measure looks | |
+| M5.1 Survey quality | Findings grouped by cause in a panel on the left. A strip under the map shows every feature in file order, so clusters of problems are visible. | No quality score and no repair. A failed feature has no geometry; its position is shown only when the server's message contains one. |
+| M5.2 Compare | Three map views: change, before and after with a divider, and side by side with linked movement. One bar shows how the earlier and later footprints overlap, to scale. | Footprints only. No matching of individual parcels or attributes, and no comparison of images. |
+| M5.3 Topology | A contact sheet of overlaps drawn from their real outlines. Choosing one isolates both parcels and the shared area, and choosing a parcel lists its overlaps. | Gaps are found only against a boundary file. At most 120 polygons, and details for the first 150 pairs. |
+| M5.4 Routes and zones | Each route is a line to scale, with the parts inside zones marked in order along it and linked to the map. | Only lengths per route and zone. No direction, travel time, traffic or better route. |
+
+All four run as soon as the needed files are chosen, keep the last result while a new one is prepared, and share the recent files with Measure.
 
 Each step finishes when its items in section 1 work, its verified sample gives the same values, its downloads are unchanged, and it has browser checks for desktop and phone. For the Tracker, the 10-asset fault is corrected first, and figures appear only where the API supplies them.
 
