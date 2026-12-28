@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M1 round 1 rejected by the owner. Round 2 is ready for owner review.** Both [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
+Status: **M1 round 1 rejected by the owner. Round 2: the owner approved Relief as the V4 visual direction, with refinements.** The [records](#m1-round-1-rejected) are in section 7. The application itself is unchanged.
 
 | | |
 |---|---|
@@ -371,15 +371,31 @@ The owner asked for two new directions from a fresh foundation, treating GeoInsi
 
 Round 1 is kept unchanged as a checkpoint: commit `3e2c087`, folder `frontend/prototypes/v4-measure`, and [its design document](V4_M1_DESIGN_EXPLORATION.md).
 
-### M1 round 2: awaiting owner review
+### M1 round 2: Relief approved with refinements
 
-Two new directions, built from a fresh foundation: Field (light) and Relief (dark, 3D terrain). Neither has been chosen. How to run them, their data and their packages are described in [the prototype README](../frontend/prototypes/v4-direction/README.md).
+Two new directions, built from a fresh foundation: Field (light) and Relief (dark, 3D terrain). The owner tried both and approved **Relief** as the primary visual direction. Field, both round 1 prototypes and V3 are kept. How to run them, their data and their packages are described in [the prototype README](../frontend/prototypes/v4-direction/README.md).
 
 | Field | Relief |
 |---|---|
 | ![Field, a selected reservoir on a drawn map](images/v4-round2/field-selected.webp) | ![Relief, a selected reservoir on satellite terrain](images/v4-round2/relief-selected.webp) |
 
 Taste Skill was read but not installed. It adds an automatic hook, which conflicts with keeping unnecessary hooks disabled, and its scripts target marketing pages.
+
+The approved version is commit `ebdde1b` on `design/geoinsight-v4`. To look at it again:
+
+```bash
+git worktree add ../relief-approved ebdde1b
+```
+
+**Keep:** satellite terrain, the full-screen map, the typography and large measurement, floating controls, the navigation menu, layer controls, feature selection, and the overall identity and flow.
+
+**Refine:**
+
+1. Replace the west to east stems, as the default bottom view, with a compact, collapsible Feature Explorer: real outlines, names, categories, sizes, differences, selected and invalid states, search, filters, previous and next, and a full table. The stems may stay as an optional view if their axes, units and purpose are explained.
+2. Show the large measurement in sensible units, with the exact API value within reach. Use the terms Planar and Geodesic. Improve attributes, CRS, evidence and warnings in the details.
+3. Work with any uploaded file, not only the samples: areas without prepared imagery, 2D maps, geometry only, weak graphics hardware, reduced motion, phones and large files.
+
+No further visual exploration is planned. The other pages wait until the owner approves the refined Measure workspace.
 
 ## 8. Implementation milestones
 
@@ -388,7 +404,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | Milestone | Work | Done when | Checkpoint |
 |---|---|---|---|
 | M0. Preparation | Tools, dev-server patch, baseline, roadmap | This branch is reviewed | 1 |
-| M1. Mock-up (round 1 rejected, round 2 awaiting review) | Two new visual directions for the primary workspace | One is approved | 2 |
+| M1. Mock-up (round 1 rejected, Relief approved in round 2, refinement in progress) | Two new visual directions for the primary workspace | One is approved | 2 |
 | M2. Foundations | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
 | M4. Measure | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
