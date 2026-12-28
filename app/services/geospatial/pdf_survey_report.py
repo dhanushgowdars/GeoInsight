@@ -173,6 +173,10 @@ def render_pdf_verification_report(report: dict) -> bytes:
                 and isinstance(perimeter, (int, float)) and not isinstance(perimeter, bool)
                 and isfinite(perimeter) and perimeter >= 0):
             measurement_cell.append(P('Perimeter: ' + fmt(perimeter, ' m'), SMALL, 42))
+        geodesic = feature.get('geodesic_measurement')
+        if isinstance(geodesic, dict):
+            unit = ' m²' if geodesic.get('unit') == 'm2' else ' m'
+            measurement_cell.append(P('Geodesic: ' + fmt(geodesic.get('value'), unit), SMALL, 42))
         record = f"{feature.get('index', '?')}: {feature.get('id', '?')}"
         rows.append([
             P(record,CELL,40), P(feature.get('geometry_type'),CELL,32), P(feature.get('status'),CELL,22),

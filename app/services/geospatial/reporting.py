@@ -13,6 +13,16 @@ def build_summary(data: dict[str, Any], *, file_id: str) -> dict[str, Any]:
     measured = [f for f in features if f.get('status') == 'MEASURED' and f.get('measurement')]
     area = sum(float(f['measurement']['value']) for f in measured if f['measurement']['type'] == 'area')
     length = sum(float(f['measurement']['value']) for f in measured if f['measurement']['type'] == 'length')
+    compared = [f for f in measured if f.get('geodesic_measurement')]
+
+    def geodesic_total(kind: str) -> float | None:
+        # A partial sum would look like a discrepancy, so records saved before
+        # geodesic values existed yield no total at all.
+        if len(compared) != len(measured):
+            return None
+        return round(sum(float(f['geodesic_measurement']['value']) for f in compared
+                         if f['geodesic_measurement']['type'] == kind), 6)
+
     return {
         'file_id': file_id, 'filename': data.get('filename'),
         'status': data.get('status'), 'source_crs': data.get('source_crs'),
@@ -26,6 +36,10 @@ def build_summary(data: dict[str, Any], *, file_id: str) -> dict[str, Any]:
             'lines_measured': sum(f['measurement']['type'] == 'length' for f in measured),
         },
         'totals': {'area_m2': round(area, 6), 'length_m': round(length, 6)},
+        'geodesic_totals': {
+            'area_m2': geodesic_total('area'), 'length_m': geodesic_total('length'),
+            'features_compared': len(compared),
+        },
         'warning_features': sum(bool(f.get('warnings')) for f in features),
         'total_note': 'Arithmetic sum of measured features, not a geometric union; overlapping polygons may be double-counted.',
     }
@@ -46,6 +60,7 @@ def build_geojson(data: dict[str, Any]) -> dict[str, Any]:
                 '_status': f.get('status'), '_error': f.get('error'),
                 '_measurement_method': f.get('measurement_method'),
                 '_evidence': f.get('evidence'),
+                '_geodesic_measurement': f.get('geodesic_measurement'),
             },
         })
     return {'type': 'FeatureCollection', 'features': features}
@@ -65,6 +80,8 @@ def build_csv(data: dict[str, Any]) -> str:
         'measurement_value', 'unit', 'source_crs', 'measurement_crs',
         'measurement_method', 'perimeter_m', 'centroid_lon', 'centroid_lat',
         'bbox_wgs84', 'line_parts', 'segments', 'error', 'warnings', 'properties_json',
+        # Appended last so existing column positions are unchanged.
+        'geodesic_value', 'geodesic_method', 'planar_minus_geodesic', 'relative_difference_percent',
     )
     stream = StringIO(newline='')
     writer = csv.writer(stream, lineterminator='\r\n')
@@ -72,6 +89,7 @@ def build_csv(data: dict[str, Any]) -> str:
     for feature in data.get('features', []):
         measurement = feature.get('measurement') or {}
         evidence = feature.get('evidence') or {}
+        geodesic = feature.get('geodesic_measurement') or {}
         centroid = evidence.get('centroid_wgs84') or [None, None]
         row = {
             'index': feature.get('index'), 'id': feature.get('id'),
@@ -87,6 +105,11 @@ def build_csv(data: dict[str, Any]) -> str:
             'error': feature.get('error'),
             'warnings': json.dumps(feature.get('warnings') or [], ensure_ascii=False),
             'properties_json': json.dumps(feature.get('properties') or {}, ensure_ascii=False, sort_keys=True),
+            'geodesic_value': geodesic.get('value'),
+            'geodesic_method': geodesic.get('method'),
+            'planar_minus_geodesic': geodesic.get('difference'),
+            'relative_difference_percent': geodesic.get('relative_difference_percent'),
         }
+        # Signed differences are numbers, so _csv_safe (strings only) leaves them alone.
         writer.writerow([_csv_safe(row[field]) for field in fields])
     return stream.getvalue()

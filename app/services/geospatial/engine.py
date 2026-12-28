@@ -22,6 +22,8 @@ from shapely.ops import transform as transform_geometry
 from shapely.validation import explain_validity
 import shapefile
 
+from app.services.geospatial.geodesic import geodesic_measurement
+
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_EXPANDED_BYTES = 50 * 1024 * 1024
 MAX_FEATURES = 5000
@@ -355,12 +357,31 @@ def _vertex_count(g: Any) -> int:
     return 0
 
 
+def _crosses_antimeridian(geom: Any) -> bool:
+    """True when any edge spans more than 180 degrees of longitude."""
+    if hasattr(geom, 'geoms'):
+        return any(_crosses_antimeridian(part) for part in geom.geoms)
+    if geom.geom_type == 'Polygon':
+        return any(_crosses_antimeridian(ring) for ring in (geom.exterior, *geom.interiors))
+    xs = [c[0] for c in geom.coords]
+    return any(abs(b - a) > 180 for a, b in zip(xs, xs[1:]))
+
+
+def _unwrap_longitudes(x, y, z=None):
+    return [v + 360 if v < 0 else v for v in x], y
+
+
 def _select_metric_crs(geom_wgs84: Any, geometry_type: str) -> tuple[CRS, str, list[str]]:
     """Use local UTM where suitable; otherwise local equal-area / equidistant projection."""
-    centre = geom_wgs84.representative_point()
-    lon, lat = centre.x, centre.y
-    minlon, minlat, maxlon, maxlat = geom_wgs84.bounds
     warnings: list[str] = []
+    if _crosses_antimeridian(geom_wgs84):
+        # Without unwrapping, a small shape at +/-180 looks almost 360 degrees
+        # wide and gets a projection centred on the far side of the globe.
+        geom_wgs84 = transform_geometry(_unwrap_longitudes, geom_wgs84)
+        warnings.append('Crosses the antimeridian: edges are assumed to take the shorter way around')
+    centre = geom_wgs84.representative_point()
+    lon, lat = (centre.x + 180) % 360 - 180, centre.y
+    minlon, minlat, maxlon, maxlat = geom_wgs84.bounds
     if abs(maxlon-minlon) <= 5 and -79 <= minlat <= maxlat <= 83:
         zone = min(60, max(1, int((lon + 180) / 6) + 1))
         epsg = (32600 if lat >= 0 else 32700) + zone
@@ -384,6 +405,7 @@ def _feature_result(raw: RawFeature, index: int) -> dict[str, Any]:
         'crs': raw.source_crs.to_string() if raw.source_crs else None,
         'properties': raw.properties, 'geometry': None, 'measurement': None,
         'measurement_crs': None, 'status': 'UNSUPPORTED', 'error': None, 'warnings': [],
+        'geodesic_measurement': None,
     }
     if geom is None:
         result['status'] = 'FAILED'
@@ -397,9 +419,14 @@ def _feature_result(raw: RawFeature, index: int) -> dict[str, Any]:
         result['status'] = 'FAILED'
         result['error'] = 'Feature exceeds vertex limit'
         return result
-    if not geom.is_valid:
+    # Lon/lat rings that cross the antimeridian only look self-intersecting until
+    # their longitudes are unwrapped, so validate the unwrapped shape.
+    checked = geom
+    if raw.source_crs is not None and raw.source_crs.is_geographic and _crosses_antimeridian(geom):
+        checked = transform_geometry(_unwrap_longitudes, geom)
+    if not checked.is_valid:
         result['status'] = 'FAILED'
-        result['error'] = 'Invalid geometry: ' + (explain_validity(geom))
+        result['error'] = 'Invalid geometry: ' + (explain_validity(checked))
         return result
     if raw.source_crs is None:
         result['status'] = 'FAILED'
@@ -484,6 +511,11 @@ def _feature_result(raw: RawFeature, index: int) -> dict[str, Any]:
                 'length_method': 'planar_line_length_in_measurement_crs',
             })
         result['status'] = 'MEASURED'
+        try:
+            result['geodesic_measurement'] = geodesic_measurement(display, float(value))
+        except Exception as exc:
+            # A comparison value must never invalidate the primary measurement.
+            result['warnings'] = [*result['warnings'], f'Geodesic comparison unavailable: {exc}']
     except Exception as exc:
         result['status'] = 'FAILED'
         result['error'] = f'CRS/measurement error: {exc}'
