@@ -127,7 +127,9 @@ jobs:
             src/pages/SpatialIntelligence/negativeZeroDisplay.test.mjs \
             src/pages/SpatialIntelligence/surveyChangeBrief.test.mjs \
             src/pages/Geospatial/measurementPagination.test.mjs \
-            src/pages/Geospatial/surveyEvidence.test.mjs
+            src/pages/Geospatial/surveyEvidence.test.mjs \
+            src/pages/Geospatial/geodesic.test.mjs \
+            src/services/csvCell.test.mjs
 
       - name: Lint frontend
         run: npm run lint
