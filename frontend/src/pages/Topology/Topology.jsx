@@ -23,6 +23,7 @@ import { Choice } from '../../relief/ui/controls';
 import { analyse } from '../../services/geospatialService';
 import { PairPicture } from './PairPicture';
 import { LOOKS, area, frameOf, outcome, relationsOf } from './relations';
+import { topology as scene } from '../../relief/start/scenes/topology';
 import './topology.css';
 
 const ROLES = [
@@ -349,6 +350,7 @@ export default function Topology() {
       }
       table={table}
       setTable={result ? setTable : undefined}
+      scene={scene}
       start={
         <>
           <h1>Find parcel boundaries that overlap.</h1>

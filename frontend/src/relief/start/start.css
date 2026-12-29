@@ -1,0 +1,99 @@
+/* The picture of a start page: names and values on the map, and what the picture shows. */
+.relief {
+  .start-tag {
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .start-tag > div {
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  .start-tag > [data-on='true'] {
+    opacity: 1;
+  }
+  .start-tag svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: visible;
+  }
+  .start-tag path {
+    stroke: var(--c);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .start-tag circle {
+    fill: var(--c);
+    stroke: var(--night);
+    stroke-width: 1.5;
+  }
+  .start-tag p {
+    position: absolute;
+    width: max-content;
+    max-width: 200px;
+    padding: 5px 10px 6px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--night) 90%, transparent);
+    line-height: 1.25;
+  }
+  .start-tag b {
+    display: block;
+    font-size: 16px;
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .start-tag span {
+    display: block;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .start-tag span:empty {
+    display: none;
+  }
+  .paper-scene {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  @media (max-width: 760px) {
+    .start-tag p {
+      padding: 3px 8px 4px;
+    }
+    .start-tag b {
+      font-size: 14px;
+    }
+    .start-tag span {
+      font-size: 12px;
+    }
+    .scene-note {
+      display: block;
+    }
+    .app:not([data-open]) .stage {
+      transform: translateY(calc(-46px - var(--strip)));
+    }
+    .app:not([data-open]) .start h1 {
+      font-size: clamp(30px, 9.2vw, 36px);
+    }
+    .app:not([data-open]) .start-slots {
+      flex-direction: row;
+      gap: 8px;
+    }
+    .app:not([data-open]) .start-slots > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    /* Two files stand side by side, which leaves room for the picture above the text. */
+    .app:not([data-open]) .start-slots > :not(:only-child) {
+      height: 62px;
+      padding: 0 12px;
+    }
+    .app:not([data-open]) .start-slots > :not(:only-child) > svg:first-child {
+      display: none;
+    }
+    .app:not([data-open]) .start-slots > :not(:only-child) small {
+      font-size: 13px;
+    }
+  }
+}

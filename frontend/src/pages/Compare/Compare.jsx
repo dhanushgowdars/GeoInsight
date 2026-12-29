@@ -23,6 +23,7 @@ import { buildSurveyChangeBrief, changeBriefDownloadName } from '../SpatialIntel
 import { Divider } from './Divider';
 import { OverlapRuler } from './OverlapRuler';
 import { CHANGE, SURVEYS, ground, outcome, part } from './compareView';
+import { compare as scene } from '../../relief/start/scenes/compare';
 import './compare.css';
 
 const ROLES = [
@@ -386,6 +387,7 @@ export default function Compare() {
       }
       table={table}
       setTable={result ? setTable : undefined}
+      scene={scene}
       start={
         <>
           <h1>See how two outlines of one place differ.</h1>

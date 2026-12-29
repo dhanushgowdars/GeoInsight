@@ -29,6 +29,7 @@ export function Sketch({
   padding,
   hoveredIndex,
   plan,
+  exactly,
   onGroup,
   onSelect,
   onHover,
@@ -48,10 +49,10 @@ export function Sketch({
       h = Math.max(box[3] - box[1], 0.0004),
       across = size?.width || innerWidth,
       down = size?.height || innerHeight,
-      left = Math.min(padding.left, across / 5),
-      right = Math.min(padding.right, across / 3),
+      left = exactly ? padding.left : Math.min(padding.left, across / 5),
+      right = exactly ? padding.right : Math.min(padding.right, across / 3),
       top = padding.top,
-      bottom = Math.min(padding.bottom, down * 0.6);
+      bottom = exactly ? padding.bottom : Math.min(padding.bottom, down * 0.6);
     const scale = Math.min((across - left - right) / w, (down - top - bottom) / h, closest ? (512 * 2 ** closest) / 360 : 60000),
       cx = ((box[0] + box[2]) / 2) * squeeze,
       cy = (box[1] + box[3]) / 2;
@@ -61,7 +62,7 @@ export function Sketch({
       across,
       down,
     };
-  }, [all, selected, focus, closest, size, padding.left, padding.right, padding.top, padding.bottom]);
+  }, [all, selected, focus, closest, size, padding.left, padding.right, padding.top, padding.bottom, exactly]);
   const drawn = useMemo(
     () =>
       items

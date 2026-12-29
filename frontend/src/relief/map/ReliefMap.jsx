@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { EMPTY, collection, feature } from '../lib/geojson';
 import { extentOf, unwrap, wraps } from './base';
 import { Sketch } from './Sketch';
+import { PaperScene } from '../start/PaperScene';
 
 const KIND = { Polygon: 'polygon', MultiPolygon: 'polygon', LineString: 'line', MultiLineString: 'line', Point: 'point', MultiPoint: 'point' };
 /** One map feature per drawable part, so a mixed collection is still shown. */
@@ -36,11 +37,13 @@ const signsOf = (items, wrapped) =>
 
 /**
  * The survey on its ground. Without WebGL the same shapes are drawn as a plain picture instead.
+ * `scene` is the picture of a start page, drawn while no file is open.
  * `focus` is what the camera frames when it is not simply the selected item. A map with `follow` never moves by itself.
  */
 export function ReliefMap({
   ground,
   start,
+  scene,
   items,
   shown,
   fileId,
@@ -85,7 +88,7 @@ export function ReliefMap({
     sketch = noGl || failed === id,
     wrapped = useMemo(() => wraps(extentOf(items)), [items]);
   useEffect(() => {
-    latest.current = { onSelect, onHover, onReady, onSlow, onGroup, padding, calm, ground };
+    latest.current = { onSelect, onHover, onReady, onSlow, onGroup, padding, calm, ground, scene, look };
   });
 
   useEffect(() => {
@@ -141,6 +144,15 @@ export function ReliefMap({
         if (plan) theme.plan(map, EMPTY);
         setReady({ map, id, theme });
         latest.current.onReady?.(map);
+        if (start && latest.current.scene) {
+          theme.look(map, latest.current.look);
+          // The page is complete without its picture.
+          import('../start/stage')
+            .then(({ play }) =>
+              play(map, latest.current.scene, { app: holder.current.closest('.app'), calm: latest.current.calm, light, alive: () => alive }),
+            )
+            .catch(() => {});
+        }
       });
       // A flight that draws under 12 frames a second is reported once, so the page can offer a lighter map.
       let frames = 0,
@@ -271,6 +283,7 @@ export function ReliefMap({
     }
   }, [map, refit, follow, theme]);
 
+  if (sketch && start && scene) return <PaperScene scene={scene} />;
   if (sketch)
     return (
       <Sketch
