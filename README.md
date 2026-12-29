@@ -267,6 +267,6 @@ Until V4 this repository also held [GeoAsset Tracker](https://github.com/dhanush
 |---|---|
 | V2 | Tag [`v2.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v2.0.0). It ran on the first public demo, which is no longer available. |
 | V3 | Tag [`v3.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v3.0.0): geodesic values and corrections. |
-| V4 | This version: new interface on the unchanged V3 backend |
+| V4 | Tag `v4.0.0`: new interface on the unchanged V3 backend. `main` is the same application without GeoAsset Tracker. |
 
 More: [changelog](CHANGELOG.md) · [V4 design and test record](docs/V4_FRONTEND_ROADMAP.md) · [earlier documents](docs/history/README.md) · [third-party notices](THIRD_PARTY_NOTICES.md) · [MIT licence](LICENSE)

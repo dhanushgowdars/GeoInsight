@@ -693,11 +693,11 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 | Step | Who | State |
 |---|---|---|
 | R1. Clean up pull request 4: assistant files, notices, branding, deployment guide | Claude | Done |
-| R2. Walk through V4, merge pull request 4 with a **merge commit** | Owner | Open |
-| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude, or owner if the tag is refused | Open |
+| R2. Walk through V4, merge pull request 4 with a **merge commit** | Owner | Merged 29 December 2026 as `e0e117e` |
+| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude checked `e0e117e`; owner publishes the tag | Checked: same files as the tested `4e652ea` |
 | R4. Create the Tracker repository | Owner | Done: [`GeoAsset-Tracker-Platform`](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform) |
 | R5. Push the Tracker, CI passes there | Claude | Done: `a376566`, 51 backend and 5 frontend tests |
-| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner merges | Open |
+| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner merges | In review |
 | R7. Rename this repository, then update links and commands | Owner, then Claude | Open |
 | R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT.md)) | Owner decides | Prepared, not deployed |
 
@@ -828,7 +828,7 @@ AEREO_FRONTEND_DIR="$PWD/frontend/dist" python -m uvicorn aereo.production:creat
 
 Then open `http://127.0.0.1:8000`.
 
-Open `http://localhost:5173/geospatial`. Keep port 5173: the GeoAsset Tracker API accepts browser requests only from that address.
+Open `http://localhost:5173/geospatial`.
 
 ### Known security notices
 
