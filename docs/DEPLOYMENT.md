@@ -2,6 +2,8 @@
 
 GeoInsight is one container. It serves the pages and the API from the same address, so there is one service to run and no cross-origin setup. Nothing in this document has been deployed.
 
+**For the free public site, a newer plan waits for approval: [Zero-cost public deployment](DEPLOYMENT_PLAN.md).** It puts the website on Vercel and uses no database. The arrangement with Neon below is the earlier proposal.
+
 ## What the host needs
 
 | | |
@@ -11,7 +13,7 @@ GeoInsight is one container. It serves the pages and the API from the same addre
 | Port | 8000. Set `PORT=8000` where the host expects that variable. |
 | Health check | `GET /health` returns 200 when the database answers, otherwise 503. `GET /health/storage` names the kind of database. |
 | Memory | 99 MB at rest and 260 MB at the highest point, measured with one file of 5,000 features and 9.6 MB. 512 MB is enough when uploads run one at a time. |
-| Image size | 582 MB |
+| Image size | 534 MB |
 
 | Variable | Needed | Meaning |
 |---|---|---|
@@ -21,7 +23,7 @@ GeoInsight is one container. It serves the pages and the API from the same addre
 
 The database can be any PostgreSQL. PostGIS is not needed, and there are no migrations: the one table is created at the first start. Keep the database address in the host's secret settings, never in this repository. The names keep the prefix `AEREO_` because existing installations use it.
 
-## Simplest free arrangement
+## Earlier proposal: one container with a database
 
 A free Render web service for the container, and a free Neon database for the results.
 

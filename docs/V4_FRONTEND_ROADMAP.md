@@ -700,7 +700,7 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 | R5. Push the Tracker, CI passes there | Claude | Done: `a376566`, 51 backend and 5 frontend tests |
 | R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner | Merged 29 December 2026 as `9165fbd`. CI passes on `main`. |
 | R7. Rename this repository, then update links and commands | Owner, then Claude | Done |
-| R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT.md)) | Owner decides | Prepared, not deployed |
+| R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT_PLAN.md)) | Owner decides | Plan written, not deployed |
 
 **Going back.** Reverting the merge `9165fbd` brings the Tracker back, and `v4.0.0` always has everything. No step touches a database.
 
