@@ -62,6 +62,14 @@
   @media (min-width: 761px) {
     .app:not([data-open]) .credit {
       text-wrap: balance;
+      max-width: calc(100% - 560px);
+    }
+    .app:not([data-open]) .credit a {
+      white-space: nowrap;
+    }
+    /* The line with the file types reaches far to the right. The credit stays beside it. */
+    .app.analysis:not([data-open]) .credit {
+      max-width: max(300px, min(420px, 100% - 690px));
     }
     .app:not([data-open]) .scrim {
       background:
@@ -98,6 +106,9 @@
     }
     .app:not([data-open]) .start-or span {
       display: none;
+    }
+    .app.app:not([data-open]) .credit {
+      max-width: 420px;
     }
   }
   .app[data-crowded]:not([data-open]) .scrim {

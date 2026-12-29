@@ -130,8 +130,9 @@ async function pageChecks(browser, name) {
     blocked += 1;
     return route.abort();
   });
+  const missed = page.waitForEvent('requestfailed', { predicate: request => /\.json$/.test(request.url()), timeout: 45_000 });
   await page.goto(`${url}/geospatial${to}?graphics=light`);
-  await page.locator('.map[aria-busy=false]').waitFor({ timeout: 45_000 });
+  await missed;
   await page.waitForTimeout(500);
   check(`${name}: without its shapes the page still works`, blocked && !errors.length && (await page.locator('.start button').first().isEnabled()), [
     blocked,

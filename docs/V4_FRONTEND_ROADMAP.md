@@ -736,6 +736,15 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 
 **Checks.** A new browser check of the start pages; the existing start, phone and fallback checks; screenshots at desktop and phone sizes; unit tests, lint, build and CI. The backend suite and the other browsers are not repeated.
 
+**Result.**
+
+- Before and after: [desktop](images/v4-start/) for each page, and all five on a phone [before](images/v4-start/phone-before.webp) and [after](images/v4-start/phone-after.webp).
+- [`make_start_scenes.py`](../frontend/tools/make_start_scenes.py) copies shapes and values from the samples and saved results. CI fails if they no longer match.
+- [`verify-starts.cjs`](../frontend/tools/verify-starts.cjs) checks all five pages at four sizes: labels touch nothing, every measured value is one the server saved, what is invented is named, no API call, a drawing without WebGL, and a working page if the shapes do not load.
+- Survey quality shows the damaged outlines close enough to see the fault, with the number of damaged outlines. It does not list all kinds of finding, as planned at first.
+- On very small phones and phones held sideways there is no room for the picture. It lies faintly behind the text, without labels. The headline no longer runs under the top bar there, which it did before.
+- Phones show at most two labels. The drawing without WebGL has none.
+
 ## 8. Implementation milestones
 
 Each milestone is a separate set of commits, passes all tests, and leaves the app usable.
@@ -751,7 +760,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M6. Guide and supporting pages (**done**, `e2ea467`) | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker (all assets loaded: **done**, `1f15122`; the redesign was dropped) | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release (**done**, `5d3417a`) | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
-| M9. Start pages (**in progress**) | A picture of its own purpose for each of the five start pages, see [above](#start-pages-that-show-their-purpose-m9) | The five are told apart at a glance, at desktop and phone size | 7 |
+| M9. Start pages (**done**, waiting for the owner's approval) | A picture of its own purpose for each of the five start pages, see [above](#start-pages-that-show-their-purpose-m9) | The five are told apart at a glance, at desktop and phone size | 7 |
 
 The redesign in M7 was dropped with the decision to [separate the repositories](#release-and-repository-separation). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) was corrected separately in `1f15122`.
 

@@ -35,7 +35,7 @@ const edge = (id, colour, width, more) => ({
 const LABELS = {
   overlap: { name: 'Largest overlap', colour: CORAL, reach: [22, -96], phone: { reach: [-26, -8] } },
   uncovered: { name: 'Not covered in total', colour: YELLOW, reach: [-62, -88], phone: false },
-  outside: { name: 'Outside the boundary', colour: LAVENDER, at: [76.57585, 12.00611], reach: [-44, 16], phone: false },
+  outside: { name: 'Outside the boundary', colour: LAVENDER, at: [76.57585, 12.00611], reach: [-56, -2], phone: false },
 };
 
 /** Parcels of one site, with the places where their boundaries disagree. */
