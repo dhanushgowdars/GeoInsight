@@ -7,7 +7,7 @@ GeoInsight has two parts: a FastAPI service that reads files and does all calcul
 ## System
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Browser
         UI["React pages<br/>five workspaces and guide"]
         MAP["MapLibre GL JS<br/>loaded with the first map"]

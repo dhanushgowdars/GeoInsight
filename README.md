@@ -109,7 +109,7 @@ Emulated phone. Every other screen, with loading and errors, is in the [collecti
 ## From file to result
 
 ```mermaid
-flowchart LR
+flowchart TD
     F["Your file<br/>KML, KMZ, GeoJSON,<br/>zipped Shapefile"] --> S["Safety checks<br/>size, archive, XML"]
     S --> R["Read<br/>features, attributes,<br/>coordinate system"]
     R --> V{"Valid<br/>feature?"}
@@ -227,7 +227,7 @@ Tested on 29 December 2026. The full record, with what ran on which version, is 
 
 This is the error of the arithmetic. The accuracy of the survey itself is not known to GeoInsight.
 
-**Speed**, measured in Docker with the limits of the free server (a tenth of a processor, 512 MB): 0.2 s for the 100 m square, 12 s for a village survey of 834 features, 100 s for 5,000 areas in 7.2 MB. Memory stayed below 260 MB.
+**Speed**, measured in Docker with the limits of the free server (a tenth of a processor, 512 MB): 0.2 s for the 100 m square, 12 s for a village survey of 834 features, 100 s for 5,000 areas in 7.2 MB. Memory peaked at 260 MB.
 
 ## Skills shown
 
@@ -351,12 +351,12 @@ docs/                        documentation and records
 ## Deployment
 
 ```mermaid
-flowchart LR
-    V["Visitor"] --> W["Vercel<br/>website, samples,<br/>saved examples"]
-    V -->|"own files,<br/>live calculations"| R["Render<br/>Docker container<br/>with the API"]
+flowchart TD
+    M["main on GitHub"] -->|"automatic"| W["Vercel<br/>website, samples,<br/>saved examples"]
+    M -->|"by hand"| R["Render<br/>Docker container with the API"]
     R --> T[("Temporary SQLite")]
-    M["main on GitHub"] -->|"automatic"| W
-    M -->|"by hand"| R
+    W -->|"pages"| V["Visitor's browser"]
+    V <-->|"own files, live calculations"| R
 ```
 
 Both hosts are free. The website is always available. The API sleeps after about 15 minutes without use, and the page wakes it when it is needed. No database is kept. The same Docker image can also serve the website and API together. More: [Deployment](docs/DEPLOYMENT.md).
