@@ -38,7 +38,7 @@ Targeted upgrade of the existing project. No rebuild, no new services, no AI fea
 
 Further defects found and fixed during milestone 4: a lone Unicode surrogate led to 500 on every read; filenames over 255 characters returned 503 on PostgreSQL; the browser CSV export lacked formula neutralisation.
 
-Results are in the [README](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/blob/v3.0.0/README.md#testing-and-reproducibility); CI status is on the pull request.
+Results are in the [README](https://github.com/dhanushgowdars/GeoInsight/blob/v3.0.0/README.md#testing-and-reproducibility); CI status is on the pull request.
 
 ## Known limitations and deferred work
 

@@ -7,6 +7,9 @@ Notable changes to GeoInsight. Versions before V3 were written during and shortl
 ### Removed
 - GeoAsset Tracker, now in [its own repository](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), with its login pages, migrations, database settings, tests and packages. `v4.0.0` is the last version with both. In local development `/` now opens `/geospatial`, as in production.
 
+### Changed
+- The repository is called `GeoInsight`. It was `Spatial-Asset-Management-Platform`; GitHub redirects old links.
+
 ## [v4.0.0]
 
 A new interface on the unchanged V3 backend. No calculation, API or database change.
@@ -51,7 +54,7 @@ A new interface on the unchanged V3 backend. No calculation, API or database cha
 
 ## [v2.0.0] — GeoInsight V2 public release (2026-10-12)
 
-> **Deployment status:** V2 was merged through [pull request #1](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/pull/1), deployed on Render from commit `23e7c3a`, and verified with a public upload, known-size measurement, comparison and PDF download. For the local benchmark and test scope see [V2 verification](docs/history/GEOINSIGHT_V2_VERIFICATION.md).
+> **Deployment status:** V2 was merged through [pull request #1](https://github.com/dhanushgowdars/GeoInsight/pull/1), deployed on Render from commit `23e7c3a`, and verified with a public upload, known-size measurement, comparison and PDF download. For the local benchmark and test scope see [V2 verification](docs/history/GEOINSIGHT_V2_VERIFICATION.md).
 
 ### Phase 1 — Reproducible workloads
 - Added synthetic GIS benchmark fixtures and a Locust-based harness for uploads and seeded reads: mixed GeoJSON, larger feature sets, complex geometries, Shapefile, KML, and KMZ.
