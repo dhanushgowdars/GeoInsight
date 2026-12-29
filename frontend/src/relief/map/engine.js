@@ -137,3 +137,7 @@ export function createMap(container, options) {
   map.touchZoomRotate.enable();
   return map;
 }
+
+/** Fixes a piece of the page to a place on the map. It has no size of its own, so its content decides where it stands. */
+export const mark = (map, element, at) =>
+  new maplibre.Marker({ element, anchor: 'center', opacityWhenCovered: '1', subpixelPositioning: true }).setLngLat(at).addTo(map);

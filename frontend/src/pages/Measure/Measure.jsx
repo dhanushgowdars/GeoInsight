@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Menu } from '@base-ui/react/menu';
 import {
@@ -29,6 +29,8 @@ import { RAMP, coloursFor, marksFor, rampAt } from '../../relief/lib/marks';
 import { useGround } from '../../relief/lib/useGround';
 import { useReliefPage } from '../../relief/lib/useReliefPage';
 import { ReliefMap } from '../../relief/map/ReliefMap';
+import { SceneNote } from '../../relief/start/SceneNote';
+import { measure as scene } from '../../relief/start/scenes/measure';
 import { creditFor } from '../../relief/map/credits';
 import { CommandMenu } from '../../relief/ui/CommandMenu';
 import { SearchKeys } from '../../relief/ui/SearchKeys';
@@ -54,7 +56,6 @@ import '../../relief/relief.css';
 import '../../relief/workspace.css';
 import './measure.css';
 
-const START_LOOK = { ground: 'natural', solid: true, names: false };
 
 const when = date => {
   const at = new Date(date);
@@ -156,25 +157,9 @@ export default function Measure() {
   );
   useShortcuts(shortcuts);
 
-  // A slow drift over the landscape, only while no file is open.
-  const resting = !dataset && !calm && !light;
-  useEffect(() => {
-    if (!resting) return undefined;
-    let frame,
-      last = performance.now();
-    const drift = now => {
-      const m = map.current;
-      if (m?.loaded() && !m.isMoving() && !document.hidden) m.setBearing(m.getBearing() + (now - last) * 0.0009);
-      last = now;
-      frame = requestAnimationFrame(drift);
-    };
-    frame = requestAnimationFrame(drift);
-    return () => cancelAnimationFrame(frame);
-  }, [resting]);
-
   // Imagery steps back when the colours carry the numbers.
   const shownLook = useMemo(
-    () => (!dataset ? START_LOOK : colourBy === 'difference' ? { ...look, height, ground: 'quiet' } : { ...look, height }),
+    () => (!dataset ? scene.look : colourBy === 'difference' ? { ...look, height, ground: 'quiet' } : { ...look, height }),
     [dataset, look, colourBy, height],
   );
   const panelOpen = open && details && !phone,
@@ -367,6 +352,7 @@ export default function Measure() {
         <ReliefMap
           ground={ground}
           start={!open}
+          scene={scene}
           items={items}
           shown={shown}
           fileId={dataset?.metadata.id}
@@ -383,6 +369,7 @@ export default function Measure() {
           look={shownLook}
           refit={refit}
           mapRef={map}
+          label={open ? undefined : scene.about}
           onReady={ready}
           onSlow={view3d.reportSlow}
           onSelect={index => {
@@ -662,7 +649,12 @@ export default function Measure() {
           </Sheet>
         )}
 
-        {credit && <p className="credit">{credit}</p>}
+        {(credit || !open) && (
+          <p className="credit">
+            {!open && <SceneNote scene={scene} />}
+            {credit}
+          </p>
+        )}
         {open && busy && <Working className="toast" name={busy.filename} stage={busy.stage} onCancel={work.cancel} />}
         {work.preparing && !busy && <Saving onCancel={work.stopSaving} />}
         {work.problem && (

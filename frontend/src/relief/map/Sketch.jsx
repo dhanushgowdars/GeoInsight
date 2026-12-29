@@ -4,10 +4,10 @@ import { extentOf, unwrap } from './base';
 
 const WOVEN = ['hatch', 'dots', 'cross'];
 /** Signs that would touch are gathered into one count, as on the map. The chosen one is always shown by itself. */
-function gather(signs, chosen) {
+function gather(signs, chosen, reach) {
   const groups = [];
   signs.forEach(sign => {
-    const near = sign.item.index !== chosen && groups.find(group => !group.alone && Math.hypot(group.x - sign.x, group.y - sign.y) < 30);
+    const near = sign.item.index !== chosen && groups.find(group => !group.alone && Math.hypot(group.x - sign.x, group.y - sign.y) < reach);
     if (near) near.items.push(sign.item);
     else groups.push({ x: sign.x, y: sign.y, items: [sign.item], alone: sign.item.index === chosen });
   });
@@ -29,6 +29,10 @@ export function Sketch({
   padding,
   hoveredIndex,
   plan,
+  exactly,
+  near = 30,
+  turn = 0,
+  nearer = 0,
   onGroup,
   onSelect,
   onHover,
@@ -44,24 +48,33 @@ export function Sketch({
     const box = extentOf(focus || (selected?.shape ? [selected] : all)) || [-1, -1, 1, 1],
       middle = extentOf(all) || box,
       squeeze = Math.max(Math.cos(((middle[1] + middle[3]) / 360) * Math.PI), 0.05);
-    const w = Math.max((box[2] - box[0]) * squeeze, 0.0004),
-      h = Math.max(box[3] - box[1], 0.0004),
+    // `turn` is the bearing of the map in degrees, `nearer` a change of its zoom.
+    const cos = Math.cos((turn / 180) * Math.PI),
+      sin = Math.sin((turn / 180) * Math.PI),
+      least = exactly ? 0.00001 : 0.0004,
+      wide = Math.max((box[2] - box[0]) * squeeze, least),
+      high = Math.max(box[3] - box[1], least),
+      w = wide * Math.abs(cos) + high * Math.abs(sin),
+      h = wide * Math.abs(sin) + high * Math.abs(cos),
       across = size?.width || innerWidth,
       down = size?.height || innerHeight,
-      left = Math.min(padding.left, across / 5),
-      right = Math.min(padding.right, across / 3),
+      left = exactly ? padding.left : Math.min(padding.left, across / 5),
+      right = exactly ? padding.right : Math.min(padding.right, across / 3),
       top = padding.top,
-      bottom = Math.min(padding.bottom, down * 0.6);
-    const scale = Math.min((across - left - right) / w, (down - top - bottom) / h, closest ? (512 * 2 ** closest) / 360 : 60000),
+      bottom = exactly ? padding.bottom : Math.min(padding.bottom, down * 0.6);
+    const scale = 2 ** nearer * Math.min((across - left - right) / w, (down - top - bottom) / h, closest ? (512 * 2 ** closest) / 360 : 60000),
       cx = ((box[0] + box[2]) / 2) * squeeze,
       cy = (box[1] + box[3]) / 2;
     return {
-      x: lon => (lon * squeeze - cx) * scale + left + (across - left - right) / 2,
-      y: lat => (cy - lat) * scale + top + (down - top - bottom) / 2,
+      at: ([lon, lat]) => {
+        const east = (lon * squeeze - cx) * scale,
+          north = (lat - cy) * scale;
+        return [east * cos - north * sin + left + (across - left - right) / 2, top + (down - top - bottom) / 2 - east * sin - north * cos];
+      },
       across,
       down,
     };
-  }, [all, selected, focus, closest, size, padding.left, padding.right, padding.top, padding.bottom]);
+  }, [all, selected, focus, closest, size, padding.left, padding.right, padding.top, padding.bottom, exactly, turn, nearer]);
   const drawn = useMemo(
     () =>
       items
@@ -86,8 +99,7 @@ export function Sketch({
                 py = 1e9,
                 out = '';
               line.forEach((p, i) => {
-                const x = view.x(p[0]),
-                  y = view.y(p[1]);
+                const [x, y] = view.at(p);
                 if (i && i < line.length - 1 && Math.abs(x - px) + Math.abs(y - py) < 1) return;
                 out += `${out ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
                 px = x;
@@ -96,7 +108,7 @@ export function Sketch({
               return out;
             })
             .join('');
-          return { item, path, dots: dots.map(p => [view.x(p[0]), view.y(p[1])]) };
+          return { item, path, dots: dots.map(view.at) };
         }),
     [items, hidden, wrapped, view],
   );
@@ -107,11 +119,11 @@ export function Sketch({
       .flatMap(item => {
         const at = item.shape?.type === 'Point' ? item.shape.coordinates : item.centre;
         if (!at) return [];
-        const [lon, lat] = unwrap({ type: 'Point', coordinates: at }, wrapped).coordinates;
-        return [{ item, x: view.x(lon), y: view.y(lat) }];
+        const [x, y] = view.at(unwrap({ type: 'Point', coordinates: at }, wrapped).coordinates);
+        return [{ item, x, y }];
       });
-    return gather(signs, selected?.index);
-  }, [plan, items, hidden, wrapped, view, selected]);
+    return gather(signs, selected?.index, near);
+  }, [plan, items, hidden, wrapped, view, selected, near]);
   const order = [...drawn.filter(entry => entry.item.index !== selected?.index), ...drawn.filter(entry => entry.item.index === selected?.index)];
   return (
     <div ref={holder} className="map" role="application" aria-label={label} style={style} aria-busy="false" data-ground="sketch">

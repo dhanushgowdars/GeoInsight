@@ -33,6 +33,8 @@ A [guide](docs/images/v4-final/app-guideworkspaces-desktop.webp) inside the appl
 | **Survey quality: findings by cause** | **Topology: overlapping parcels** |
 | [![Findings grouped by cause beside a map of 834 buildings and roads](docs/images/v4-final/quality-ex-desktop.webp)](docs/images/v4-final/quality-ex-desktop.webp) | [![Parcels with twelve overlaps and small plans of each](docs/images/v4-final/topology-ex-desktop.webp)](docs/images/v4-final/topology-ex-desktop.webp) |
 
+Each start page shows the result of its own example, such as these [two outlines of one reservoir](docs/images/v4-start/compare-after-desktop.webp).
+
 It also works on a phone. All screens, including errors and loading, are in [docs/images/v4-final](docs/images/v4-final/README.md).
 
 **About the example data.** Buildings, roads, the reservoir and the national park are mapped data from OpenStreetMap. The later reservoir outline, the field parcels, the reservoir buffer and the damaged outlines are **invented** for demonstration, and the application says so beside each result. They are not land records, and the change shown in Compare did not happen. [`make-examples.py`](frontend/tools/make-examples.py) records what was changed.

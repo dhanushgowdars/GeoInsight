@@ -23,6 +23,7 @@ import { Choice } from '../../relief/ui/controls';
 import { analyse } from '../../services/geospatialService';
 import { Lane } from './Lane';
 import { LOOKS, crossingsOf, outcome } from './crossings';
+import { routes as scene } from '../../relief/start/scenes/routes';
 import './routes.css';
 
 const ROLES = [
@@ -373,6 +374,7 @@ export default function Routes() {
       }
       table={table}
       setTable={result ? setTable : undefined}
+      scene={scene}
       start={
         <>
           <h1>See how much of a route lies in each zone.</h1>

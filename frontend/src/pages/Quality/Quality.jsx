@@ -24,6 +24,7 @@ import { getDocument, getGeojson, getQuality, getSummary } from '../../services/
 import { Key, LevelMark } from './Key';
 import { SurveyStrip } from './SurveyStrip';
 import { LEVELS, STATUS, causeOf, causesOf, levelOf, resultsOf, verdict, withFindings } from './findings';
+import { quality as scene } from '../../relief/start/scenes/quality';
 import './quality.css';
 
 const ROLES = [{ key: 'survey', name: 'Survey file', hint: 'Any areas, lines or points' }],
@@ -369,6 +370,7 @@ export default function Quality() {
       table={table}
       setTable={setTable}
       data={{ 'data-table': table || undefined }}
+      scene={scene}
       start={
         <>
           <h1>Check every feature before you use the file.</h1>

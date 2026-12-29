@@ -27,6 +27,7 @@ import { creditFor } from '../map/credits';
 import { CommandMenu } from '../ui/CommandMenu';
 import { SearchKeys } from '../ui/SearchKeys';
 import { SwitchRow } from '../ui/controls';
+import { SceneNote } from '../start/SceneNote';
 import { server } from '../../services/server';
 import { Notice, Problem, Saving, Working } from '../ui/feedback';
 import { PublicNote, SavedTag } from '../ui/SavedNote';
@@ -44,20 +45,20 @@ import '../relief.css';
 import '../workspace.css';
 import './analysis.css';
 
-const START_LOOK = { ground: 'natural', solid: true, names: false },
-  NOTHING = new Set(),
+const NOTHING = new Set(),
   NO_PANELS = [],
   ONE = [{ key: 'main' }];
 
 /**
  * The frame of an analysis page: files, map, layers, search, saving and messages. What the result looks like is up to the page.
  * `panel` is the main panel of the page, which P folds, and `panels` are all that change the space for the map.
- * `start` is shown before a file is open, `children` after. `panes` are maps drawn over each other, for before and after.
+ * `start` and the picture `scene` are shown before a file is open, `children` after. `panes` are maps drawn over each other, for before and after.
  */
 export function Workspace({
   work,
   className,
   start,
+  scene,
   items,
   shown = items,
   panes = ONE,
@@ -113,7 +114,7 @@ export function Workspace({
   const { open, roles } = work,
     view = useGround(items, !open, true),
     { ground, look, light, sketch, height } = view;
-  const mapLook = useMemo(() => (open ? { ...look, height, plan: true } : START_LOOK), [open, look, height]);
+  const mapLook = useMemo(() => (open ? { ...look, height, plan: true } : scene.look), [open, look, height, scene]);
 
   const choose = useCallback(role => {
     target.current = role;
@@ -254,6 +255,7 @@ export function Workspace({
               key={pane.key}
               ground={ground}
               start={!open}
+              scene={scene}
               items={items}
               shown={pane.shown || shown}
               fileId={roles.map(role => work.files[role.key]?.metadata.id).join()}
@@ -275,7 +277,7 @@ export function Workspace({
               look={mapLook}
               refit={refit}
               follow={index > 0 && !sketch}
-              label={pane.label}
+              label={open ? pane.label : scene.about}
               style={pane.style}
               mapRef={index ? pane.mapRef : map}
               onReady={instance => {
@@ -433,8 +435,9 @@ export function Workspace({
             </main>
           )}
 
-          {(credit || (open && !sketch)) && (
+          {(credit || !open || !sketch) && (
             <p className="credit">
+              {!open && <SceneNote scene={scene} />}
               {open && !sketch && <ScaleBar map={map} mapKey={ground.key} />}
               {credit}
             </p>
