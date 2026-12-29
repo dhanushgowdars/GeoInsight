@@ -1,4 +1,4 @@
-name: Aereo GeoInsight CI
+name: GeoInsight CI
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt -r aereo-requirements.txt
 
-      - name: Run isolated Aereo API and GIS tests
+      - name: Run GeoInsight API and GIS tests
         run: python -m pytest aereo_tests -q
 
   integration:

@@ -1,4 +1,4 @@
-"""Standalone assessment API. Run: uvicorn aereo.api:app --port 18130."""
+"""GeoInsight API. Run: uvicorn aereo.api:app --port 18130."""
 from __future__ import annotations
 import asyncio
 from collections import OrderedDict, deque
@@ -134,7 +134,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         engine.dispose()
 
     application = FastAPI(
-        title='Aereo Geospatial File Measurement API',
+        title='GeoInsight API',
         description='KML, zipped Shapefile, GeoJSON and KMZ measurement with transparent CRS and quality diagnostics',
         version='0.1.0', lifespan=lifespan,
     )

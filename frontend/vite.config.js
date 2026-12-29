@@ -7,6 +7,8 @@ export default defineConfig({
   // The design prototypes have their own packages, so only the application is scanned for dependencies.
   optimizeDeps: { entries: ['index.html'] },
   build: {
+    // The licence texts of all bundled libraries, served at /licenses.md.
+    license: { fileName: 'licenses.md' },
     // The map library is one module of 990 kB that cannot be divided. It loads only when a map is drawn. Every
     // other chunk has to stay under 500 kB, which `npm run size` checks.
     chunkSizeWarningLimit: 1000,

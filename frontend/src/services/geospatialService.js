@@ -1,5 +1,5 @@
 import { csvCell } from './csvCell.mjs';
-/** The Aereo assessment API is proxied by Vite in development and same-origin in production. */
+/** The GeoInsight API is proxied by Vite in development and same-origin in production. */
 const ROOT = '/api/files/';
 const MAX_BYTES = 10 * 1024 * 1024;
 const SUPPORTED_FORMAT = /\.(kml|zip|geojson|kmz)$/i;
