@@ -805,27 +805,10 @@ The design work used Impeccable 4.13.21, Emil Kowalski's design skills, Anthropi
 
 ### Run locally
 
-Use throwaway databases only. Never point these commands at production. Start with the test database, from the repository root:
-
-```bash
-docker run -d --name geoinsight-v4-testdb -e POSTGRES_USER=geouser -e POSTGRES_PASSWORD=geopass -e POSTGRES_DB=geoinsight_v4_dev -p 127.0.0.1:5433:5432 postgis/postgis:16-3.4
-```
-
-If port 5433 is already used by the project's normal `geoasset_db` container, choose another port here and in `DATABASE_URL`.
-
 GeoInsight API, in its own terminal (uses local SQLite under `.aereo/`):
 
 ```bash
 python -m uvicorn aereo.api:app --host 127.0.0.1 --port 18130
-```
-
-GeoAsset Tracker API, in its own terminal:
-
-```bash
-export POSTGRES_USER=geouser POSTGRES_PASSWORD=geopass POSTGRES_DB=geoinsight_v4_dev
-export DATABASE_URL=postgresql://geouser:geopass@127.0.0.1:5433/geoinsight_v4_dev SECRET_KEY=local-development-only
-python -m alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Frontend, in its own terminal:

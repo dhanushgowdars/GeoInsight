@@ -1,5 +1,7 @@
 # What the interface uses from the backend
 
+> GeoAsset Tracker moved to [its own repository](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform) after `v4.0.0`. Rows about it describe that version.
+
 This maps every part of the V4 pages to the API that supplies it. Measure (`/geospatial`) comes first, then each analysis page. The backend is unchanged. All measured values, totals, warnings and reports come from its responses; the page only formats, sorts and draws them.
 
 ## Requests

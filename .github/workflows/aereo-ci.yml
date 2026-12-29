@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feature/aereo-geospatial-measurements
   pull_request:
   workflow_dispatch:
 
@@ -40,60 +39,6 @@ jobs:
 
       - name: Run GeoInsight API and GIS tests
         run: python -m pytest aereo_tests -q
-
-  integration:
-    name: PostGIS migrations and integration tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgis:
-        image: postgis/postgis:16-3.4
-        env:
-          # Disposable, job-local database. Never point this at a real server.
-          POSTGRES_USER: geouser
-          POSTGRES_PASSWORD: geopass
-          POSTGRES_DB: geoasset_test
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -h 127.0.0.1 -U geouser -d geoasset_test"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-    env:
-      TEST_DATABASE_URL: postgresql://geouser:geopass@127.0.0.1:5433/geoasset_test
-    steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          cache: pip
-          cache-dependency-path: |
-            requirements.txt
-            aereo-requirements.txt
-
-      - name: Install backend dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt -r aereo-requirements.txt
-
-      - name: Verify migrations on an empty database
-        env:
-          TESTING: '1'
-          TEST_DATABASE_URL: postgresql://geouser:geopass@127.0.0.1:5433/migrations_test
-          PGPASSWORD: geopass
-        run: |
-          psql -h 127.0.0.1 -p 5433 -U geouser -d geoasset_test -c 'CREATE DATABASE migrations_test'
-          alembic upgrade head
-          alembic check
-          alembic downgrade base
-          alembic upgrade head
-
-      - name: Run PostGIS integration tests
-        run: python -m pytest tests -q
 
   frontend:
     name: React lint and production build
@@ -131,7 +76,6 @@ jobs:
             src/pages/Geospatial/surveyEvidence.test.mjs \
             src/pages/Geospatial/geodesic.test.mjs \
             src/services/csvCell.test.mjs \
-            src/services/everyPage.test.mjs \
             src/pages/Quality/faultOf.test.mjs
 
       - name: Lint frontend

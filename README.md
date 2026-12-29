@@ -13,7 +13,7 @@ It is a FastAPI service with a REST API, and a React map application on top of i
 > [!NOTE]
 > **There is no public demo at the moment.** You can [run GeoInsight on your computer](#run-it) in a few minutes; the examples are included. The earlier demo of V2 is no longer available.
 
-**Contents:** [Five workspaces](#five-workspaces) · [What is behind it](#what-is-behind-it) · [Architecture](#architecture) · [How it measures](#how-it-measures) · [Test results](#test-results) · [Run it](#run-it) · [Demonstration](#demonstration) · [REST API](#rest-api) · [Limits](#limits) · [This repository](#this-repository)
+**Contents:** [Five workspaces](#five-workspaces) · [What is behind it](#what-is-behind-it) · [Architecture](#architecture) · [How it measures](#how-it-measures) · [Test results](#test-results) · [Run it](#run-it) · [Demonstration](#demonstration) · [REST API](#rest-api) · [Limits](#limits) · [About the project](#about-the-project)
 
 ## Five workspaces
 
@@ -130,8 +130,7 @@ Run on 29 December 2026 on this version, with the production build:
 | Suite | Result |
 |---|---|
 | GeoInsight API and geometry, `aereo_tests` | 182 passed |
-| Platform API on PostgreSQL 16 with PostGIS, `tests` | 46 passed |
-| Frontend unit tests | 63 passed |
+| Frontend unit tests | 58 passed |
 | Browser: Measure, all file formats and exports, errors, offline map, phone | 163 passed in each engine |
 | Browser: Compare, Routes, Quality, Topology | 382 passed in each engine |
 | Browser: guide, including every number it states | 74 passed in each engine |
@@ -148,7 +147,7 @@ python -m pytest aereo_tests -q
 cd frontend && npm ci && node --test src/pages/*/*.test.mjs src/services/*.test.mjs && npm run lint && npm run build && npm run size
 ```
 
-The browser checks need [Playwright](https://playwright.dev) and a running application, for example `node tools/verify-analysis.cjs http://localhost:18140` from `frontend/`. The tests in `tests/` need PostGIS; see the [platform's document](docs/SPATIAL_ASSET_MANAGEMENT_PLATFORM.md).
+The browser checks need [Playwright](https://playwright.dev) and a running application, for example `node tools/verify-analysis.cjs http://localhost:18140` from `frontend/`.
 
 ## Run it
 
@@ -253,23 +252,13 @@ A reply of 201 means that the file was stored, not that every feature could be m
 - **Maps.** Satellite imagery and terrain are built in for the areas of the Nugu and 100 m square examples. Elsewhere they come from public services, and their quality and availability vary.
 - Results stored before V3 have no geodesic value.
 
-## This repository
-
-It holds two applications in one React build. The Docker image serves only GeoInsight.
-
-| | GeoInsight | GeoAsset Tracker |
-|---|---|---|
-| Purpose | Measure and check geospatial files | Keep a list of assets and their places for each user |
-| Backend | `aereo.api`, no login | `app.main`, login with roles |
-| Database | SQLite or PostgreSQL | PostgreSQL with PostGIS |
-| Addresses | `/geospatial` and below | `/`, `/dashboard`, `/assets` and others |
-| Documentation | This file | [Spatial Asset Management Platform](docs/SPATIAL_ASSET_MANAGEMENT_PLATFORM.md) |
-
-The Tracker was there first. It keeps its earlier design, and [moves to a repository of its own](docs/V4_FRONTEND_ROADMAP.md#release-and-repository-separation) after this release.
+## About the project
 
 ### Origin
 
 GeoInsight began in October 2026 as an internship assignment, a geospatial file measurement API set by Aereo. Versions 2 to 4 were developed independently from it. GeoInsight is not a product of Aereo. The Python package is still called `aereo`, because its name is part of commands, settings and stored data. The [earlier documents](docs/history/README.md) are kept.
+
+Until V4 this repository also held [GeoAsset Tracker](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), an asset management application that is now a project of its own. The tag `v4.0.0` is the last version with both.
 
 ### Versions
 
