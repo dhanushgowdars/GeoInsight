@@ -704,7 +704,9 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 
 **Going back.** Reverting the merge `9165fbd` brings the Tracker back, and `v4.0.0` always has everything. No step touches a database.
 
-**Open in the Tracker.** Some of its API addresses do not check who is asking. They are listed in `docs/KNOWN_ISSUES.md` of its repository, and must be fixed before it is deployed. GeoInsight does not contain that code.
+**Authorization in the Tracker.** Its original API had five gaps in who may read what. They and their correction are recorded in `docs/KNOWN_ISSUES.md` of its repository. GeoInsight does not contain that code.
+
+**Development of GeoInsight is complete.**
 
 **Decided as well.** The Tracker is not redesigned. The old Render service stays as it is; automatic deployment is off there. Internal names such as `aereo/` stay.
 
