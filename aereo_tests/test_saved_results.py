@@ -20,9 +20,13 @@ def calculated():
 
 
 def same(saved, now, where):
-    """Everything is equal. Numbers may differ in the last digits, because PROJ and GEOS versions differ."""
+    """Everything is equal, apart from the last digits of numbers.
+
+    Geodesic values depend on the processor: the C library has several versions of sine and cosine, and with the same
+    packages an area came out up to 0.0001 m2 different on another machine. They may differ by 0.001 (m2, m or %).
+    """
     if isinstance(now, float) or isinstance(saved, float):
-        assert saved == pytest.approx(now, rel=1e-9, abs=1e-6), where
+        assert saved == pytest.approx(now, rel=1e-9, abs=1e-3 if '.geodesic_' in where else 1e-6), where
         return
     assert type(saved) is type(now), where
     if isinstance(now, dict):

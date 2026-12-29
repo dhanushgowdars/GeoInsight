@@ -75,7 +75,7 @@ Someone could still keep the server busy. The website and saved examples would g
 
 The results of all examples are about 150 KB compressed, in `frontend/public/saved/`.
 
-- [`make_saved_results.py`](../frontend/tools/make_saved_results.py) makes them with the real backend. A test calculates them again in CI and fails if a number differs by more than rounding.
+- [`make_saved_results.py`](../frontend/tools/make_saved_results.py) makes them with the real backend. A test calculates them again in CI and fails if a number differs by more than rounding. Geodesic values may differ by 0.001 m² there, because their last digits depend on the processor.
 - The page says **"Saved result, calculated earlier with GeoInsight 4.0.0"** and offers **Calculate live**. Afterwards it says **"Calculated live on the server"**. While a saved result is open, the header shows **"Saved result"**.
 - Exports of a saved example start a live calculation first, except the CSV of measurements, which the browser writes itself.
 - The samples with known answers always run live. Their message says "the server returned the same values just now", so it must stay true.
