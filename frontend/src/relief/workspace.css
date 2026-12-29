@@ -89,6 +89,39 @@
     height: 20px;
     margin-top: 2px;
   }
+  p.saved-note.saved-note {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--soft);
+  }
+  .saved-note svg {
+    flex: none;
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  .saved-note .text {
+    min-height: 0;
+    font-size: inherit;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .saved-tag {
+    flex: none;
+    align-self: center;
+    padding: 5px 10px;
+    border: 1px dashed color-mix(in srgb, currentColor 60%, transparent);
+    border-radius: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  p.public-note.public-note {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--soft);
+  }
   .caption-actions {
     display: flex;
     gap: 20px;
@@ -388,6 +421,13 @@
     }
   }
   @media (max-width: 760px) {
+    /* The header is full on a phone, so the mark stands below it, across from the map controls. */
+    .saved-tag {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: var(--edge);
+      background: var(--night);
+    }
     .scrim {
       background:
         linear-gradient(

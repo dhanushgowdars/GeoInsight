@@ -27,7 +27,9 @@ import { creditFor } from '../map/credits';
 import { CommandMenu } from '../ui/CommandMenu';
 import { SearchKeys } from '../ui/SearchKeys';
 import { SwitchRow } from '../ui/controls';
-import { Notice, Problem, Working } from '../ui/feedback';
+import { server } from '../../services/server';
+import { Notice, Problem, Saving, Working } from '../ui/feedback';
+import { PublicNote, SavedTag } from '../ui/SavedNote';
 import { MapControls } from '../ui/MapControls';
 import { ScaleBar } from '../ui/ScaleBar';
 import { GroundNote, SlowNote } from '../ui/MapNotes';
@@ -115,6 +117,7 @@ export function Workspace({
 
   const choose = useCallback(role => {
     target.current = role;
+    server.wake();
     input.current?.click();
   }, []);
   // A file dropped on a page with two inputs goes to the half of the page it was dropped on.
@@ -326,6 +329,7 @@ export function Workspace({
                   {slots.slice(1)}
                 </div>
               ))}
+            <SavedTag saved={work.saved} />
             <span className="gap" />
             <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
               <MagnifyingGlass weight="bold" />
@@ -422,6 +426,7 @@ export function Workspace({
                       </button>
                       {!phone && <span>or drop a file anywhere on the page. KML, KMZ, GeoJSON or zipped Shapefile, up to 10 MB.</span>}
                     </p>
+                    <PublicNote />
                   </>
                 )}
               </section>
@@ -435,6 +440,7 @@ export function Workspace({
             </p>
           )}
           {open && work.busy && <Working className="toast" name={work.busy.filename} stage={work.busy.stage} onCancel={work.cancel} />}
+          {work.preparing && !work.busy && <Saving onCancel={work.stopSaving} />}
           {work.problem && (
             <Problem action={work.problem.again && { label: 'Try again', run: work.tryAgain }} onDismiss={() => work.setProblem(null)}>
               {work.problem.text}

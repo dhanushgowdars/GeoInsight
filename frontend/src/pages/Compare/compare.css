@@ -101,7 +101,7 @@
     color: var(--ink);
     margin-left: 5px;
   }
-  .bar {
+  .bar:not(.working > .bar) {
     display: flex;
     gap: 2px;
     height: 40px;

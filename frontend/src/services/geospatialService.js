@@ -1,18 +1,13 @@
+import { explain } from './connection.mjs';
 import { csvCell } from './csvCell.mjs';
-/** The GeoInsight API is proxied by Vite in development and same-origin in production. */
+import { server } from './server';
 const ROOT = '/api/files/';
 const MAX_BYTES = 10 * 1024 * 1024;
 const SUPPORTED_FORMAT = /\.(kml|zip|geojson|kmz)$/i;
 
-/** Reaches the API. A lost connection becomes a sentence people can act on, and stays separate from a cancelled request. */
-async function request(url, options) {
-  try {
-    return await fetch(url, options);
-  } catch (exception) {
-    if (exception?.name === 'AbortError') throw exception;
-    throw Object.assign(new Error('The measurement server could not be reached. Check your connection, then try again.'), { retry: true });
-  }
-}
+const { request } = server;
+// A large file takes more than a minute on a small server.
+const UPLOAD_LIMIT = 300_000;
 
 async function check(response) {
   if (response.ok) return response;
@@ -31,7 +26,12 @@ async function check(response) {
   throw Object.assign(new Error(message), { status: response.status, retry: response.status === 429 || response.status >= 500 });
 }
 
-const unwrap = async response => (await check(response)).json();
+/** The connection can also break while the answer is read. */
+const read = promise =>
+  promise.catch(exception => {
+    throw explain(exception);
+  });
+const unwrap = async response => read((await check(response)).json());
 
 export async function uploadDataset(file, signal) {
   if (!file) throw new Error('Select a KML, zipped Shapefile, GeoJSON or KMZ file first.');
@@ -40,7 +40,7 @@ export async function uploadDataset(file, signal) {
   if (file.size > MAX_BYTES) throw new Error('This file is larger than 10 MB. Split it into smaller files, then try again.');
   const form = new FormData();
   form.append('file', file);
-  const response = await request(ROOT, { method: 'POST', body: form, signal });
+  const response = await request(ROOT, { method: 'POST', body: form, signal }, UPLOAD_LIMIT);
   return unwrap(response);
 }
 
@@ -100,7 +100,7 @@ export async function analyse(kind, body, signal) {
 /** A file the API prepares, for example the survey PDF. */
 export async function getDocument(id, path, signal) {
   const response = await request(`${ROOT}${encodeURIComponent(id)}/${path}`, { signal });
-  return (await check(response)).blob();
+  return read((await check(response)).blob());
 }
 
 /** Real files that go through the same upload API as any other file. */
@@ -132,7 +132,10 @@ export const EXAMPLE_DATASETS = [
 ];
 
 export async function sampleAsFile(sample, signal) {
-  const response = await request(sample.path, { signal });
+  // Samples come with the pages, not from the API.
+  const response = await fetch(sample.path, { signal }).catch(exception => {
+    throw explain(exception);
+  });
   if (!response.ok) throw new Error('Could not load sample dataset.');
   const blob = await response.blob();
   return new File([blob], sample.file, { type: sample.type });

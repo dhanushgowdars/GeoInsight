@@ -48,7 +48,7 @@ export function verifyReportIdentity(report, metadata) {
 
 export async function retrieveVerificationReport(metadata, { signal, fetcher = fetch } = {}) {
   const response = await fetcher(reportUrl(metadata?.id), { signal, cache: 'no-store' });
-  if (!response.ok) throw new Error(`Verification report unavailable (HTTP ${response.status}).`);
+  if (!response.ok) throw Object.assign(new Error(`Verification report unavailable (HTTP ${response.status}).`), { status: response.status });
   const contentType = response.headers?.get?.('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) throw new Error('Expected JSON verification report.');
   const lengthHeader = Number(response.headers?.get?.('content-length') || 0);

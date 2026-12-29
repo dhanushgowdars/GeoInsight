@@ -1,7 +1,12 @@
 import { defineConfig } from 'vite';
+import process from 'node:process';
 import react from '@vitejs/plugin-react';
 
 // Development-only reverse proxy. Production serves FastAPI and React under one origin.
+// On Vercel the pages have no API of their own, so a build without its address would look fine and measure nothing.
+if (process.env.VERCEL && !/^https:\/\/[^/]+\/?$/.test(process.env.VITE_API_BASE_URL || ''))
+  throw new Error('Set VITE_API_BASE_URL to the address of the GeoInsight API, for example https://example.onrender.com');
+
 export default defineConfig({
   plugins: [react()],
   // The design prototypes have their own packages, so only the application is scanned for dependencies.

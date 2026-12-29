@@ -277,8 +277,8 @@ export default function Topology() {
       label: 'Topology report',
       format: 'JSON',
       detail: 'The server’s result and the source files',
-      save: async signal => {
-        await saveResult('geoinsight-topology-result.json', result, files, SOURCES, signal);
+      save: async (signal, now) => {
+        await saveResult('geoinsight-topology-result.json', now.result, now.files, SOURCES, signal);
         return 'Topology report saved as JSON.';
       },
     },
@@ -287,8 +287,8 @@ export default function Topology() {
       label: 'Findings map',
       format: 'GeoJSON',
       detail: boundary.length ? 'Overlaps, gaps and areas outside' : 'Every overlap as a shape',
-      save: async () => {
-        saveJson(result.geojson, 'geoinsight-topology.geojson');
+      save: async (_, now) => {
+        saveJson(now.result.geojson, 'geoinsight-topology.geojson');
         return 'Findings map saved as GeoJSON.';
       },
     },

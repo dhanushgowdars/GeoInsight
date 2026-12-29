@@ -1,4 +1,5 @@
 import { BookOpen, CirclesThreePlus, Code, GitDiff, Path, Ruler, SealCheck } from '@phosphor-icons/react';
+import { API_DOCS_URL } from '../../services/server';
 
 /** The workspaces, each with the address it has always had. */
 export const WORKSPACES = [
@@ -10,4 +11,4 @@ export const WORKSPACES = [
 ];
 const GUIDE = { key: 'guide', to: '/geospatial/guide', label: 'Guide', detail: 'Methods, limits and a walkthrough', icon: BookOpen };
 export const TOOLS = [...WORKSPACES, GUIDE];
-export const API_DOCS = { href: '/docs', label: 'API documentation', detail: 'Opens in a new tab', icon: Code };
+export const API_DOCS = { href: API_DOCS_URL, label: 'API documentation', detail: 'Opens in a new tab', icon: Code };

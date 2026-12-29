@@ -280,8 +280,8 @@ export default function Routes() {
       label: 'Route report',
       format: 'JSON',
       detail: 'The server’s result and both source files',
-      save: async signal => {
-        await saveResult('geoinsight-routes-result.json', result, files, SOURCES, signal);
+      save: async (signal, now) => {
+        await saveResult('geoinsight-routes-result.json', now.result, now.files, SOURCES, signal);
         return 'Route report saved as JSON.';
       },
     },
@@ -290,8 +290,8 @@ export default function Routes() {
       label: 'Parts inside zones',
       format: 'GeoJSON',
       detail: 'Every crossing as a line with its length',
-      save: async () => {
-        saveJson(result.intersection_geojson, 'geoinsight-routes.geojson');
+      save: async (_, now) => {
+        saveJson(now.result.intersection_geojson, 'geoinsight-routes.geojson');
         return 'Parts inside zones saved as GeoJSON.';
       },
     },

@@ -11,8 +11,11 @@ export function readRecent() {
   }
 }
 
-export function addRecent({ id, filename, created_at }) {
-  const list = [{ id, filename, created_at }, ...readRecent().filter(item => item.id !== id)].slice(0, LIMIT);
+export const addRecent = ({ id, filename, created_at }) => keep([{ id, filename, created_at }, ...readRecent().filter(item => item.id !== id)].slice(0, LIMIT));
+/** Takes a file off the list once the server no longer has its result. */
+export const removeRecent = id => keep(readRecent().filter(item => item.id !== id));
+
+function keep(list) {
   try {
     localStorage.setItem(KEY, JSON.stringify(list));
   } catch {

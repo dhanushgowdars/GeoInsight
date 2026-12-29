@@ -21,6 +21,7 @@ import {
   X,
 } from '@phosphor-icons/react';
 import { EXAMPLE_DATASETS } from '../../services/geospatialService';
+import { server } from '../../services/server';
 import { compact, fixed, num } from '../../relief/lib/geo';
 import { gridOf } from '../../relief/lib/explain';
 import { useCalm, useDrop, useMedia, usePhone, useResize, useShortcuts } from '../../relief/lib/hooks';
@@ -32,10 +33,11 @@ import { creditFor } from '../../relief/map/credits';
 import { CommandMenu } from '../../relief/ui/CommandMenu';
 import { SearchKeys } from '../../relief/ui/SearchKeys';
 import { Choice, SwitchRow } from '../../relief/ui/controls';
-import { DropTarget, Notice, Problem, Working } from '../../relief/ui/feedback';
+import { DropTarget, Notice, Problem, Saving, Working } from '../../relief/ui/feedback';
 import { MapControls } from '../../relief/ui/MapControls';
 import { GroundNote, SlowNote } from '../../relief/ui/MapNotes';
 import { MarkDefs } from '../../relief/ui/MarkDefs';
+import { PublicNote, SavedNote, SavedTag } from '../../relief/ui/SavedNote';
 import { Sheet } from '../../relief/ui/Sheet';
 import { Thumb } from '../../relief/ui/Thumb';
 import { Tips } from '../../relief/ui/Tip';
@@ -99,7 +101,10 @@ export default function Measure() {
     view3d = useGround(items, !open),
     { ground, look, setLook, light, sketch, height, ready } = view3d,
     chooseGround = view3d.choose;
-  const choose = useCallback(() => input.current?.click(), []),
+  const choose = useCallback(() => {
+      server.wake();
+      input.current?.click();
+    }, []),
     over = useDrop(work.upload);
   const worst = useMemo(() => Math.max(...items.map(item => Math.abs(item.percent ?? 0)), 1e-9), [items]),
     colours = useMemo(() => coloursFor(layers), [layers]),
@@ -433,6 +438,7 @@ export default function Measure() {
               </Menu.Portal>
             </Menu.Root>
           )}
+          <SavedTag saved={dataset?.saved} />
           <span className="gap" />
           <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
             <MagnifyingGlass weight="bold" />
@@ -543,6 +549,7 @@ export default function Measure() {
                   )}
                 </div>
               )}
+              {!busy && <PublicNote />}
             </section>
           ) : selected ? (
             !panelOpen && (
@@ -573,6 +580,7 @@ export default function Measure() {
                 )}
                 .
               </p>
+              {dataset.sample && <SavedNote saved={dataset.saved} busy={Boolean(busy)} onLive={work.live} />}
               <div className="caption-actions">
                 {flagged.length > 0 && (
                   <button
@@ -656,6 +664,7 @@ export default function Measure() {
 
         {credit && <p className="credit">{credit}</p>}
         {open && busy && <Working className="toast" name={busy.filename} stage={busy.stage} onCancel={work.cancel} />}
+        {work.preparing && !busy && <Saving onCancel={work.stopSaving} />}
         {work.problem && (
           <Problem action={work.problem.again && { label: 'Try again', run: work.retry }} onDismiss={() => work.setProblem(null)}>
             {work.problem.text}
