@@ -1,10 +1,11 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **M0 to M6, the asset fault of M7, and M8 are complete, and the owner has approved the design. What remains is the [release and the separation into two repositories](#release-and-repository-separation).** The redesign of GeoAsset Tracker that M7 once included is no longer planned. The last record is [Guide and release](#guide-and-release-m6-to-m8) in section 7. Sections 1 to 3 describe V3 as it was measured.
+Status: **M0 to M6, the asset fault of M7, and M8 are complete, and the owner has approved the design. V4 is released as `v4.0.0`, and the [separation into two repositories](#release-and-repository-separation) is finished.** Only a deployment is open, and it needs a decision of the owner. The redesign of GeoAsset Tracker that M7 once included is no longer planned. The last record is [Guide and release](#guide-and-release-m6-to-m8) in section 7. Sections 1 to 3 describe V3 as it was measured.
 
 | | |
 |---|---|
-| Stable baseline | `v3.0.0` = `main` = `d3fc5b8258ad27f72beac582480922e17ff96944` |
+| Released | `v4.0.0` = `e0e117e8614bd7bada969ae8a87a628bfaf80176`, 29 December 2026 |
+| Baseline of the design work | `v3.0.0` = `d3fc5b8258ad27f72beac582480922e17ff96944` |
 | V4 branch | `design/geoinsight-v4`, created from `v3.0.0` |
 | Baseline tests | 276 passing: 182 GeoInsight API, 46 PostGIS platform, 48 frontend |
 | Baseline captured | 28 December 2026, Chromium, 1440 × 900 desktop and an emulated phone |
@@ -684,7 +685,7 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 
 | | GeoInsight | GeoAsset Tracker |
 |---|---|---|
-| Repository | This one, later renamed `GeoInsight`. Keeps its history, tags and pull requests. | New: `GeoAsset-Tracker-Platform`. Starts with the original Tracker commits up to `48b34e7`; later Tracker changes are brought over. |
+| Repository | This one, now called [`GeoInsight`](https://github.com/dhanushgowdars/GeoInsight). Keeps its history, tags and pull requests. | New: `GeoAsset-Tracker-Platform`, private at the moment. Starts with the original Tracker commits up to `48b34e7`; later Tracker changes are brought over. |
 | Backend | `aereo/`, `app/services/geospatial/` (path unchanged) | The rest of `app/`, `alembic/` |
 | Frontend | Five workspaces, guide, `relief/`, prototypes, browser checks | Login, dashboard, assets, map, settings |
 | Tests | `aereo_tests/` | `tests/` |
@@ -694,14 +695,16 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 |---|---|---|
 | R1. Clean up pull request 4: assistant files, notices, branding, deployment guide | Claude | Done |
 | R2. Walk through V4, merge pull request 4 with a **merge commit** | Owner | Merged 29 December 2026 as `e0e117e` |
-| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude checked `e0e117e`; owner publishes the tag | Checked: same files as the tested `4e652ea` |
+| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude, owner | Done: `v4.0.0` is `e0e117e`, the same files as the tested `4e652ea` |
 | R4. Create the Tracker repository | Owner | Done: [`GeoAsset-Tracker-Platform`](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform) |
 | R5. Push the Tracker, CI passes there | Claude | Done: `a376566`, 51 backend and 5 frontend tests |
-| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner merges | In review |
-| R7. Rename this repository, then update links and commands | Owner, then Claude | Open |
+| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner | Merged 29 December 2026 as `9165fbd`. CI passes on `main`. |
+| R7. Rename this repository, then update links and commands | Owner, then Claude | Done |
 | R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT.md)) | Owner decides | Prepared, not deployed |
 
-**Going back.** Until R6 this repository holds both applications. After it, reverting that one merge brings the Tracker back, and `v4.0.0` always has everything. No step touches a database.
+**Going back.** Reverting the merge `9165fbd` brings the Tracker back, and `v4.0.0` always has everything. No step touches a database.
+
+**Open in the Tracker.** Some of its API addresses do not check who is asking. They are listed in `docs/KNOWN_ISSUES.md` of its repository, and must be fixed before it is deployed. GeoInsight does not contain that code.
 
 **Decided as well.** The Tracker is not redesigned. The old Render service stays as it is; automatic deployment is off there. Internal names such as `aereo/` stay.
 

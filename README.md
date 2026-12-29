@@ -1,6 +1,6 @@
 # GeoInsight
 
-[![CI](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/actions/workflows/aereo-ci.yml/badge.svg?branch=main)](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/actions/workflows/aereo-ci.yml)
+[![CI](https://github.com/dhanushgowdars/GeoInsight/actions/workflows/aereo-ci.yml/badge.svg?branch=main)](https://github.com/dhanushgowdars/GeoInsight/actions/workflows/aereo-ci.yml)
 
 **A geospatial analysis and survey intelligence platform for spatial measurements, geographic comparisons, route analysis, survey validation and topology analysis.**
 
@@ -156,11 +156,11 @@ The browser checks need [Playwright](https://playwright.dev) and a running appli
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). These commands work in PowerShell, macOS and Linux.
 
 ```bash
-git clone https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform.git
+git clone https://github.com/dhanushgowdars/GeoInsight.git
 ```
 
 ```bash
-cd Spatial-Asset-Management-Platform
+cd GeoInsight
 ```
 
 ```bash
@@ -258,15 +258,15 @@ A reply of 201 means that the file was stored, not that every feature could be m
 
 GeoInsight began in October 2026 as an internship assignment, a geospatial file measurement API set by Aereo. Versions 2 to 4 were developed independently from it. GeoInsight is not a product of Aereo. The Python package is still called `aereo`, because its name is part of commands, settings and stored data. The [earlier documents](docs/history/README.md) are kept.
 
-Until V4 this repository also held [GeoAsset Tracker](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), an asset management application that is now a project of its own. The tag `v4.0.0` is the last version with both.
+Until V4 this repository was called `Spatial-Asset-Management-Platform` and also held GeoAsset Tracker, an asset management application. That is now a project of its own, in the repository [`GeoAsset-Tracker-Platform`](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), which is private at the moment. The tag `v4.0.0` is the last version with both.
 
 ### Versions
 
 
 | Version | State |
 |---|---|
-| V2 | Tag [`v2.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v2.0.0). It ran on the first public demo, which is no longer available. |
-| V3 | Tag [`v3.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v3.0.0): geodesic values and corrections. |
-| V4 | Tag `v4.0.0`: new interface on the unchanged V3 backend. `main` is the same application without GeoAsset Tracker. |
+| V2 | Tag [`v2.0.0`](https://github.com/dhanushgowdars/GeoInsight/tree/v2.0.0). It ran on the first public demo, which is no longer available. |
+| V3 | Tag [`v3.0.0`](https://github.com/dhanushgowdars/GeoInsight/tree/v3.0.0): geodesic values and corrections. |
+| V4 | Tag [`v4.0.0`](https://github.com/dhanushgowdars/GeoInsight/tree/v4.0.0): new interface on the unchanged V3 backend. `main` is the same application without GeoAsset Tracker. |
 
 More: [changelog](CHANGELOG.md) · [V4 design and test record](docs/V4_FRONTEND_ROADMAP.md) · [earlier documents](docs/history/README.md) · [third-party notices](THIRD_PARTY_NOTICES.md) · [MIT licence](LICENSE)
