@@ -1,0 +1,304 @@
+/* Compare: the maps fill the page and the answer sits under them, with both footprints on one scale. */
+.relief .compare {
+  &[data-open] .scrim {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--shade) 92%, transparent),
+      color-mix(in srgb, var(--shade) 84%, transparent) 52px,
+      transparent 116px
+    );
+  }
+  &[data-open] .scrim::after {
+    display: none;
+  }
+  .dock {
+    padding: 8px 20px 16px;
+  }
+  .dock[data-shut] {
+    padding-block: 6px;
+  }
+  .dock-bar {
+    padding-right: 34px;
+  }
+  .dock-title {
+    margin-left: 12px;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-main[hidden] {
+    display: none;
+  }
+  .metrics h3 {
+    margin: 18px 0 2px;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .metrics dt small {
+    display: block;
+    font-size: 13px;
+    line-height: 1.3;
+    color: var(--soft);
+  }
+  .metrics dt {
+    min-width: 0;
+  }
+  .metrics .values div {
+    padding-block: 5px;
+  }
+  /* The second map fades in once it has something to show, instead of flashing an empty ground. */
+  .map + .map {
+    transition: opacity 0.2s var(--out);
+  }
+  .map + .map[aria-busy='true'] {
+    opacity: 0;
+  }
+  .dock-main {
+    display: grid;
+    grid-template-columns: minmax(300px, 5fr) 8fr;
+    gap: 40px;
+    align-items: start;
+    padding-top: 12px;
+  }
+  .ruler {
+    margin: 0;
+    padding-top: 2px;
+  }
+  .ruler .span {
+    display: flex;
+    gap: 2px;
+    font-size: 13.5px;
+  }
+  .ruler .span > * {
+    flex: 0 1 0;
+    min-width: 0;
+  }
+  .ruler .span p {
+    border: 1.5px solid var(--cream);
+    border-style: dashed;
+    border-bottom: 0;
+    height: 26px;
+    margin-bottom: 4px;
+    padding-left: 10px;
+    white-space: nowrap;
+  }
+  .ruler .span[data-low] p {
+    border: 1.5px solid var(--white);
+    border-top: 0;
+    margin: 4px 0 0;
+    display: flex;
+    align-items: end;
+  }
+  .ruler .span span {
+    position: relative;
+    color: var(--text);
+  }
+  .ruler .span b {
+    color: var(--ink);
+    margin-left: 5px;
+  }
+  .bar {
+    display: flex;
+    gap: 2px;
+    height: 40px;
+  }
+  .bar .swatch {
+    flex: 0 1 0;
+    width: auto;
+    min-width: 5px;
+    height: 100%;
+    border-radius: 3px;
+    transition: opacity 0.15s ease;
+  }
+  .bar .swatch[data-mark='hatch'] {
+    background: repeating-linear-gradient(135deg, var(--c) 0 2px, transparent 2px 8px), var(--in);
+  }
+  .bar .swatch[data-mark='cross'] {
+    background:
+      linear-gradient(var(--c) 1.5px, transparent 1.5px) 0 3px / 100% 9px,
+      linear-gradient(90deg, var(--c) 1.5px, transparent 1.5px) 3px 0 / 9px 100%,
+      var(--in);
+  }
+  .bar:has([aria-pressed='true']) .swatch:not([aria-pressed='true'], [data-over]) {
+    opacity: 0.4;
+  }
+  .bar [data-over] {
+    outline: 2px solid var(--white);
+    outline-offset: 1px;
+  }
+  .ruler ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    margin-top: 14px;
+    font-size: 14px;
+  }
+  .ruler li {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .ruler li b {
+    font-weight: 600;
+  }
+  .ruler > .soft {
+    margin-top: 6px;
+    font-size: 13px;
+    text-wrap: pretty;
+  }
+  .ruler li small {
+    color: var(--soft);
+    font-size: 13px;
+  }
+  /* The second map is seen only right of the divider, so its waiting line stands there. */
+  &[data-view='swipe'] .map-wait {
+    margin-left: 25%;
+  }
+  .pane-name {
+    position: absolute;
+    top: 76px;
+    left: var(--split);
+    margin-left: 26px;
+    max-width: 30vw;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--night) 96%, transparent);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .pane-name span {
+    font-weight: 400;
+    color: var(--text);
+    margin-left: 5px;
+  }
+  .pane-name[data-first] {
+    left: auto;
+    right: calc(100% - var(--split));
+    margin: 0 26px 0 0;
+  }
+  &[data-view='side'] .pane-name {
+    left: 50%;
+    margin-left: 14px;
+  }
+  &[data-view='side'] .pane-name[data-first] {
+    left: 20px;
+    right: auto;
+    margin: 0;
+  }
+  &[data-view='side']::before {
+    content: '';
+    position: absolute;
+    inset: 60px auto calc(var(--dock) + 12px) 50%;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--ink);
+    z-index: -1;
+  }
+  .divider {
+    position: absolute;
+    top: 60px;
+    bottom: calc(var(--dock) + 12px);
+    left: var(--split);
+    width: 44px;
+    margin-left: -22px;
+    cursor: ew-resize;
+    touch-action: none;
+    outline: 0;
+  }
+  .divider::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--ink);
+  }
+  .divider span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin: -22px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--night);
+    font-size: 20px;
+    transition: scale 0.14s var(--out);
+  }
+  .divider[data-held] span {
+    scale: 0.92;
+  }
+  .divider:focus-visible span {
+    box-shadow:
+      0 0 0 3px var(--night),
+      0 0 0 6px var(--white);
+  }
+  .top {
+    z-index: 2;
+  }
+  @media (max-width: 1080px) and (min-width: 761px) {
+    .dock-main {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+  }
+  @media (max-width: 760px) {
+    .dock-main {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .dock[data-shut] :is(.dock-title, .gap, .labelled) {
+      display: none;
+    }
+    .dock,
+    .dock[data-shut] {
+      padding: 0;
+    }
+    .dock-bar {
+      padding-right: 0;
+      margin-inline: -4px;
+    }
+    .dock-bar .gap {
+      display: none;
+    }
+    .dock-main {
+      padding-top: 6px;
+    }
+    .pane-name {
+      top: 118px;
+      max-width: 40vw;
+      font-size: 13px;
+      margin-left: 8px;
+      padding: 4px 9px;
+    }
+    .pane-name[data-first] {
+      margin-right: 8px;
+    }
+    .pane-name span {
+      display: none;
+    }
+    &[data-view='side'] .pane-name[data-first] {
+      left: 8px;
+    }
+    &[data-view='side'] .pane-name {
+      margin-left: 8px;
+    }
+    .ruler ul {
+      display: grid;
+      gap: 8px;
+    }
+    .ruler li small {
+      margin-left: auto;
+    }
+  }
+}

@@ -7,7 +7,7 @@ __pycache__/
 # Environment
 .env
 
-# Aereo local runtime: generated SQLite database and temporary state
+# Local runtime: generated SQLite database and temporary state
 /.aereo/
 /.coverage
 /htmlcov/
@@ -43,3 +43,13 @@ Thumbs.db
 coverage.xml
 .coverage.*
 *.log
+
+# Personal tools for coding assistants. Project guidance belongs in README.md and docs/.
+/.claude/
+/skills-lock.json
+
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+
+# Pictures of failed browser checks
+frontend/fail-*.png

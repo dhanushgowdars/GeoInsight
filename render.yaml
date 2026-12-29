@@ -1,0 +1,22 @@
+# Render Blueprint for a new GeoInsight service. It does nothing until someone creates a Blueprint from it.
+# See docs/DEPLOYMENT.md.
+services:
+  - type: web
+    name: geoinsight-app
+    runtime: docker
+    plan: free
+    dockerfilePath: ./aereo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PORT
+        value: "8000"
+      # Without this, results are lost whenever the service restarts.
+      - key: AEREO_DATABASE_URL
+        sync: false
+      # A free service has 512 MB of memory and a small share of one processor.
+      - key: AEREO_MAX_CONCURRENT_UPLOADS
+        value: "1"
+      - key: AEREO_MAX_CONCURRENT_ANALYSES
+        value: "1"

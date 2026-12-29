@@ -1,0 +1,284 @@
+/* Routes and zones: every route as a straight line to scale under the map. */
+.relief .routes {
+  &[data-open] .scrim {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--shade) 92%, transparent),
+      color-mix(in srgb, var(--shade) 84%, transparent) 52px,
+      transparent 116px
+    );
+  }
+  &[data-open] .scrim::after {
+    display: none;
+  }
+  .dock {
+    display: flex;
+    flex-direction: column;
+    max-height: min(var(--rise), 100% - 190px);
+    padding: 16px 0 6px;
+    overflow: clip;
+  }
+  .dock[data-shut] {
+    padding: 6px 0;
+  }
+  .dock[data-shut] .dock-top {
+    align-items: center;
+    padding-bottom: 0;
+  }
+  .dock[data-shut] .told h1 {
+    font-size: 19px;
+    letter-spacing: -0.015em;
+    -webkit-line-clamp: 1;
+  }
+  .dock[data-shut] :is(.told > :not(h1), .choice) {
+    display: none;
+  }
+  .dock-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 0 54px 8px 20px;
+  }
+  .told {
+    flex: 1;
+    min-width: 0;
+  }
+  .told p {
+    max-width: 90ch;
+  }
+  @media (min-width: 1200px) {
+    .dock:not([data-shut]) .told {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 18px;
+    }
+    .told h1 {
+      flex-basis: 100%;
+    }
+  }
+  .dock-side {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .lanes {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--grey-1) transparent;
+    overscroll-behavior: contain;
+  }
+  :is(.lane-head, .lane-row) {
+    display: grid;
+    grid-template-columns: minmax(130px, 220px) 1fr 92px 92px;
+    gap: 0 18px;
+    align-items: center;
+    padding: 0 12px;
+  }
+  .lane-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 30px;
+    color: var(--soft);
+    font-size: 13px;
+    background: var(--night);
+  }
+  .lane-head span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .lane-head .swatch:not(:first-child) {
+    margin-left: 12px;
+  }
+  :is(.lane-head, .lane-row) > :nth-child(n + 3) {
+    justify-content: flex-end;
+    text-align: right;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+  }
+  .lane-row {
+    min-height: 38px;
+    border-radius: 9px;
+    /* Room for the sticky line of names when the list scrolls to a row. */
+    scroll-margin: 32px 0 34px;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      opacity 0.15s ease;
+  }
+  .lane-row[data-over] {
+    background: var(--raised);
+  }
+  .lane-row[data-on] {
+    background: var(--press);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--white) 55%, transparent);
+  }
+  .lane-row[data-off] .lane {
+    opacity: 0.42;
+  }
+  .lane-row[data-off] {
+    color: var(--soft);
+  }
+  .lane-row > .lane-parts {
+    grid-column: 2 / -1;
+    display: flex;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0 0 8px -4px;
+  }
+  .lane-row .lane-parts button {
+    width: auto;
+    max-width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--coral) 20%, transparent);
+    font-size: 13.5px;
+    font-weight: 450;
+    transition: background 0.15s ease;
+  }
+  .lane-row .lane-parts [aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--night);
+  }
+  .lane-head small {
+    margin-left: 14px;
+    font-size: 13px;
+  }
+  .lanes-more {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 32px;
+    margin: 0 8px;
+    border-top: 1px solid var(--line);
+    font-size: 13.5px;
+    font-weight: 550;
+  }
+  .lanes-more svg {
+    font-size: 11px;
+  }
+  .lane-row button {
+    display: block;
+    width: 100%;
+    font-weight: 550;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lane-row b {
+    font-weight: 600;
+  }
+  .lane {
+    min-width: 0;
+    padding: 4px 0;
+  }
+  .lane svg {
+    display: block;
+    overflow: visible;
+  }
+  .lane small {
+    display: block;
+    color: var(--soft);
+    font-size: 12.5px;
+  }
+  .piece {
+    cursor: pointer;
+  }
+  .piece text {
+    fill: var(--night);
+    font-size: 12px;
+    font-weight: 600;
+    pointer-events: none;
+  }
+  .side-body h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 18px 0 4px;
+  }
+  .ends {
+    margin-inline: -10px;
+  }
+  .ends .soft {
+    padding: 6px 10px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lane-row:not([data-on]):hover {
+      background: var(--raised);
+    }
+  }
+  @media (max-width: 760px) {
+    .dock-in {
+      padding: 18px 0 calc(16px + env(safe-area-inset-bottom));
+    }
+    .dock[data-shut] .dock-top {
+      flex-direction: row;
+      min-height: 44px;
+    }
+    .dock[data-shut] .dock-side {
+      display: none;
+    }
+    .lane-row .lane-parts button {
+      min-height: 44px;
+    }
+    .lane-row > .lane-parts {
+      grid-row: 3;
+      grid-column: 1 / -1;
+      margin: 4px 0 0;
+    }
+    .told {
+      padding-right: 34px;
+    }
+    .dock-top {
+      flex-direction: column;
+      gap: 10px;
+      padding: 0 18px 10px;
+    }
+    .dock-side {
+      flex-wrap: wrap;
+      margin-left: -4px;
+    }
+    .lanes {
+      max-height: none;
+      overflow: visible;
+      padding: 0 8px;
+    }
+    .lane-head {
+      display: none;
+    }
+    .lane-row {
+      grid-template-columns: 1fr auto auto;
+      gap: 0 14px;
+      padding: 6px 10px 8px;
+    }
+    .lane-row > :nth-child(2) {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .lane-row button {
+      min-height: 44px;
+    }
+    .lane-row > :nth-child(3)::before {
+      content: 'In ';
+      color: var(--soft);
+      font-weight: 400;
+    }
+    .lane-row > :nth-child(4)::before {
+      content: 'Out ';
+      color: var(--soft);
+      font-weight: 400;
+    }
+  }
+}

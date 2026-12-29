@@ -1,4 +1,4 @@
-"""Reviewer-facing single-origin ASGI app (React + the assignment's REST API).
+"""Single-origin ASGI app: the React pages and the GeoInsight REST API.
 
 Static artifacts are built during the multi-stage Docker build. All API routes,
 OpenAPI documentation, health checks, and validation logic come from aereo.api.

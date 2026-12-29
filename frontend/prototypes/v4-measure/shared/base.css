@@ -1,0 +1,38 @@
+/* Behaviour and reset only. Each concept owns its look. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overscroll-behavior: none; }
+button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+h1, h2, h3, p, dl, dd, ul, ol, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+a { color: inherit; }
+table { border-collapse: separate; border-spacing: 0; }
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--select-bg); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.map { position: absolute; inset: 0; background: var(--map-ground); font: inherit; outline: none; }
+.map .leaflet-interactive { cursor: pointer; }
+.map.leaflet-container { font-family: inherit; font-size: 12px; }
+.map-tip.leaflet-tooltip { background: var(--tip-bg); color: var(--tip-ink); border: 0; border-radius: 3px; box-shadow: 0 2px 8px rgb(0 0 0 / .18); padding: 4px 8px; font-weight: 500; font-size: 13px; }
+.map-tip.leaflet-tooltip::before { display: none; }
+
+.menu { position: relative; }
+.popover { position: absolute; top: calc(100% + 6px); z-index: 1200; transform-origin: top right; visibility: hidden; opacity: 0; transform: scale(.97) translateY(-3px); transition: opacity 140ms var(--ease-out), transform 140ms var(--ease-out), visibility 140ms; }
+.popover.end { right: 0; } .popover.start { left: 0; transform-origin: top left; }
+.popover[data-open="true"] { visibility: visible; opacity: 1; transform: none; transition-duration: 180ms; }
+
+.sheet { position: absolute; inset: auto 0 0; z-index: 900; display: flex; flex-direction: column; transition: transform 420ms var(--ease-drawer); }
+.sheet-head { display: grid; grid-template-columns: 1fr 44px; align-items: center; touch-action: none; cursor: grab; flex: none; position: relative; padding: 14px 8px 6px 16px; }
+.sheet-grip { position: absolute; top: 7px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: currentColor; opacity: .28; }
+.sheet-title { min-width: 0; }
+.sheet-size { width: 44px; height: 44px; display: grid; place-items: center; }
+.sheet-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding-bottom: env(safe-area-inset-bottom); }
+
+@media (prefers-reduced-motion: reduce) {
+  .popover, .popover[data-open="true"] { transform: none; transition: opacity 120ms linear, visibility 120ms; }
+  .sheet { transition: none; }
+}

@@ -1,4 +1,5 @@
 import api from "../api/axios";
+import { everyPage } from "./everyPage.mjs";
 
 // 30-second timeout for all asset-related requests
 const TIMEOUT = 30000;
@@ -111,5 +112,9 @@ export const deleteAsset = async (id) => {
   return response.data;
 };
 
-// Legacy export for backward compatibility
-export const getAssets = getAll;
+/**
+ * Fetch every asset of the account. The API returns at most 100 at once, so this reads all pages.
+ * @returns {Promise<Array>} All assets, newest first
+ * @throws {Error} Network error or timeout on any page
+ */
+export const getEvery = () => everyPage((page) => getAll(page));

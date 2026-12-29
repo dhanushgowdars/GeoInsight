@@ -1,0 +1,44 @@
+.relief .lost {
+  main {
+    width: min(720px, 100%);
+    margin: 0 auto;
+    padding: clamp(100px, 20vh, 200px) var(--edge) 60px;
+  }
+  h1 {
+    font-size: clamp(36px, 5vw, 56px);
+    font-stretch: 116%;
+    font-weight: 550;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  p {
+    margin-top: 16px;
+    font-size: 17px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+    gap: 4px;
+    margin: 34px 0 0 -12px;
+  }
+  .tool {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: auto;
+    padding: 8px 12px;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tool:hover {
+      background: var(--raised);
+    }
+  }
+}
+.relief.reading:has(.lost) {
+  background: var(--night);
+}

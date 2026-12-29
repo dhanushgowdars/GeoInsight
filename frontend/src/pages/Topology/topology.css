@@ -1,0 +1,405 @@
+/* Topology: a sheet of small pictures, one for each overlap, beside the map. */
+.relief .topology {
+  &[data-open] .scrim {
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--shade) 92%, transparent),
+      color-mix(in srgb, var(--shade) 84%, transparent) 52px,
+      transparent 116px
+    );
+  }
+  &[data-open] .scrim::after {
+    display: none;
+  }
+  .verdict {
+    padding: 20px 0 14px;
+  }
+  .verdict h1 {
+    font-size: 31px;
+    line-height: 1.08;
+    font-weight: 550;
+    font-stretch: 114%;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .verdict p,
+  .meaning {
+    margin-top: 10px;
+    color: var(--text);
+    text-wrap: pretty;
+  }
+  .gaps {
+    margin-inline: -10px;
+  }
+  .gaps button {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    text-align: left;
+    transition: background 0.15s ease;
+  }
+  .gaps span {
+    flex: 1;
+    font-weight: 550;
+    line-height: 1.3;
+  }
+  .gaps small {
+    display: block;
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .gaps b {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .gaps svg {
+    flex: none;
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .add-boundary {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding: 4px 0 6px;
+  }
+  .add-boundary p {
+    color: var(--text);
+  }
+  .add-boundary .slot {
+    min-width: 200px;
+  }
+  .add-boundary .slot > span {
+    flex: 1;
+  }
+  .list-tools {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    margin: 12px -20px 0;
+    padding: 8px 20px;
+    background: var(--night);
+    border-top: 1px solid var(--line);
+  }
+  .list-tools .find {
+    min-width: 150px;
+  }
+  .tiles {
+    margin-inline: -10px;
+    padding: 2px 0 14px;
+  }
+  .tiles > p {
+    padding: 6px 10px 4px;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .tile-pair {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    text-align: left;
+    transition:
+      background 0.15s ease,
+      scale 0.14s var(--out);
+  }
+  .tile-pair:active {
+    scale: 0.985;
+  }
+  .tile-pair .pair-picture,
+  .tile-pair .pair-none {
+    flex: none;
+    width: 132px;
+  }
+  .tile-pair > span:not(.pair-none) {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 1px;
+  }
+  .tile-pair .amount {
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 3px;
+  }
+  .tile-pair .amount small {
+    margin-left: 8px;
+    font-size: 13px;
+    font-weight: 450;
+    letter-spacing: 0;
+    color: var(--soft);
+  }
+  :is(.tile-pair, .result, .gaps button):is([data-last], [data-over]) {
+    background: var(--raised);
+  }
+  .tile-pair .of {
+    position: relative;
+    padding-left: 17px;
+    font-size: 14px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile-pair .of::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 5px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    border: 1.8px solid var(--c);
+  }
+  .tile-pair > svg:last-child {
+    flex: none;
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .pair-picture,
+  .pair-none {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+    background: var(--raised);
+  }
+  .pair-none {
+    padding: 34px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .pair-area {
+    fill: var(--c);
+    fill-opacity: 0.1;
+  }
+  .pair-edge {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+  .shared {
+    fill: var(--c);
+    fill-opacity: 0.78;
+  }
+  .shared-line {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .pair-plan {
+    margin: 0;
+  }
+  .pair-plan figcaption {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .pair-letter circle {
+    fill: var(--c);
+  }
+  .pair-letter text {
+    fill: var(--night);
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .pair-bar path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .pair-bar text {
+    fill: var(--ink);
+    font-size: 12px;
+    paint-order: stroke;
+    stroke: var(--raised);
+    stroke-width: 4px;
+  }
+  .pair-locator rect {
+    fill: var(--night);
+    fill-opacity: 0.92;
+  }
+  .pair-locator path {
+    fill: var(--c);
+    fill-opacity: 0.14;
+    stroke: var(--c);
+    stroke-width: 1;
+  }
+  .pair-locator .here {
+    fill: none;
+    stroke: var(--white);
+    stroke-width: 1.5;
+  }
+  .statement {
+    margin-top: 12px;
+    font-size: 19px;
+    line-height: 1.35;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .statement b {
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .exact {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 12px;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .side-body .choice {
+    margin-top: 10px;
+  }
+  .pair-list {
+    margin: 8px -10px 0;
+  }
+  .letter {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--c);
+    color: var(--night);
+    font-style: normal;
+    font-weight: 650;
+    font-size: 13px;
+  }
+  .shared-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+  }
+  .shared-row .swatch {
+    margin: 0 4px;
+  }
+  .shared-row b,
+  .shared-row small {
+    display: block;
+    line-height: 1.3;
+  }
+  .shared-row small {
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .limits {
+    margin: 12px 0 4px;
+    text-wrap: pretty;
+  }
+  .conflicts {
+    margin-top: 16px;
+  }
+  .conflicts h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .rows {
+    margin-inline: -10px;
+  }
+  .legend {
+    position: absolute;
+    left: 12px;
+    bottom: 46px;
+    max-width: min(46vw, 560px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 18px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--night) 96%, transparent);
+    font-size: 13.5px;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .legend span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+  }
+  .legend [data-off] {
+    opacity: 0.45;
+    text-decoration: line-through;
+  }
+  .credit {
+    bottom: 12px;
+  }
+  &[data-table] .credit {
+    bottom: calc(var(--table) + 20px);
+  }
+  &[data-table] .side {
+    max-height: calc(100% - var(--table) - 100px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .gaps button:not(:disabled):hover {
+      background: var(--raised);
+    }
+    .tile-pair:hover {
+      background: var(--raised);
+    }
+  }
+  @media (max-width: 760px) {
+    .verdict {
+      padding-top: 18px;
+    }
+    .verdict h1 {
+      font-size: 26px;
+    }
+    .list-tools {
+      margin-inline: -18px;
+      padding-inline: 18px;
+    }
+    .legend {
+      left: 0;
+      right: 0;
+      bottom: var(--rise);
+      max-width: none;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-radius: 0;
+      padding: 8px 18px;
+      background: color-mix(in srgb, var(--shade) 86%, transparent);
+      white-space: nowrap;
+    }
+    .legend li {
+      flex: none;
+    }
+    &[data-open] .credit {
+      bottom: calc(min(var(--rise), 100dvh - 190px) + 40px);
+    }
+    &[data-table] .credit {
+      display: none;
+    }
+    &[data-table] .side {
+      max-height: none;
+    }
+  }
+}

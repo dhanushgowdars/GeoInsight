@@ -1,0 +1,931 @@
+/* Parts shared by the analysis pages. Everything is inside .analysis, so Measure is never affected. */
+.relief .analysis {
+  --strip: 0px;
+  .slots {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .start-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 28px;
+  }
+  .start-or {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    margin-top: 16px;
+    font-size: 15px;
+    flex-wrap: wrap;
+    max-width: 900px;
+  }
+  .start-or span {
+    color: var(--text);
+  }
+  .start-or .text {
+    flex: none;
+    white-space: nowrap;
+  }
+  .start h1 {
+    max-width: 17ch;
+  }
+  .side {
+    position: absolute;
+    left: 12px;
+    top: 68px;
+    max-height: calc(100% - 80px);
+    width: var(--side, 420px);
+    display: flex;
+    flex-direction: column;
+    background: color-mix(in srgb, var(--night) 97%, transparent);
+    border-radius: 16px;
+    overflow: clip;
+  }
+  .side-in {
+    display: contents;
+  }
+  .side-in[hidden] {
+    display: none;
+  }
+  /* Folded away, the panel beside the buttons becomes one line above them. */
+  &[data-folded][data-details]:not([data-result]) :is(.controls, .credit) {
+    right: var(--edge);
+  }
+  @media (min-width: 761px) {
+    &[data-folded][data-details]:not([data-result]) .controls {
+      top: 124px;
+    }
+  }
+  .side > .toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 3;
+  }
+  .side > .edge[data-upright] + .toggle {
+    font-size: 13px;
+  }
+  .side .verdict {
+    padding-right: 30px;
+  }
+  .side > .toggle ~ .side-in .side-head {
+    padding-right: 50px;
+  }
+  .side[data-shut] {
+    width: auto;
+    max-width: 420px;
+  }
+  .side-shut {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 0 14px 0 18px;
+    text-align: left;
+  }
+  .side-shut b {
+    flex: 1;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .side-shut span {
+    margin-left: 10px;
+    color: var(--soft);
+  }
+  .side-shut svg {
+    color: var(--soft);
+    font-size: 12px;
+  }
+  /* The edge that resizes a panel. The short bar shows where to take hold of it. */
+  .edge {
+    position: absolute;
+    z-index: 4;
+    inset: 0 0 0 auto;
+    width: 12px;
+    cursor: col-resize;
+    touch-action: none;
+    outline: 0;
+  }
+  .side:is(.east, .right) > .edge {
+    inset: 0 auto 0 0;
+  }
+  .edge[data-upright],
+  .side:is(.east, .right) > .edge[data-upright] {
+    inset: 0 0 auto;
+    width: auto;
+    height: 12px;
+    cursor: row-resize;
+  }
+  .edge::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 18px);
+    right: 4px;
+    width: 3px;
+    height: 36px;
+    border-radius: 2px;
+    background: var(--grey-3);
+    transition: background 0.15s ease;
+  }
+  .side:is(.east, .right) > .edge:not([data-upright])::after {
+    right: auto;
+    left: 4px;
+  }
+  .edge[data-upright]::after {
+    top: 5px;
+    right: auto;
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 3px;
+  }
+  .edge:is([data-dragging], :focus-visible)::after {
+    background: var(--white);
+  }
+  .edge:focus-visible::after {
+    box-shadow:
+      0 0 0 3px var(--night),
+      0 0 0 5px var(--white);
+  }
+  .side.east,
+  .side.right {
+    left: auto;
+    right: 12px;
+  }
+  .side-head > b {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  &[data-details] :is(.controls, .credit) {
+    right: calc(var(--side, 420px) + 26px);
+  }
+  .ask {
+    padding: 22px 20px 20px;
+    gap: 10px;
+  }
+  .ask h1 {
+    font-size: 25px;
+    line-height: 1.15;
+    font-weight: 600;
+    font-stretch: 112%;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .ask p {
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .values div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    min-height: 38px;
+    border-top: 1px solid var(--line);
+  }
+  .values div:first-child {
+    border: 0;
+  }
+  .values dt {
+    color: var(--text);
+  }
+  .values dd {
+    display: flex;
+    align-items: center;
+    font-weight: 550;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .side-body > .fault {
+    margin-top: 16px;
+  }
+  /* The result under the map. The page sets what is inside. */
+  .dock {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    background: color-mix(in srgb, var(--night) 97%, transparent);
+    border-radius: 16px;
+    z-index: 1;
+  }
+  .dock > .toggle {
+    position: absolute;
+    z-index: 3;
+    top: 10px;
+    right: 10px;
+    font-size: 13px;
+  }
+  .dock-in {
+    display: contents;
+  }
+  .dock-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-inline: -8px;
+  }
+  .dock-bar .labelled span {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .told h1 {
+    font-size: 29px;
+    line-height: 1.1;
+    font-weight: 550;
+    font-stretch: 114%;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+  .told p {
+    margin-top: 7px;
+    color: var(--text);
+    text-wrap: pretty;
+    max-width: 62ch;
+  }
+  .partial {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-weight: 550;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--white) 40%, transparent);
+    text-underline-offset: 3px;
+  }
+  .partial svg {
+    color: var(--warn);
+    font-size: 18px;
+  }
+  .credit {
+    bottom: 12px;
+  }
+  @media (min-width: 761px) {
+    .credit {
+      max-width: calc(100% - var(--side, 0px) - 44px);
+    }
+  }
+  &[data-result] .credit {
+    bottom: calc(var(--dock) + 20px);
+  }
+  &[data-result][data-table] .credit {
+    bottom: calc(var(--table) + 20px);
+  }
+  /* On a small window the credit stands beside the buttons, not under them. */
+  @media (min-width: 761px) and (max-width: 1100px), (min-width: 761px) and (max-height: 740px) {
+    &[data-result] .credit {
+      right: calc(var(--edge) + 50px);
+    }
+    &[data-result][data-details] .credit {
+      right: calc(var(--side, 420px) + 76px);
+    }
+  }
+  &[data-result] .side.right {
+    max-height: calc(100% - var(--dock) - 92px);
+  }
+  .side-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 10px 0 20px;
+  }
+  .side-head small {
+    color: var(--soft);
+    font-size: 13px;
+    white-space: nowrap;
+    margin: 0 2px;
+  }
+  .side-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 20px 24px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--grey-1) transparent;
+    overscroll-behavior: contain;
+  }
+  .side-title h2 {
+    font-size: 25px;
+    line-height: 1.15;
+    font-weight: 600;
+    font-stretch: 112%;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  .side-title p {
+    color: var(--soft);
+    margin-top: 4px;
+  }
+  .side-wait {
+    padding: 24px;
+    color: var(--soft);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin-inline: -11px;
+  }
+  .chips .cat:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .result {
+    width: 100%;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+  }
+  .result > span:not(.thumb-none) {
+    flex: 1;
+    line-height: 1.3;
+  }
+  .result b,
+  .result small {
+    display: block;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .result small {
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .result > svg:last-child {
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .result[aria-current] {
+    background: var(--press);
+  }
+  .off-map,
+  .clear-note {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    color: var(--pale);
+    text-wrap: pretty;
+  }
+  .off-map svg,
+  .clear-note svg {
+    font-size: 19px;
+    margin-top: 1px;
+    color: var(--soft);
+  }
+  .clear-note svg {
+    color: var(--sky);
+  }
+  .none {
+    color: var(--soft);
+    padding: 18px 0;
+  }
+  .none .text {
+    color: var(--ink);
+  }
+  .measured {
+    margin-top: 18px;
+  }
+  .amount {
+    font-size: 42px;
+    line-height: 1.05;
+    font-stretch: 112%;
+    letter-spacing: -0.04em;
+  }
+  .measured p:last-child {
+    color: var(--soft);
+    margin-top: 4px;
+  }
+  .side-body > :not(.fold, .verdict) + .fold {
+    margin-top: 22px;
+  }
+  .left-out {
+    display: grid;
+    gap: 8px;
+    margin-top: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .left-out li {
+    overflow-wrap: anywhere;
+  }
+  .left-out small {
+    display: block;
+    color: var(--tan);
+    font-size: 13px;
+  }
+  .failure {
+    padding: 24px;
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+  }
+  .failure > svg {
+    color: var(--bad);
+    font-size: 30px;
+  }
+  .failure h1 {
+    font-size: 25px;
+    line-height: 1.15;
+    font-weight: 600;
+    font-stretch: 112%;
+    letter-spacing: -0.025em;
+  }
+  .failure p {
+    color: var(--pale);
+    overflow-wrap: anywhere;
+    max-width: 60ch;
+  }
+  .failure div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 8px;
+  }
+  .example-note {
+    display: flex;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--soft);
+  }
+  .example-note svg {
+    flex: none;
+    margin-top: 2px;
+    font-size: 16px;
+  }
+  .scale-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-right: 12px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .scale-bar i {
+    height: 5px;
+    border: 1.5px solid currentColor;
+    border-top: 0;
+  }
+  .start-or .text + .text {
+    margin-left: 10px;
+  }
+  .sample-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    margin-top: 12px;
+    padding: 0 12px 0 9px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--line) 96%, transparent);
+    font-weight: 500;
+    font-size: 13.5px;
+    transition: scale 0.14s var(--out);
+  }
+  .sample-check:active {
+    scale: 0.97;
+  }
+  .sample-check > svg:first-child {
+    font-size: 18px;
+    color: var(--green);
+  }
+  .sample-check[data-bad] > svg:first-child {
+    color: var(--bad);
+  }
+  .data-table {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    height: var(--table);
+    max-height: calc(100% - 90px);
+    display: flex;
+    flex-direction: column;
+    background: color-mix(in srgb, var(--night) 98.5%, transparent);
+    border-radius: 16px;
+    overflow: clip;
+    z-index: 3;
+  }
+  .data-table header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 48px;
+    padding: 0 8px 0 20px;
+  }
+  .data-table h2 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .data-table header small {
+    flex: 1;
+    color: var(--soft);
+  }
+  .data-table .table {
+    padding: 0 20px;
+  }
+  .table-row[aria-selected='true'] small {
+    color: inherit;
+  }
+  .hover-label span {
+    color: var(--grey-1);
+  }
+  .drop {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+  .drop[data-split]::before {
+    display: none;
+  }
+  .drop[data-split] p {
+    height: calc(100% - 32px);
+    margin: 16px 8px;
+    justify-self: stretch;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    border: 2px dashed color-mix(in srgb, var(--white) 40%, transparent);
+    border-radius: 20px;
+  }
+  .drop[data-split] [data-aim] {
+    border-color: var(--white);
+    background: color-mix(in srgb, var(--white) 10%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .result:not([aria-current]):hover {
+      background: var(--raised);
+    }
+  }
+  @media (max-width: 1240px) and (min-width: 761px) {
+    .side {
+      max-width: 44vw;
+    }
+  }
+  @media (max-width: 760px) {
+    .scale-bar {
+      display: flex;
+      margin: 0 0 2px;
+    }
+    .slots,
+    .start-slots {
+      min-width: 0;
+    }
+    .start-slots {
+      flex-direction: column;
+      margin-top: 20px;
+    }
+    .start-or {
+      margin-top: 8px;
+    }
+    .start-or .text {
+      min-height: 44px;
+    }
+    .side {
+      left: 0;
+      right: 0;
+      top: auto;
+      bottom: 0;
+      width: auto;
+      height: var(--rise, 52dvh);
+      padding-top: 12px;
+      max-height: none;
+      border-radius: 18px 18px 0 0;
+    }
+    &[data-details] :is(.controls, .credit) {
+      right: 12px;
+    }
+    .side.east {
+      left: 0;
+      right: 0;
+    }
+    .side.right,
+    &[data-result] .side.right {
+      left: 0;
+      right: 0;
+      height: var(--over, 72dvh);
+      background: var(--night);
+      max-height: none;
+      z-index: 4;
+    }
+    .ask {
+      height: auto;
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+    .ask .slot {
+      width: 100%;
+    }
+    /* The next step and an error are as tall as what they say. */
+    .side:not(:has(> .side-in)) {
+      padding-top: 0;
+    }
+    .side[data-shut] {
+      width: auto;
+      max-width: none;
+      padding-top: 0;
+    }
+    .side-shut {
+      min-height: 58px;
+    }
+    .side > .toggle {
+      top: 10px;
+    }
+    .edge[data-upright],
+    .side:is(.east, .right) > .edge[data-upright] {
+      height: 22px;
+      right: 60px;
+    }
+    .edge[data-upright]::after,
+    .side:is(.east, .right) > .edge[data-upright]::after {
+      top: 7px;
+      left: calc(50vw - 20px);
+      right: auto;
+    }
+    .dock {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      max-height: min(var(--rise, 50dvh), 100% - 120px);
+      overflow: clip;
+      border-radius: 18px 18px 0 0;
+      padding: 0;
+    }
+    .dock-in {
+      display: block;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 18px 18px calc(20px + env(safe-area-inset-bottom));
+    }
+    .dock[data-shut] .dock-in {
+      overflow: clip;
+      padding-block: 7px;
+    }
+    .dock > .toggle {
+      top: 7px;
+      right: 7px;
+    }
+    .dock-bar {
+      flex-wrap: wrap;
+    }
+    .told h1 {
+      font-size: 25px;
+    }
+    .partial {
+      min-height: 44px;
+    }
+    .side-body {
+      padding: 0 18px calc(24px + env(safe-area-inset-bottom));
+    }
+    .side-head {
+      padding-left: 18px;
+    }
+    .cat,
+    .sample-check,
+    .more {
+      min-height: 44px;
+    }
+    .data-table {
+      inset: auto 0 0;
+      height: var(--table);
+      border-radius: 18px 18px 0 0;
+    }
+    .drop {
+      grid-auto-flow: row;
+      grid-auto-rows: 1fr;
+      grid-auto-columns: auto;
+    }
+    .drop p {
+      font-size: 30px;
+    }
+  }
+}
+/* These open outside the page, in the layer above it. */
+.relief {
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    text-align: left;
+    transition:
+      background 0.15s ease,
+      scale 0.14s var(--out);
+  }
+  .slot > span {
+    line-height: 1.22;
+  }
+  .slot b,
+  .slot small {
+    display: block;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .slot b {
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .slot small {
+    font-size: 13px;
+    color: var(--text);
+    max-width: 230px;
+  }
+  .slot > svg:first-child:not(:only-of-type) {
+    flex: none;
+    color: var(--text);
+    font-size: 17px;
+  }
+  .slot:not([data-big]) {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+  }
+  .slot[data-popup-open]:not([data-big]) {
+    background: color-mix(in srgb, var(--ink) 20%, transparent);
+  }
+  .slot-file {
+    padding: 8px 12px 6px;
+  }
+  .slot-file b {
+    display: block;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .slot-file small,
+  .files .line span small {
+    display: block;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .slot[data-empty]:not([data-big]) {
+    background: color-mix(in srgb, var(--night) 96%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--white);
+  }
+  .slot[data-big] {
+    height: 72px;
+    min-width: 268px;
+    gap: 14px;
+    padding: 0 20px 0 18px;
+    border-radius: 14px;
+    background: var(--white);
+    color: var(--night);
+  }
+  .slot[data-big] > svg:first-child {
+    font-size: 24px;
+  }
+  .slot[data-big] > span {
+    flex: 1;
+  }
+  .slot[data-big] b {
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .slot[data-big] small {
+    font-size: 14px;
+    color: var(--grey-1);
+  }
+  .slot:active {
+    scale: 0.98;
+  }
+  .slots-pop {
+    width: min(340px, calc(100vw - 20px));
+  }
+  .slots-pop .slot {
+    width: 100%;
+    height: 56px;
+  }
+  .slots-pop .slot > span {
+    flex: 1;
+  }
+  .slots-between {
+    display: flex;
+    justify-content: center;
+  }
+  .slots .icon:disabled,
+  .slots-between .icon:disabled {
+    opacity: 0.4;
+  }
+  .files {
+    max-width: min(420px, calc(100vw - 20px));
+  }
+  .files .line span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .checks {
+    width: min(420px, calc(100vw - 20px));
+    padding: 14px 16px 12px;
+  }
+  .checks p {
+    color: var(--pale);
+    text-wrap: pretty;
+  }
+  .checks table {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .checks :is(th, td) {
+    padding: 6px 0;
+    text-align: end;
+    font-weight: 450;
+    font-variant-numeric: lining-nums tabular-nums;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .checks th:first-child {
+    text-align: start;
+  }
+  .checks thead th {
+    border: 0;
+    color: var(--soft);
+  }
+  .checks [data-bad] td {
+    color: var(--bad);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .slot:not([data-big]):hover {
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
+    }
+    .edge:hover::after {
+      background: var(--white);
+    }
+    .slots-pop .slot:hover {
+      background: var(--raised);
+    }
+    .slot[data-big]:hover {
+      background: var(--pale);
+    }
+  }
+  @media (max-width: 760px) {
+    .slot[data-big] {
+      width: 100%;
+      height: 66px;
+    }
+    .slot small {
+      max-width: 34vw;
+    }
+    .slot[data-big] small,
+    .slots-pop .slot small {
+      max-width: 250px;
+    }
+    .top .slot .caret {
+      display: none;
+    }
+    .top .slot > svg:first-child:not(:last-child) {
+      display: none;
+    }
+  }
+  /* The narrowest phones have room for the sign of a file, not for its name. */
+  @media (max-width: 350px) {
+    .top .brand > svg {
+      display: none;
+    }
+    .top .slot {
+      flex: none;
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .top .slot > svg:first-child:not(:last-child) {
+      display: block;
+    }
+    .top .slot > .caret {
+      display: none;
+    }
+    .top .slot > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+}

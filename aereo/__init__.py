@@ -1,1 +1,1 @@
-"""Standalone API surface for Aereo's geospatial measurement assignment."""
+"""The GeoInsight API and its single-address host. The package name dates from the assignment it began with."""
