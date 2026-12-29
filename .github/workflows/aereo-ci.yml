@@ -130,7 +130,9 @@ jobs:
             src/pages/Geospatial/measurementPagination.test.mjs \
             src/pages/Geospatial/surveyEvidence.test.mjs \
             src/pages/Geospatial/geodesic.test.mjs \
-            src/services/csvCell.test.mjs
+            src/services/csvCell.test.mjs \
+            src/services/everyPage.test.mjs \
+            src/pages/Quality/faultOf.test.mjs
 
       - name: Lint frontend
         run: npm run lint

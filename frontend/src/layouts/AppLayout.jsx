@@ -4,7 +4,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import ApplicationSidebar from "../components/layout/ApplicationSidebar";
 import TopNavbar from "../components/layout/TopNavbar";
 import LogoutModal from "../components/ui/LogoutModal";
-import { getAssets } from "../services/assetService";
+import { getEvery } from "../services/assetService";
 import { getCurrentUser } from "../services/userService";
 import { removeToken } from "../utils/storage";
 import "../pages/Dashboard/Dashboard.css";
@@ -23,12 +23,6 @@ const getErrorMessage = (error) => {
   return detail || error.message || "Please check your connection and try again.";
 };
 
-const fetchAssetList = async () => {
-  const response = await getAssets();
-  // Handle PaginatedResponse format { total, limit, offset, items }
-  return Array.isArray(response.items) ? response.items : (Array.isArray(response) ? response : []);
-};
-
 function AppLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -44,7 +38,7 @@ function AppLayout() {
     setAssetsError("");
 
     try {
-      setAssets(await fetchAssetList());
+      setAssets(await getEvery());
     } catch (error) {
       setAssetsError(getErrorMessage(error));
     } finally {
@@ -56,7 +50,7 @@ function AppLayout() {
     let isMounted = true;
 
     const loadInitialData = async () => {
-      const [assetsResult, userResult] = await Promise.allSettled([fetchAssetList(), getCurrentUser()]);
+      const [assetsResult, userResult] = await Promise.allSettled([getEvery(), getCurrentUser()]);
 
       if (!isMounted) return;
 
