@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **The owner approved the integrated Measure page (commit `d03dbd5`), which closes checkpoint 3. M5, the four analysis pages, is complete on this branch and waits for the owner at checkpoint 4.** The [Measure record](#measure-integrated) and the [analysis pages record](#analysis-pages-integrated) are in section 7 and the [M5 plan](#plan-for-the-remaining-pages) in section 8. Sections 1 to 3 describe V3 as it was measured.
+Status: **All milestones that the owner has authorised are complete: M0 to M6, the asset fault of M7, and M8. The release candidate waits for the owner's review at checkpoint 6.** The redesign of GeoAsset Tracker (M7) waits for the [separation of the repositories](#later-two-separate-repositories). The last record is [Guide and release](#guide-and-release-m6-to-m8) in section 7. Sections 1 to 3 describe V3 as it was measured.
 
 | | |
 |---|---|
@@ -583,7 +583,7 @@ The owner approved the direction and asked for a last pass over the whole applic
 | Review | Every other screen and state looked at, and every V3 feature confirmed. |
 | Verification | 1534 × 729, 1366 × 768 and 390 × 844, all suites, and the cause of the blank map in an earlier picture. |
 
-**Done in `9a6f576`. It waits for the owner's acceptance.** The approved state before it is `ed57288`, and its 16 pictures stay in [`v4-analysis`](images/v4-analysis). The 50 new pictures are in [`v4-final`](images/v4-final/README.md).
+**Done in `9a6f576`, approved by the owner at `c6b5786`.** The approved state before it is `ed57288`, and its 16 pictures stay in [`v4-analysis`](images/v4-analysis). The new pictures are in [`v4-final`](images/v4-final/README.md).
 
 | Area | What changed |
 |---|---|
@@ -617,7 +617,66 @@ Every map was drawn in the end. These times include taking the picture, and this
 
 **Results on the production build:** analysis pages 354 browser checks, Measure 156, frontend unit tests 58, backend 182, PostGIS 46, all passing. ESLint and the build are clean. The backend, the database schema and the API are unchanged. What V3 could do is compared in the [functionality map](V4_FUNCTIONALITY_MAP.md#v3-features-and-where-they-are-now).
 
-**Still open:** the Guide keeps its V3 look until M6. Tests ran in Chromium only, not Firefox or Safari, and with a software renderer, not a graphics card. Outside the two saved areas, satellite pictures need a map service (see [Measure integrated](#measure-integrated)). The main script is larger than 500 kB; splitting it belongs to M8.
+**Still open at that time:** the Guide kept its V3 look until M6. Tests ran in Chromium only, not Firefox or Safari, and with a software renderer, not a graphics card. Outside the two saved areas, satellite pictures need a map service (see [Measure integrated](#measure-integrated)). The main script is larger than 500 kB; splitting it belongs to M8.
+
+### Guide and release (M6 to M8)
+
+**M6, the guide (`e2ea467`).** One reading page with 13 sections and a list of contents that follows the reader. Real screenshots of the five workspaces, two diagrams of planar and geodesic measurement drawn from the UTM formula and server results, five checks with known answers, and 12 questions with search and topics. The page-not-found screen has the same design. `frontend/tools/verify-guide.cjs` measures every stated value again through the API and reads the stated limits from the server's source, so the guide cannot drift from the code unnoticed.
+
+**M7, all assets (`1f15122`).** The asset list asked for one page of 10. It now reads every page through the existing pagination. Tested with up to 257 assets in unit tests, and with 113 assets against the real API and PostGIS. The other faults in [3.5](#35-geoasset-tracker-faults) belong to the redesign, which waits.
+
+**M8, clean-up (`5d3417a`).**
+
+| | Before (`c6b5786`) | After |
+|---|---:|---:|
+| JavaScript that every page needs | 335 kB (107 kB gzip) | 241 kB (76 kB gzip) |
+| Measure, all JavaScript with the map | 1,817 kB | 1,726 kB |
+| Survey quality, the same | 1,775 kB | 1,686 kB |
+| Compare, the same | 1,774 kB | 1,685 kB |
+| Measure, CSS | 135 kB | 118 kB |
+| Largest file apart from the map library | 361 kB | 233 kB |
+| Map library (MapLibre) and its worker | 990 and 505 kB | 988 and 505 kB |
+| Distinct colours in the CSS of GeoInsight | 92 | 36, of which 35 are named variables |
+| Start page: heading visible | 1.51 s | 1.51 s |
+| Survey quality: heading visible | 1.60 s | 1.51 s |
+| Compare: heading visible | 1.57 s | 1.50 s |
+| Guide: heading visible | 0.98 s | 1.01 s |
+
+Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay and a processor slowed four times. Differences below about 0.1 s are within the variation of this test, so the gain is less code, not a visibly faster start. The guide loads more code than before (473 kB, was 364 kB) because it now has the same menu as the workspaces.
+
+- **The file above 500 kB** is MapLibre. It is published as one module and cannot be divided. It loads only when a map is drawn, never with the guide. The build warning is therefore set to 1,000 kB, and `npm run size` checks 500 kB for every other file.
+- **Compression.** The sizes sent are the uncompressed ones, because the application's server does not compress. A hosting service usually does. Turning it on in the server would be a backend change and was not made.
+- **When parts are missing**, checked by the group `loading`: a slow page says that it is loading; a page that does not arrive offers to reload; without the map library the shapes are drawn as a picture with all values; with no map service at all, the saved areas keep their imagery and terrain.
+- **Faults in the test tools** were corrected. An upload helper could press a menu entry later than intended, and some checks waited for a fixed time instead of for the page.
+
+**Faults found while testing other browsers and widths (`2e07b81`, `d3c8066`).** All were there before, and all are corrected and covered by checks.
+
+| Fault | Where |
+|---|---|
+| The divider jumped to the left edge when it was released | Compare, WebKit |
+| The first click on an overlap or parcel after scrolling could be lost | Topology, WebKit |
+| "Reload the page" did not bring back a page whose code had not arrived | Every page, WebKit |
+| "Compare" and "Export" were squeezed and cut off between 768 and 900 pixels | Compare |
+| The file button lay under Search on a 320 pixel phone | Survey quality |
+| The search button showed the Mac sign ⌘K on every computer. It now says Ctrl K outside a Mac. | Every workspace |
+
+**Results** are in the [README](../README.md#test-results).
+
+**Section 9, item by item**
+
+| Requirement | State |
+|---|---|
+| Existing tests, lint, build | Passed |
+| Chromium, desktop and phone | Passed |
+| Firefox 155 | Passed, all 619 browser checks |
+| WebKit 26.6, the engine of Safari | Every one of the 619 browser checks passes. In full runs without a graphics card, five checks failed in the first run and three others in the second. They passed when repeated: most had read the page before it was drawn, which is corrected, and once the browser itself crashed. Safari is pending: it needs a Mac or an iPhone. |
+| A real phone | Pending. It needs the owner's device. |
+| Docker image, every public address opened and refreshed | Passed. Results are also kept in a new container. |
+| Verified samples 5 of 5, 6 of 6, 2 of 2, 5 of 5; the 100 m square | Passed |
+| 13 downloads with V3 names and contents | Passed |
+| Loading, empty, partial, invalid, too large, rate limited and busy states | Passed |
+| 5,000 features, the largest accepted file | Passed |
+| Visual and accessibility targets, 320 to 1920 pixels | Passed |
 
 ### Later: two separate repositories
 
@@ -640,13 +699,13 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M1. Mock-up (**done**, `5a1b9e0` approved) | Two new visual directions for the primary workspace | One is approved | 2 |
 | M2. Foundations (**done**) | One set of design variables, fonts, buttons, fields, dialogs, tables, notifications; automated browser checks | Existing pages still work | |
 | M3. Workspace shell (**done**) | Navigation, map area, side panels, table, phone bottom sheet | Shell works at all test sizes | |
-| M4. Measure (**done**, `d03dbd5` approved; other browsers still to test) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
-| M5. Analysis pages (**done**, look approved at `ed57288`; final refinement `9a6f576` waits for acceptance) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
-| M6. Guide and supporting pages | Shorter guide, page not found, wording | Every item in 1.3 passes | |
-| M7. GeoAsset Tracker | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
-| M8. Clean-up and release | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
+| M4. Measure (**done**, `d03dbd5` approved) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
+| M5. Analysis pages (**done**, approved with the final refinement at `c6b5786`) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
+| M6. Guide and supporting pages (**done**, `e2ea467`) | Shorter guide, page not found, wording | Every item in 1.3 passes | |
+| M7. GeoAsset Tracker (all assets loaded: **done**, `1f15122`; the redesign waits) | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
+| M8. Clean-up and release (**done**, `5d3417a`) | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
 
-M7 stays in scope by the owner's decision, but now waits for the [separation of the repositories](#later-two-separate-repositories). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) is corrected separately and does not wait for M7.
+M7 stays in scope by the owner's decision, but now waits for the [separation of the repositories](#later-two-separate-repositories). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) was corrected separately in `1f15122`.
 
 ### Plan for the remaining pages
 
@@ -707,7 +766,7 @@ Each step finishes when its items in section 1 work, its verified sample gives t
 | Colour as the only signal | Yes, in places | Never |
 | Distinct colours in CSS | 878 | At most 40, all named variables |
 | Sideways page scrolling, 320–1920 px | None | None |
-| Main JavaScript bundle | 527 KB | Under 500 KB (now 334 KB) |
+| Main JavaScript bundle | 527 KB | Under 500 KB (now 241 KB) |
 
 Also required: full keyboard use with visible focus, Escape closes dialogs and returns focus, reduced motion respected, and 200% zoom usable.
 

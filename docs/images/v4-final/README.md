@@ -222,8 +222,30 @@ Taken from the production build at double resolution, after the change described
 <img src="routes-expick-phone.webp" alt="Routes: One item open" width="360">
 
 
-## Guide (V3 page, not redesigned yet)
+## Guide and page not found
 
-**Guide**, 1534 × 729
+Redesigned in M6, after the pictures above.
 
-<img src="app-guide-desktop.webp" alt="Guide (V3 page, not redesigned yet): Guide" width="900">
+**Guide: start**, 1440 × 900
+
+<img src="app-guide-desktop.webp" alt="Guide: start" width="900">
+
+**Guide: the five workspaces**, 1440 × 900
+
+<img src="app-guideworkspaces-desktop.webp" alt="Guide: the five workspaces" width="900">
+
+**Guide: planar and geodesic**, 1440 × 900
+
+<img src="app-guidemethods-desktop.webp" alt="Guide: planar and geodesic" width="900">
+
+**Page not found**, 1440 × 900
+
+<img src="app-notfound-desktop.webp" alt="Page not found" width="900">
+
+**Guide: start**, 390 × 844
+
+<img src="app-guide-phone.webp" alt="Guide: start" width="360">
+
+**Guide: planar and geodesic**, 390 × 844
+
+<img src="app-guidemethods-phone.webp" alt="Guide: planar and geodesic" width="360">

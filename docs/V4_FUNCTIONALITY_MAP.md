@@ -113,7 +113,7 @@ V3 features kept: both inputs, map layers, lengths per route and zone, verified 
 
 # V3 features and where they are now
 
-Each row was checked in the running production build by `frontend/tools/verify-measure.cjs` or `verify-analysis.cjs`. The last column names the group of checks.
+Each row was checked in the running production build by `verify-measure.cjs`, `verify-analysis.cjs` or `verify-guide.cjs` in `frontend/tools`. The last column names the group of checks.
 
 | V3 feature | Where it is in V4 | Checked by |
 |---|---|---|
@@ -133,5 +133,6 @@ Each row was checked in the running production build by `frontend/tools/verify-m
 | Routes: length inside and outside, per zone, report, map file | Routes | `routes`, `routes-cases`, `routes-sync` |
 | Partial results, limits, method notes | Every analysis page | the `-cases` groups |
 | Addresses, Back, links between pages | Unchanged | `tools`, `switcher` |
-| Guide, API documentation | Workspace list; the Guide itself is the V3 page | `tools` |
-| GeoAsset Tracker | Not changed | PostGIS suite; not part of the browser checks |
+| Guide: tour, quick start, page summaries, reviewer checks, engineering, limits, API, questions | The new guide, one page with 13 sections | `verify-guide.cjs`, `tools` |
+| Page not found | Same design as the rest. The server answers unknown addresses with a JSON 404, so this page appears only for links followed inside the application. | `verify-guide.cjs` |
+| GeoAsset Tracker | Same design. It now loads all assets, not the first 10. | PostGIS suite; `everyPage.test.mjs` |

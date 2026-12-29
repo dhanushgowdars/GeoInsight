@@ -2,7 +2,28 @@
 
 All notable GeoInsight assessment enhancements are recorded here. The original Spatial Asset Management Platform is a separate legacy codebase in this repository; this changelog describes the **GeoInsight** application.
 
-## V3 (unreleased)
+## V4 (in review)
+
+A new interface on the unchanged V3 backend. No calculation, API or database change.
+
+### Added
+- Full-screen map workspaces for Measure, Compare, Routes, Survey quality and Topology, with terrain and satellite imagery built in for two areas.
+- Search and commands (Ctrl+K), one data table for every workspace, panels that fold and resize, keyboard shortcuts, phone layouts.
+- Examples based on mapped places, with a note about what is invented.
+- A new guide with diagrams, screenshots, five checks with known answers and searchable questions. A page for unknown addresses.
+- Browser checks for every workspace and the guide, and `npm run size` for the size of the built files.
+
+### Fixed
+- GeoAsset Tracker showed only the first 10 assets, and its total counted only those.
+- Phone controls and text that were too small, and text with too little contrast.
+- Faults that show only in WebKit, the engine of Safari; see the [design and test record](docs/V4_FRONTEND_ROADMAP.md#guide-and-release-m6-to-m8).
+
+### Changed
+- GeoInsight pages no longer download the Tracker's code. MapLibre loads only with a map.
+- Colours are named variables in one place.
+- Page addresses, download names and download contents are as in V3.
+
+## [v3.0.0]
 
 ### Added
 - `geodesic_measurement` per feature, with geodesic totals and export columns.
