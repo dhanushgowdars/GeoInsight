@@ -475,6 +475,50 @@ const groups = {
         (await page.getByRole('switch', { name: /Lighter map/ }).getAttribute('aria-checked')) === 'true',
     );
   },
+  /** Slow, missing and unreachable parts. Needs a production build, where each part is its own file. */
+  async loading(page) {
+    const files = [];
+    page.on('request', request => files.push(request.url()));
+    let release;
+    const wait = new Promise(resolve => (release = resolve));
+    await page.route(/assets\/Measure-.*\.js/, async route => (await wait, route.continue()));
+    await page.goto(url);
+    await page.locator('[role=status]').first().waitFor();
+    check('while the page arrives it says so', (await page.locator('[role=status]').first().innerText()).trim().length > 5);
+    release();
+    await page.locator('.start h1').waitFor();
+    check('then the page appears', true);
+    await page.waitForTimeout(500);
+    check('GeoInsight does not download the Tracker', !files.some(file => /assets\/(axios|AppLayout|Login|Assets|Dashboard)-/.test(file)));
+    await page.unrouteAll();
+    await page.route(/assets\/Measure-.*\.js/, route => route.abort());
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Reload the page' }).waitFor();
+    check('a page that did not arrive explains itself', /files and saved analyses are not affected/.test(await page.locator('[role=alert]').innerText()));
+    await page.unrouteAll();
+    await page.getByRole('button', { name: 'Reload the page' }).click();
+    await page.locator('.start h1').waitFor();
+    check('and Reload brings it back', true);
+    // The map library is missing: the shapes are drawn without it, with every value.
+    await page.route(/assets\/maplibre-.*\.js/, route => route.abort());
+    await open(page);
+    await page.locator('.sketch').waitFor();
+    await page.locator('.tile', { hasText: 'Nugu Reservoir' }).click();
+    check('without the map library the shapes and values stay', /9\.828/.test((await page.locator('.caption').innerText()).replace(/\s/g, '')));
+    await page.unrouteAll();
+    // No other server can be reached: the saved area still has its ground.
+    await page.route(
+      address => address.origin !== new URL(base).origin && /^http/.test(address.protocol),
+      route => route.abort(),
+    );
+    await open(page);
+    await page.locator('.map[aria-busy=false]').waitFor({ timeout: 30000 });
+    check(
+      'with no map service the saved area keeps its imagery and terrain',
+      (await page.locator('.sketch').count()) === 0 && (await page.locator('.ground-note').count()) === 0,
+      await page.locator('.ground-note').allInnerTexts(),
+    );
+  },
   async labels(page) {
     await open(page);
     await page.locator('.map[aria-busy=false]').waitFor();
@@ -637,6 +681,7 @@ const groups = {
     check('and can be dismissed', (await page.locator('.ground-note').count()) === 0);
     check('touch targets are large enough', !small.length, small);
     await page.getByRole('button', { name: 'Export', exact: true }).tap();
+    await page.locator('.pop .export').first().waitFor();
     check('Export has a name although only its sign shows', await reach(page.locator('.pop .export'), await page.locator('.pop .export').count()));
     await page.keyboard.press('Escape');
     await page.locator('.brand').tap();

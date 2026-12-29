@@ -22,7 +22,7 @@
     max-width: 900px;
   }
   .start-or span {
-    color: #dcd9ce;
+    color: var(--text);
   }
   .start-or .text {
     flex: none;
@@ -39,7 +39,7 @@
     width: var(--side, 420px);
     display: flex;
     flex-direction: column;
-    background: rgb(18 21 18 / 0.97);
+    background: color-mix(in srgb, var(--night) 97%, transparent);
     border-radius: 16px;
     overflow: clip;
   }
@@ -128,7 +128,7 @@
     width: 3px;
     height: 36px;
     border-radius: 2px;
-    background: #6b746c;
+    background: var(--grey-3);
     transition: background 0.15s ease;
   }
   .side:is(.east, .right) > .edge:not([data-upright])::after {
@@ -143,12 +143,12 @@
     height: 3px;
   }
   .edge:is([data-dragging], :focus-visible)::after {
-    background: #fff;
+    background: var(--white);
   }
   .edge:focus-visible::after {
     box-shadow:
-      0 0 0 3px #121512,
-      0 0 0 5px #fff;
+      0 0 0 3px var(--night),
+      0 0 0 5px var(--white);
   }
   .side.east,
   .side.right {
@@ -175,7 +175,7 @@
     text-wrap: balance;
   }
   .ask p {
-    color: #dcd9ce;
+    color: var(--text);
     margin-bottom: 8px;
   }
   .values div {
@@ -190,7 +190,7 @@
     border: 0;
   }
   .values dt {
-    color: #dcd9ce;
+    color: var(--text);
   }
   .values dd {
     display: flex;
@@ -209,7 +209,7 @@
     left: 12px;
     right: 12px;
     bottom: 12px;
-    background: rgb(18 21 18 / 0.97);
+    background: color-mix(in srgb, var(--night) 97%, transparent);
     border-radius: 16px;
     z-index: 1;
   }
@@ -251,7 +251,7 @@
   }
   .told p {
     margin-top: 7px;
-    color: #dcd9ce;
+    color: var(--text);
     text-wrap: pretty;
     max-width: 62ch;
   }
@@ -263,7 +263,7 @@
     font-weight: 550;
     text-align: left;
     text-decoration: underline;
-    text-decoration-color: rgb(255 255 255 / 0.4);
+    text-decoration-color: color-mix(in srgb, var(--white) 40%, transparent);
     text-underline-offset: 3px;
   }
   .partial svg {
@@ -315,7 +315,7 @@
     overflow-y: auto;
     padding: 0 20px 24px;
     scrollbar-width: thin;
-    scrollbar-color: #4a524b transparent;
+    scrollbar-color: var(--grey-1) transparent;
     overscroll-behavior: contain;
   }
   .side-title h2 {
@@ -383,7 +383,7 @@
     display: flex;
     gap: 10px;
     margin-top: 14px;
-    color: #e8e5da;
+    color: var(--pale);
     text-wrap: pretty;
   }
   .off-map svg,
@@ -393,7 +393,7 @@
     color: var(--soft);
   }
   .clear-note svg {
-    color: #bddeff;
+    color: var(--sky);
   }
   .none {
     color: var(--soft);
@@ -430,7 +430,7 @@
   }
   .left-out small {
     display: block;
-    color: #d9cfae;
+    color: var(--tan);
     font-size: 13px;
   }
   .failure {
@@ -451,7 +451,7 @@
     letter-spacing: -0.025em;
   }
   .failure p {
-    color: #e8e5da;
+    color: var(--pale);
     overflow-wrap: anywhere;
     max-width: 60ch;
   }
@@ -497,7 +497,7 @@
     margin-top: 12px;
     padding: 0 12px 0 9px;
     border-radius: 9px;
-    background: rgb(47 56 49 / 0.96);
+    background: color-mix(in srgb, var(--line) 96%, transparent);
     font-weight: 500;
     font-size: 13.5px;
     transition: scale 0.14s var(--out);
@@ -507,7 +507,7 @@
   }
   .sample-check > svg:first-child {
     font-size: 18px;
-    color: #9fe5c4;
+    color: var(--green);
   }
   .sample-check[data-bad] > svg:first-child {
     color: var(--bad);
@@ -521,7 +521,7 @@
     max-height: calc(100% - 90px);
     display: flex;
     flex-direction: column;
-    background: rgb(18 21 18 / 0.985);
+    background: color-mix(in srgb, var(--night) 98.5%, transparent);
     border-radius: 16px;
     overflow: clip;
     z-index: 3;
@@ -549,7 +549,7 @@
     color: inherit;
   }
   .hover-label span {
-    color: #4b514b;
+    color: var(--grey-1);
   }
   .drop {
     grid-auto-flow: column;
@@ -565,12 +565,12 @@
     display: grid;
     place-items: center;
     text-align: center;
-    border: 2px dashed rgb(255 255 255 / 0.4);
+    border: 2px dashed color-mix(in srgb, var(--white) 40%, transparent);
     border-radius: 20px;
   }
   .drop[data-split] [data-aim] {
-    border-color: #fff;
-    background: rgb(255 255 255 / 0.1);
+    border-color: var(--white);
+    background: color-mix(in srgb, var(--white) 10%, transparent);
   }
   @media (hover: hover) and (pointer: fine) {
     .result:not([aria-current]):hover {
@@ -624,7 +624,7 @@
       left: 0;
       right: 0;
       height: var(--over, 72dvh);
-      background: #121512;
+      background: var(--night);
       max-height: none;
       z-index: 4;
     }
@@ -754,19 +754,19 @@
   }
   .slot small {
     font-size: 13px;
-    color: #dcd9ce;
+    color: var(--text);
     max-width: 230px;
   }
   .slot > svg:first-child:not(:only-of-type) {
     flex: none;
-    color: #dcd9ce;
+    color: var(--text);
     font-size: 17px;
   }
   .slot:not([data-big]) {
-    background: rgb(244 241 230 / 0.09);
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
   }
   .slot[data-popup-open]:not([data-big]) {
-    background: rgb(244 241 230 / 0.2);
+    background: color-mix(in srgb, var(--ink) 20%, transparent);
   }
   .slot-file {
     padding: 8px 12px 6px;
@@ -783,8 +783,8 @@
     color: var(--soft);
   }
   .slot[data-empty]:not([data-big]) {
-    background: rgb(18 21 18 / 0.96);
-    box-shadow: inset 0 0 0 1.5px #fff;
+    background: color-mix(in srgb, var(--night) 96%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--white);
   }
   .slot[data-big] {
     height: 72px;
@@ -792,8 +792,8 @@
     gap: 14px;
     padding: 0 20px 0 18px;
     border-radius: 14px;
-    background: #fff;
-    color: #121512;
+    background: var(--white);
+    color: var(--night);
   }
   .slot[data-big] > svg:first-child {
     font-size: 24px;
@@ -807,7 +807,7 @@
   }
   .slot[data-big] small {
     font-size: 14px;
-    color: #4b514b;
+    color: var(--grey-1);
   }
   .slot:active {
     scale: 0.98;
@@ -843,7 +843,7 @@
     padding: 14px 16px 12px;
   }
   .checks p {
-    color: #e8e5da;
+    color: var(--pale);
     text-wrap: pretty;
   }
   .checks table {
@@ -872,16 +872,16 @@
   }
   @media (hover: hover) and (pointer: fine) {
     .slot:not([data-big]):hover {
-      background: rgb(244 241 230 / 0.16);
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
     }
     .edge:hover::after {
-      background: #fff;
+      background: var(--white);
     }
     .slots-pop .slot:hover {
       background: var(--raised);
     }
     .slot[data-big]:hover {
-      background: #e9e6db;
+      background: var(--pale);
     }
   }
   @media (max-width: 760px) {

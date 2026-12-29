@@ -160,7 +160,20 @@ const put = async (page, slot, file) => {
   const chooser = page.waitForEvent('filechooser');
   const button = page.locator('.slot', { hasText: slot }).first();
   await button.click();
-  await Promise.race([chooser, page.getByRole('menuitem', { name: /^Choose (a|another) file/ }).click()]);
+  // The first time there is no menu. The click on its entry must not stay behind, or it would press a later menu.
+  if (
+    await Promise.race([
+      chooser.then(() => false),
+      page
+        .locator('.pop')
+        .waitFor()
+        .then(
+          () => true,
+          () => false,
+        ),
+    ])
+  )
+    await page.getByRole('menuitem', { name: /^Choose (a|another) file/ }).click();
   await (await chooser).setFiles(file);
 };
 const saved = async (page, label) => {
@@ -1097,6 +1110,10 @@ const groups = {
     await page.keyboard.press('Escape');
     // Lists and search.
     await page.getByRole('radio', { name: /^Parcels/ }).click();
+    await page
+      .getByText(/^Overlaps [2-9] parcels/)
+      .first()
+      .waitFor();
     check(
       'the parcel list has every parcel, most overlaps first',
       (await page.locator('.rows .result').count()) === 7 && /Overlaps [2-9] parcels/.test(await text(page.locator('.rows .result').first())),

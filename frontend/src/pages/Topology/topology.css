@@ -1,7 +1,12 @@
 /* Topology: a sheet of small pictures, one for each overlap, beside the map. */
 .relief .topology {
   &[data-open] .scrim {
-    background: linear-gradient(to bottom, rgb(14 17 14 / 0.92), rgb(14 17 14 / 0.84) 52px, transparent 116px);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--shade) 92%, transparent),
+      color-mix(in srgb, var(--shade) 84%, transparent) 52px,
+      transparent 116px
+    );
   }
   &[data-open] .scrim::after {
     display: none;
@@ -20,7 +25,7 @@
   .verdict p,
   .meaning {
     margin-top: 10px;
-    color: #dcd9ce;
+    color: var(--text);
     text-wrap: pretty;
   }
   .gaps {
@@ -66,7 +71,7 @@
     padding: 4px 0 6px;
   }
   .add-boundary p {
-    color: #dcd9ce;
+    color: var(--text);
   }
   .add-boundary .slot {
     min-width: 200px;
@@ -84,7 +89,7 @@
     gap: 4px 14px;
     margin: 12px -20px 0;
     padding: 8px 20px;
-    background: #121512;
+    background: var(--night);
     border-top: 1px solid var(--line);
   }
   .list-tools .find {
@@ -148,7 +153,7 @@
     position: relative;
     padding-left: 17px;
     font-size: 14px;
-    color: #dcd9ce;
+    color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -174,7 +179,7 @@
     width: 100%;
     height: auto;
     border-radius: 10px;
-    background: #20261f;
+    background: var(--raised);
   }
   .pair-none {
     padding: 34px 12px;
@@ -214,24 +219,24 @@
     fill: var(--c);
   }
   .pair-letter text {
-    fill: #121512;
+    fill: var(--night);
     font-size: 13px;
     font-weight: 650;
   }
   .pair-bar path {
     fill: none;
-    stroke: #f4f1e6;
+    stroke: var(--ink);
     stroke-width: 1.5;
   }
   .pair-bar text {
-    fill: #f4f1e6;
+    fill: var(--ink);
     font-size: 12px;
     paint-order: stroke;
-    stroke: #20261f;
+    stroke: var(--raised);
     stroke-width: 4px;
   }
   .pair-locator rect {
-    fill: #121512;
+    fill: var(--night);
     fill-opacity: 0.92;
   }
   .pair-locator path {
@@ -242,7 +247,7 @@
   }
   .pair-locator .here {
     fill: none;
-    stroke: #fff;
+    stroke: var(--white);
     stroke-width: 1.5;
   }
   .statement {
@@ -261,7 +266,7 @@
     align-items: center;
     gap: 6px;
     margin: 2px 0 12px;
-    color: #dcd9ce;
+    color: var(--text);
     font-variant-numeric: tabular-nums;
   }
   .side-body .choice {
@@ -278,7 +283,7 @@
     height: 24px;
     border-radius: 50%;
     background: var(--c);
-    color: #121512;
+    color: var(--night);
     font-style: normal;
     font-weight: 650;
     font-size: 13px;
@@ -330,7 +335,7 @@
     gap: 5px 18px;
     padding: 10px 16px;
     border-radius: 12px;
-    background: rgb(18 21 18 / 0.96);
+    background: color-mix(in srgb, var(--night) 96%, transparent);
     font-size: 13.5px;
   }
   .legend li {
@@ -387,7 +392,7 @@
       scrollbar-width: none;
       border-radius: 0;
       padding: 8px 18px;
-      background: rgb(14 17 14 / 0.86);
+      background: color-mix(in srgb, var(--shade) 86%, transparent);
       white-space: nowrap;
     }
     .legend li {

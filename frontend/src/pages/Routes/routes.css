@@ -1,7 +1,12 @@
 /* Routes and zones: every route as a straight line to scale under the map. */
 .relief .routes {
   &[data-open] .scrim {
-    background: linear-gradient(to bottom, rgb(14 17 14 / 0.92), rgb(14 17 14 / 0.84) 52px, transparent 116px);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--shade) 92%, transparent),
+      color-mix(in srgb, var(--shade) 84%, transparent) 52px,
+      transparent 116px
+    );
   }
   &[data-open] .scrim::after {
     display: none;
@@ -63,7 +68,7 @@
     overflow-y: auto;
     padding: 0 8px;
     scrollbar-width: thin;
-    scrollbar-color: #4a524b transparent;
+    scrollbar-color: var(--grey-1) transparent;
     overscroll-behavior: contain;
   }
   :is(.lane-head, .lane-row) {
@@ -80,7 +85,7 @@
     height: 30px;
     color: var(--soft);
     font-size: 13px;
-    background: #121512;
+    background: var(--night);
   }
   .lane-head span {
     display: flex;
@@ -111,7 +116,7 @@
   }
   .lane-row[data-on] {
     background: var(--press);
-    box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.55);
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--white) 55%, transparent);
   }
   .lane-row[data-off] .lane {
     opacity: 0.42;
@@ -136,14 +141,14 @@
     min-height: 30px;
     padding: 0 10px;
     border-radius: 8px;
-    background: color-mix(in srgb, #ff9176 20%, transparent);
+    background: color-mix(in srgb, var(--coral) 20%, transparent);
     font-size: 13.5px;
     font-weight: 450;
     transition: background 0.15s ease;
   }
   .lane-row .lane-parts [aria-pressed='true'] {
     background: var(--ink);
-    color: #121512;
+    color: var(--night);
   }
   .lane-head small {
     margin-left: 14px;
@@ -193,7 +198,7 @@
     cursor: pointer;
   }
   .piece text {
-    fill: #121512;
+    fill: var(--night);
     font-size: 12px;
     font-weight: 600;
     pointer-events: none;

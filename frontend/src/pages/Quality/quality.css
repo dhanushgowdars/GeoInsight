@@ -14,14 +14,14 @@
   }
   .verdict p {
     margin-top: 10px;
-    color: #dcd9ce;
+    color: var(--text);
     text-wrap: pretty;
   }
   .side-tools {
     position: sticky;
     top: 0;
     z-index: 1;
-    background: #121512;
+    background: var(--night);
     margin-inline: -20px;
     padding: 0 20px 8px;
     border-bottom: 1px solid var(--line);
@@ -116,7 +116,7 @@
   }
   .found p {
     text-wrap: pretty;
-    color: #dcd9ce;
+    color: var(--text);
   }
   .found p:first-child {
     display: flex;
@@ -153,7 +153,7 @@
     padding: 0 12px;
     border-radius: 9px;
     background: var(--ink);
-    color: #121512;
+    color: var(--night);
     font-weight: 550;
     font-size: 13.5px;
     transition: scale 0.14s var(--out);
@@ -169,7 +169,7 @@
     min-height: 30px;
     margin-top: 4px;
     font-size: 13.5px;
-    color: #dcd9ce;
+    color: var(--text);
   }
   .key-label {
     padding: 0 6px 0 10px;
@@ -185,7 +185,7 @@
     left: calc(var(--side) + 24px);
     right: 12px;
     bottom: 12px;
-    background: rgb(18 21 18 / 0.96);
+    background: color-mix(in srgb, var(--night) 96%, transparent);
     border-radius: 16px;
     overflow: clip;
   }
@@ -233,7 +233,7 @@
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    border: 2px solid #ff9176;
+    border: 2px solid var(--coral);
     font-size: 12px;
     font-style: normal;
   }
@@ -261,7 +261,12 @@
     border-radius: 3px;
   }
   &[data-open] .scrim {
-    background: linear-gradient(to bottom, rgb(14 17 14 / 0.92), rgb(14 17 14 / 0.84) 52px, transparent 116px);
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--shade) 92%, transparent),
+      color-mix(in srgb, var(--shade) 84%, transparent) 52px,
+      transparent 116px
+    );
   }
   &[data-open] .scrim::after {
     display: none;
@@ -300,7 +305,7 @@
       right: 0;
       bottom: var(--rise);
       border-radius: 0;
-      background: rgb(14 17 14 / 0.9);
+      background: color-mix(in srgb, var(--shade) 90%, transparent);
     }
     .key {
       flex-wrap: nowrap;

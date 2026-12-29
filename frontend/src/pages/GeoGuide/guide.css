@@ -23,7 +23,7 @@
     --measure: 66ch;
     font-size: 16px;
     line-height: 1.6;
-    color: #dcd9ce;
+    color: var(--text);
     overflow-wrap: break-word;
   }
   .top {
@@ -31,7 +31,7 @@
     top: 0;
     z-index: 5;
     padding-block: 12px;
-    background: rgb(18 21 18 / 0.96);
+    background: color-mix(in srgb, var(--night) 96%, transparent);
     font-size: 14px;
     line-height: 1.45;
   }
@@ -73,7 +73,7 @@
     color: var(--ink);
     font-weight: 550;
     text-underline-offset: 4px;
-    text-decoration-color: rgb(255 255 255 / 0.4);
+    text-decoration-color: color-mix(in srgb, var(--white) 40%, transparent);
   }
 
   /* Opening: the terrain is the first example file, and it fades into the page. */
@@ -94,21 +94,21 @@
     height: 100%;
     object-fit: cover;
     object-position: 50% 30%;
-    mask-image: linear-gradient(to bottom, #000 45%, transparent);
+    mask-image: linear-gradient(to bottom, var(--black) 45%, transparent);
   }
   .opening::before {
     content: '';
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: radial-gradient(90% 120% at 0 100%, rgb(18 21 18 / 0.88), transparent 70%);
+    background: radial-gradient(90% 120% at 0 100%, color-mix(in srgb, var(--night) 88%, transparent), transparent 70%);
   }
   .opening h1 + p {
     max-width: 52ch;
     margin-top: 18px;
     font-size: 18px;
     line-height: 1.5;
-    color: #e8e5da;
+    color: var(--pale);
     text-wrap: pretty;
   }
   .opening-credit {
@@ -116,7 +116,7 @@
     right: var(--edge);
     bottom: 12px;
     font-size: 12px;
-    color: #cfccc1;
+    color: var(--muted);
   }
   .opening-credit a {
     color: inherit;
@@ -145,7 +145,7 @@
     display: block;
     padding: 7px 8px;
     border-radius: 9px;
-    color: #c6c5ba;
+    color: var(--muted);
     text-decoration: none;
     transition:
       background 0.15s ease,
@@ -199,7 +199,7 @@
     font-stretch: 116%;
     font-weight: 500;
     line-height: 1;
-    color: #a9ac9f;
+    color: var(--faint);
   }
   .steps p {
     margin-top: 6px;
@@ -218,7 +218,7 @@
     display: block;
     border-radius: 14px;
     overflow: clip;
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--white) 12%, transparent);
   }
   .shot img {
     display: block;
@@ -262,8 +262,8 @@
     height: 40px;
     padding: 0 16px;
     border-radius: 10px;
-    background: #fff;
-    color: #121512;
+    background: var(--white);
+    color: var(--night);
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
@@ -292,7 +292,7 @@
     margin-top: 12px;
     font-size: 14px;
     line-height: 1.5;
-    color: #c6c5ba;
+    color: var(--muted);
   }
   .drawing {
     display: block;
@@ -307,7 +307,7 @@
     font-weight: 550;
   }
   .drawing .quiet {
-    fill: #c6c5ba;
+    fill: var(--muted);
     font-size: 13px;
     font-weight: 450;
   }
@@ -319,56 +319,56 @@
     font-size: 13px;
   }
   .drawing .earth {
-    fill: #26301f;
+    fill: var(--ground);
   }
   .drawing .surface {
-    stroke: #7fd8b6;
+    stroke: var(--green);
     stroke-width: 3;
   }
   .drawing .grid {
-    stroke: #fff;
+    stroke: var(--white);
     stroke-width: 2.4;
   }
   .drawing .ticks {
-    stroke: #fff;
+    stroke: var(--white);
     opacity: 0.6;
   }
   .drawing .cut {
-    fill: #f0d28a;
+    fill: var(--sand);
   }
   .drawing .lead {
-    stroke: #c6c5ba;
+    stroke: var(--muted);
     stroke-width: 1.2;
   }
   .drawing .rule-line {
-    stroke: #343b35;
+    stroke: var(--line);
     stroke-width: 1;
   }
   .drawing .zero-line {
-    stroke: #fff;
+    stroke: var(--white);
     stroke-width: 1.6;
   }
   .drawing .curve {
-    stroke: #7fd8b6;
+    stroke: var(--green);
     stroke-width: 3;
   }
   .drawing .known {
-    fill: #f0d28a;
+    fill: var(--sand);
     stroke: var(--night);
     stroke-width: 2.5;
   }
   .drawing .size {
-    stroke: #c6c5ba;
+    stroke: var(--muted);
     stroke-width: 1.2;
   }
   .drawing .plain {
-    fill: #86b4f8;
+    fill: var(--blue);
     fill-opacity: 0.3;
-    stroke: #86b4f8;
+    stroke: var(--blue);
   }
   .drawing .point {
     fill: var(--night);
-    stroke: #fff;
+    stroke: var(--white);
     stroke-width: 3;
   }
   .methods {
@@ -407,7 +407,7 @@
     border: 0;
     font-size: 14px;
     font-weight: 500;
-    color: #c6c5ba;
+    color: var(--muted);
   }
   caption {
     padding-bottom: 10px;
@@ -423,7 +423,7 @@
   }
   .example-values th {
     font-weight: 450;
-    color: #dcd9ce;
+    color: var(--text);
   }
   .example-values td {
     color: var(--ink);
@@ -536,7 +536,7 @@
     padding: 0 8px;
     border-radius: 7px;
     background: var(--press);
-    box-shadow: 0 2px 0 #0a0c0a;
+    box-shadow: 0 2px 0 var(--deep);
     font-size: 13px;
     font-weight: 600;
     color: var(--ink);
@@ -601,8 +601,8 @@
     background: var(--raised);
   }
   .choice button[aria-pressed='true'] {
-    background: #f6f3ea;
-    color: #121512;
+    background: var(--ink);
+    color: var(--night);
   }
   .ask-tools p {
     font-variant-numeric: tabular-nums;
@@ -647,10 +647,10 @@
       color: var(--ink);
     }
     .go:hover {
-      background: #e4e0d3;
+      background: var(--pale);
     }
     main a:not(.go, .shot):hover {
-      text-decoration-color: #fff;
+      text-decoration-color: var(--white);
     }
   }
   @media (max-width: 1100px) {
@@ -684,7 +684,7 @@
     .opening img {
       height: 370px;
       object-position: 50% 0;
-      mask-image: linear-gradient(to bottom, #000 62%, transparent);
+      mask-image: linear-gradient(to bottom, var(--black) 62%, transparent);
     }
     .opening::before {
       display: none;
