@@ -1,6 +1,6 @@
 # Zero-cost public deployment: plan
 
-Status: **approved by the owner and built. Nothing is deployed yet.** The code is ready; the steps left are in [section 5](#5-roadmap). Prepared in December 2026.
+Status: **deployed on 29 December 2026** as [geoinsight-app.vercel.app](https://geoinsight-app.vercel.app) and `geoinsight-app.onrender.com`. This is the plan as it was approved, with the state of each step in [section 5](#5-roadmap). A short description of the running site is in [Deployment](DEPLOYMENT.md).
 
 ## Decision in short
 
@@ -22,7 +22,7 @@ This keeps all of V4: five workspaces, real calculations, Guide and exports. The
 | B1 | Is a payment card saved in the Render workspace? | **No**, checked by the owner. Keep it so: with a card, Render bills traffic above the allowance. Without one, it stops the services until next month. |
 | B2 | Do the free hours suffice beside the other services? | **Yes**, checked by the owner. Less than a tenth of the hours and traffic was used. |
 | B3 | Code changes | Done, section 4 |
-| B4 | Are the two names free? | Open. Each host tells you when you create the project. |
+| B4 | Are the two names free? | Yes. Both are in use now. |
 
 ## 2. Findings
 
@@ -200,12 +200,12 @@ Not checked: the real Vercel and Render, their proxies, and Firefox and Safari w
 |---|---|---|
 | 1. Approve this plan, answer B1 and B2 | Owner | Done |
 | 2. Make C1 to C9 and test them | Claude | Done |
-| 3. Review and merge the pull request | Owner | CI passes on `main` |
-| 4. Create the Render service, [settings](#render) | Owner | `/health` says healthy; `/health/storage` says `sqlite` |
-| 5. Create the Vercel project with Render's real address, [settings](#vercel) | Owner | `/geospatial` opens |
-| 6. If Vercel gave another name: correct `AEREO_ALLOWED_ORIGINS` in Render and save | Owner | An upload works in the browser |
-| 7. Check the public site | Claude and owner | List below |
-| 8. Put the address in the README and the GitHub page; suspend the old service | Owner decides | |
+| 3. Review and merge the pull request | Owner | Done |
+| 4. Create the Render service, [settings](#render) | Owner | Done |
+| 5. Create the Vercel project with Render's real address, [settings](#vercel) | Owner | Done |
+| 6. If Vercel gave another name: correct `AEREO_ALLOWED_ORIGINS` in Render and save | Owner | Not needed, the name was free |
+| 7. Check the public site | Claude and owner | Done on 29 December 2026, [results](TESTING.md#live-site). Open: a visit after 20 quiet minutes. |
+| 8. Put the address in the README and the GitHub page; suspend the old service | Owner decides | Address: done. Old service: the owner decides. |
 
 **Check in step 7:** all seven addresses, and a reload of each; every saved example with Render asleep; `plot-utm43n.zip` gives 10,000 m²; one live calculation in each workspace; all exports; an 11 MB file is refused; a phone; the first visit after 20 quiet minutes.
 

@@ -661,7 +661,7 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 | The file button lay under Search on a 320 pixel phone | Survey quality |
 | The search button showed the Mac sign ⌘K on every computer. It now says Ctrl K outside a Mac. | Every workspace |
 
-**Results** are in the [README](../README.md#test-results).
+**Results** are in the [README](TESTING.md).
 
 **Section 9, item by item**
 
@@ -700,7 +700,7 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 | R5. Push the Tracker, CI passes there | Claude | Done: `a376566`, 51 backend and 5 frontend tests |
 | R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner | Merged 29 December 2026 as `9165fbd`. CI passes on `main`. |
 | R7. Rename this repository, then update links and commands | Owner, then Claude | Done |
-| R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT_PLAN.md)) | Claude, then owner | Plan approved and built. Not deployed: the owner creates the services after the merge. |
+| R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT_PLAN.md)) | Claude, then owner | Done: deployed by the owner on 29 December 2026 |
 
 **Going back.** Reverting the merge `9165fbd` brings the Tracker back, and `v4.0.0` always has everything. No step touches a database.
 
@@ -760,7 +760,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M6. Guide and supporting pages (**done**, `e2ea467`) | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker (all assets loaded: **done**, `1f15122`; the redesign was dropped) | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release (**done**, `5d3417a`) | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
-| M9. Start pages (**done**, waiting for the owner's approval) | A picture of its own purpose for each of the five start pages, see [above](#start-pages-that-show-their-purpose-m9) | The five are told apart at a glance, at desktop and phone size | 7 |
+| M9. Start pages (**done**, approved and merged as `dde2df9`) | A picture of its own purpose for each of the five start pages, see [above](#start-pages-that-show-their-purpose-m9) | The five are told apart at a glance, at desktop and phone size | 7 |
 
 The redesign in M7 was dropped with the decision to [separate the repositories](#release-and-repository-separation). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) was corrected separately in `1f15122`.
 

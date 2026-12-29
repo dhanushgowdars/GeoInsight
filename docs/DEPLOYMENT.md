@@ -1,8 +1,35 @@
-# Deploying GeoInsight
+# Deployment
 
-GeoInsight is one container. It serves the pages and the API from the same address, so there is one service to run and no cross-origin setup. Nothing in this document has been deployed.
+**Contents:** [The public site](#the-public-site) · [What the host needs](#what-the-host-needs) · [Settings](#settings) · [One container with a database](#one-container-with-a-database) · [Before it is public](#before-it-is-public) · [Going back](#going-back)
 
-**For the free public site, follow [Zero-cost public deployment](DEPLOYMENT_PLAN.md).** It puts the website on Vercel, only the API on Render, and uses no database. The arrangement with Neon below is the earlier proposal.
+## The public site
+
+| Part | Address | Host |
+|---|---|---|
+| Website | [geoinsight-app.vercel.app](https://geoinsight-app.vercel.app) | Vercel, Hobby plan |
+| API | [geoinsight-app.onrender.com](https://geoinsight-app.onrender.com/docs) | Render, free web service, Singapore |
+
+```mermaid
+flowchart LR
+    DEV["Pull request"] --> CI["GitHub Actions<br/>tests, lint, build"]
+    CI --> MAIN["main"]
+    MAIN -->|"automatic"| VERCEL["Vercel<br/>pages, samples,<br/>saved examples"]
+    MAIN -->|"by hand, when the<br/>backend changes"| RENDER["Render<br/>Docker container<br/>with the API only"]
+    VISITOR["Visitor"] --> VERCEL
+    VISITOR -->|"own files and<br/>live calculations"| RENDER
+    RENDER --> TMP[("SQLite in the container<br/>deleted with it")]
+    VISITOR -.-> MAPS["Map services"]
+```
+
+- **The website is always there.** It is a set of files. Examples open from results that the real backend calculated earlier, and the page marks them as saved.
+- **The API sleeps** after about 15 minutes without use and needs about a minute to wake. Nothing keeps it awake artificially.
+- **Results are temporary.** They are deleted after 6 hours, when 40 newer ones exist, or when the server sleeps or restarts. There is no database to look after.
+- **Only this website may use the API from a browser.** Programs such as `curl` can use it from anywhere.
+- **One upload and one analysis at a time,** and 30 uploads a minute for all visitors together.
+
+The settings are in [`render.yaml`](../render.yaml) and [`frontend/vercel.json`](../frontend/vercel.json). The [plan](DEPLOYMENT_PLAN.md) explains them, with the limits of both hosts and the risks. To run the same arrangement yourself, follow its [section 3](DEPLOYMENT_PLAN.md#3-exact-settings) and use your own names.
+
+Everything can also run as one container that serves pages and API from one address. That is how [Docker on your computer](../README.md#run-it) works.
 
 ## What the host needs
 
@@ -15,6 +42,8 @@ GeoInsight is one container. It serves the pages and the API from the same addre
 | Memory | 99 MB at rest and 260 MB at the highest point, measured with one file of 5,000 features and 9.6 MB. 512 MB is enough when uploads run one at a time. |
 | Image size | 534 MB |
 
+### Settings
+
 | Variable | Needed | Meaning |
 |---|---|---|
 | `AEREO_DATABASE_URL` | Yes on a host without a disk | `postgresql://USER:PASSWORD@HOST/DB?sslmode=require`. Without it, SQLite in `/data`. |
@@ -26,7 +55,9 @@ GeoInsight is one container. It serves the pages and the API from the same addre
 
 The database can be any PostgreSQL. PostGIS is not needed, and there are no migrations: the one table is created at the first start. Keep the database address in the host's secret settings, never in this repository. The names keep the prefix `AEREO_` because existing installations use it.
 
-## Earlier proposal: one container with a database
+## One container with a database
+
+An earlier proposal, which was not used. It suits a site whose results must be kept.
 
 A free Render web service for the container, and a free Neon database for the results.
 
@@ -46,7 +77,7 @@ Stored results are deleted only if you set one of the limits above.
 
 ### Address
 
-The service name becomes the address, for example `https://geoinsight-app.onrender.com`. Suggested names, in order: `geoinsight-app`, `geoinsight-platform`, `geoinsight-gis`. Whether they are free was not checked; Render tells you when you create the service. An address cannot be reserved without creating a service. For a name that you control, add a domain of your own.
+The service name becomes the address, for example `https://your-name.onrender.com`. Render tells you whether a name is free when you create the service. An address cannot be reserved without creating a service. For a name that you control, add a domain of your own.
 
 ## Before it is public
 
@@ -54,4 +85,4 @@ There are no accounts: anyone with a file ID can read its result. Say so to visi
 
 ## Going back
 
-Keep the previous image or commit. V2, V3 and V4 read the same table, so an older version can start on the same database.
+Vercel and Render can both return to an earlier deployment. With your own container, keep the previous image or commit. V2, V3 and V4 read the same table, so an older version can start on the same database.
