@@ -268,8 +268,9 @@ export default function Compare() {
         label: 'Decision brief',
         format: 'JSON',
         detail: 'What changed, with totals, shares and limits',
-        save: async () => {
-          saveJson(brief.brief, changeBriefDownloadName(brief.brief));
+        save: async (_, now) => {
+          const { brief: report } = buildSurveyChangeBrief(now.result);
+          saveJson(report, changeBriefDownloadName(report));
           return 'Decision brief saved as JSON.';
         },
       },
@@ -278,8 +279,8 @@ export default function Compare() {
         label: 'Comparison report',
         format: 'JSON',
         detail: 'The server’s result and both source files',
-        save: async signal => {
-          await saveResult('geoinsight-compare-result.json', result, files, SOURCES, signal);
+        save: async (signal, now) => {
+          await saveResult('geoinsight-compare-result.json', now.result, now.files, SOURCES, signal);
           return 'Comparison report saved as JSON.';
         },
       },
@@ -288,8 +289,8 @@ export default function Compare() {
         label: 'Change map',
         format: 'GeoJSON',
         detail: 'Added, removed and unchanged areas',
-        save: async () => {
-          saveJson(result.change_geojson, 'geoinsight-compare.geojson');
+        save: async (_, now) => {
+          saveJson(now.result.change_geojson, 'geoinsight-compare.geojson');
           return 'Change map saved as GeoJSON.';
         },
       },

@@ -1,6 +1,7 @@
 """GeoInsight API. Run: uvicorn aereo.api:app --port 18130."""
 from __future__ import annotations
 import asyncio
+import logging
 from collections import OrderedDict, deque
 from contextlib import asynccontextmanager, contextmanager
 from math import ceil
@@ -11,16 +12,21 @@ from hashlib import sha256
 import os
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from fastapi import FastAPI, File, HTTPException, UploadFile, Depends, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from aereo.response_cache import BoundedResponseCache, conditional_json_response
+from aereo.request_guard import RequestGuardMiddleware
 from aereo.request_telemetry import RequestTelemetryMiddleware
+from aereo.retention import ResultRetention
 from pydantic import BaseModel
 from sqlalchemy import JSON, DateTime, Integer, String, Text, create_engine, select, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from app.services.geospatial import InvalidGeospatialUpload, process_upload
 from app.services.geospatial.engine import MAX_UPLOAD_BYTES
@@ -31,6 +37,8 @@ from app.services.geospatial.pdf_survey_report import render_pdf_verification_re
 from app.services.geospatial.spatial_intelligence import (
     AnalysisValidationError, compare_surveys, topology_report, route_zone_report,
 )
+
+LOG = logging.getLogger('uvicorn.error')
 
 
 class CompareSurveysRequest(BaseModel):
@@ -78,6 +86,16 @@ def metadata(row: UploadedGeospatialFile) -> dict:
     }
 
 
+def allowed_origins(raw: str | None) -> list[str]:
+    """Websites that may call this API from a browser, separated by commas. None by default."""
+    origins = [part.strip().rstrip('/') for part in (raw or '').split(',') if part.strip()]
+    for origin in origins:
+        parts = urlsplit(origin)
+        if parts.scheme not in ('http', 'https') or not parts.hostname or origin != f'{parts.scheme}://{parts.netloc}' or '*' in origin:
+            raise ValueError('AEREO_ALLOWED_ORIGINS must list full addresses such as https://example.org')
+    return origins
+
+
 def create_app(database_url: str | None = None) -> FastAPI:
     database_url = database_url or os.getenv('AEREO_DATABASE_URL')
     if not database_url:
@@ -108,6 +126,14 @@ def create_app(database_url: str | None = None) -> FastAPI:
     )
     upload_rate_window = bounded_integer_setting(
         'AEREO_UPLOAD_RATE_WINDOW_SECONDS', '60', 1, 3600,
+    )
+    # Behind a proxy the callers cannot be told apart reliably. 1 counts them all together.
+    upload_limit_shared = bounded_integer_setting('AEREO_UPLOAD_LIMIT_SHARED', '0', 0, 1) == 1
+    retention = ResultRetention(
+        UploadedGeospatialFile,
+        max_age_hours=bounded_integer_setting('AEREO_RESULT_MAX_AGE_HOURS', '0', 0, 8760),
+        max_count=bounded_integer_setting('AEREO_RESULT_MAX_COUNT', '0', 0, 1000000),
+        max_megabytes=bounded_integer_setting('AEREO_RESULT_MAX_MEGABYTES', '0', 0, 1000000),
     )
     upload_rate_lock = Lock()
     # Oldest clients can be evicted when memory cap is reached. Peer identity is
@@ -158,7 +184,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         if request.method == 'POST' and request.scope.get('path') == '/api/files/':
             # ASGI client address may be populated by a *trusted* proxy. Do not
             # inspect raw X-Forwarded-For/Real-IP headers in application code.
-            peer = request.client.host if request.client else 'unknown'
+            peer = 'all' if upload_limit_shared else request.client.host if request.client else 'unknown'
             now = application.state.upload_rate_clock()
             retry_after = None
             with upload_rate_lock:
@@ -184,8 +210,18 @@ def create_app(database_url: str | None = None) -> FastAPI:
                 )
         return await call_next(request)
 
+    # The last one added is the outermost. One extra MiB leaves room for the form around a 10 MiB file.
+    application.add_middleware(RequestGuardMiddleware, upload_bytes=MAX_UPLOAD_BYTES + 1024 * 1024)
     # Telemetry must wrap the upload rate limiter, including its early 429 returns.
     application.add_middleware(RequestTelemetryMiddleware)
+    application.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=5)
+    origins = allowed_origins(os.getenv('AEREO_ALLOWED_ORIGINS'))
+    if origins:
+        # Outermost, so that a refusal can be read by the website as well.
+        application.add_middleware(
+            CORSMiddleware, allow_origins=origins, allow_methods=['GET', 'POST'],
+            allow_headers=['Content-Type'], expose_headers=['Retry-After'], max_age=600,
+        )
 
     @contextmanager
     def analysis_capacity():
@@ -210,7 +246,7 @@ def create_app(database_url: str | None = None) -> FastAPI:
         if len(file_id) != 32 or any(ch not in '0123456789abcdef' for ch in file_id.lower()):
             raise HTTPException(status_code=404, detail='File not found')
         row = db.get(UploadedGeospatialFile, file_id)
-        if row is None:
+        if row is None or retention.expired(row):
             raise HTTPException(status_code=404, detail='File not found')
         return row
 
@@ -255,6 +291,12 @@ def create_app(database_url: str | None = None) -> FastAPI:
                 db.rollback()
                 raise HTTPException(status_code=503, detail='Could not store processed results') from exc
             saved_metadata = metadata(row)
+            try:
+                retention.clean(db)
+            except Exception:
+                # The result is stored. The next upload tries the clean-up again.
+                db.rollback()
+                LOG.warning('Old results could not be deleted', exc_info=True)
         return {
             **saved_metadata,
             'file_url': f'/api/files/{file_id}/',

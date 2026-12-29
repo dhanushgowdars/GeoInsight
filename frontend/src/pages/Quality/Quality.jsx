@@ -61,42 +61,40 @@ const COLUMNS = [
   { key: 'grid', label: 'Grid', value: item => item.measurement_crs },
 ];
 
-const documents = files => {
-  const { metadata, measurements, summary } = files.survey || {};
-  return [
-    {
-      key: 'csv',
-      label: 'Features',
-      format: 'CSV',
-      detail: 'One row per feature, with its status and error',
-      save: async signal => {
-        save(await getDocument(metadata.id, 'export/?format=csv', signal), 'geoinsight-measurements.csv');
-        return 'Features saved as CSV.';
-      },
+const DOCUMENTS = [
+  {
+    key: 'csv',
+    label: 'Features',
+    format: 'CSV',
+    detail: 'One row per feature, with its status and error',
+    save: async (signal, { files: { survey } }) => {
+      save(await getDocument(survey.metadata.id, 'export/?format=csv', signal), 'geoinsight-measurements.csv');
+      return 'Features saved as CSV.';
     },
-    {
-      key: 'geojson',
-      label: 'Map features',
-      format: 'GeoJSON',
-      detail: 'Geometry with results attached',
-      save: async signal => {
-        save(await getDocument(metadata.id, 'export/?format=geojson', signal), 'geoinsight-features.geojson');
-        return 'Map features saved as GeoJSON.';
-      },
+  },
+  {
+    key: 'geojson',
+    label: 'Map features',
+    format: 'GeoJSON',
+    detail: 'Geometry with results attached',
+    save: async (signal, { files: { survey } }) => {
+      save(await getDocument(survey.metadata.id, 'export/?format=geojson', signal), 'geoinsight-features.geojson');
+      return 'Map features saved as GeoJSON.';
     },
-    {
-      key: 'json',
-      label: 'Quality report',
-      format: 'JSON',
-      detail: 'Findings, totals and every measurement',
-      save: async (signal, quality) => {
-        const [totals, geojson] = await Promise.all([summary || getSummary(metadata.id, signal), getGeojson(metadata.id, signal)]);
-        saveJson({ info: metadata, quality, summary: totals, measurements, geojson }, 'geoinsight-quality-result.json');
-        return 'Quality report saved as JSON.';
-      },
+  },
+  {
+    key: 'json',
+    label: 'Quality report',
+    format: 'JSON',
+    detail: 'Findings, totals and every measurement',
+    save: async (signal, { files: { survey }, result: quality }) => {
+      const { metadata, measurements, summary } = survey;
+      const [totals, geojson] = await Promise.all([summary || getSummary(metadata.id, signal), getGeojson(metadata.id, signal)]);
+      saveJson({ info: metadata, quality, summary: totals, measurements, geojson }, 'geoinsight-quality-result.json');
+      return 'Quality report saved as JSON.';
     },
-  ];
-};
+  },
+];
 
 /** What tells one row from the next: its size, or the record and what the server found there. */
 const about = item => {
@@ -348,7 +346,7 @@ export default function Quality() {
       panel={panel}
       panels={[panel]}
       style={{ '--dock': `${tall}px` }}
-      exports={documents(files).map(item => ({ ...item, save: signal => item.save(signal, result) }))}
+      exports={DOCUMENTS}
       findText="Features"
       find={words =>
         items

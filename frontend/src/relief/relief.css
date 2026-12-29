@@ -1204,6 +1204,7 @@
     margin: -7px -8px -7px 4px;
   }
   .toast.working {
+    width: max-content;
     margin: 0;
     align-items: center;
     height: auto;

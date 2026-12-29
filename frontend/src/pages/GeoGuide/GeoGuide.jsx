@@ -17,6 +17,7 @@ import {
 } from '@phosphor-icons/react';
 import '../../relief/relief.css';
 import './guide.css';
+import { API_DOCS_URL } from '../../services/server';
 import { creditFor } from '../../relief/map/credits';
 import { useReliefPage } from '../../relief/lib/useReliefPage';
 import { ToolMenu } from '../../relief/ui/ToolMenu';
@@ -553,7 +554,7 @@ export default function GeoGuide() {
                 ))}
               </tbody>
             </table>
-            <a className="go" href="/docs" target="_blank" rel="noreferrer">
+            <a className="go" href={API_DOCS_URL} target="_blank" rel="noreferrer">
               Open the API documentation
               <ArrowSquareOut weight="bold" />
             </a>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, CaretLeft, CaretRight, FilePdf, SealCheck, Warning, X } from '@phosphor-icons/react';
+import { API_DOCS_URL } from '../../services/server';
 import { compact, num } from '../../relief/lib/geo';
 import { explain, gridOf } from '../../relief/lib/explain';
 import { exact } from '../../relief/lib/units';
@@ -154,7 +155,7 @@ function File({ work }) {
           <Link className="text" to="/geospatial/guide">
             Methods and limits
           </Link>{' '}
-          <a className="text" href="/docs" target="_blank" rel="noreferrer">
+          <a className="text" href={API_DOCS_URL} target="_blank" rel="noreferrer">
             API documentation
           </a>
         </p>

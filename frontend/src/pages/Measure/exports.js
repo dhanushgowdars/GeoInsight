@@ -1,4 +1,5 @@
 import { downloadCSV, getDocument } from '../../services/geospatialService';
+import { server } from '../../services/server';
 import { save } from '../../relief/lib/save';
 import { reportFilename, retrieveVerificationReport } from '../Geospatial/surveyEvidence.mjs';
 
@@ -25,7 +26,7 @@ export async function exportDataset({ metadata, measurements }, key, signal) {
     return 'Survey report saved as PDF.';
   }
   // The record is saved only after its file ID, fingerprint and feature count match this dataset.
-  const text = await retrieveVerificationReport(metadata, { signal });
+  const text = await retrieveVerificationReport(metadata, { signal, fetcher: server.request });
   save(new Blob([text], { type: 'application/json;charset=utf-8' }), reportFilename(id));
   return 'Verification record saved. Its ID and fingerprint match this file.';
 }

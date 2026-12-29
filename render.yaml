@@ -1,22 +1,37 @@
-# Render Blueprint for a new GeoInsight service. It does nothing until someone creates a Blueprint from it.
-# See docs/DEPLOYMENT.md.
+# Render Blueprint for the calculations of the public website. It does nothing until someone creates a Blueprint from it.
+# The website itself runs on Vercel, see frontend/vercel.json. Steps: docs/DEPLOYMENT_PLAN.md.
 services:
   - type: web
     name: geoinsight-app
     runtime: docker
     plan: free
+    region: singapore
     dockerfilePath: ./aereo/Dockerfile
     dockerContext: .
+    # Only the API. Without this line the image serves the pages as well.
+    dockerCommand: uvicorn aereo.api:app --host 0.0.0.0 --port 8000 --no-access-log
     healthCheckPath: /health
     autoDeployTrigger: "off"
     envVars:
       - key: PORT
         value: "8000"
-      # Without this, results are lost whenever the service restarts.
-      - key: AEREO_DATABASE_URL
-        sync: false
+      # Correct this if Vercel gave the website another address.
+      - key: AEREO_ALLOWED_ORIGINS
+        value: https://geoinsight-app.vercel.app
       # A free service has 512 MB of memory and a small share of one processor.
       - key: AEREO_MAX_CONCURRENT_UPLOADS
         value: "1"
       - key: AEREO_MAX_CONCURRENT_ANALYSES
         value: "1"
+      # 30 uploads a minute for all visitors together.
+      - key: AEREO_UPLOAD_LIMIT_SHARED
+        value: "1"
+      - key: AEREO_UPLOAD_REQUESTS_PER_WINDOW
+        value: "30"
+      # Results are kept in the container and deleted. There is no AEREO_DATABASE_URL on purpose.
+      - key: AEREO_RESULT_MAX_AGE_HOURS
+        value: "6"
+      - key: AEREO_RESULT_MAX_COUNT
+        value: "40"
+      - key: AEREO_RESULT_MAX_MEGABYTES
+        value: "300"

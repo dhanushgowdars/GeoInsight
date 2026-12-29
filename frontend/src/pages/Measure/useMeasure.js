@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { kindOf } from '../../relief/lib/geo';
 import { present } from '../../relief/lib/present';
-import { addRecent, readRecent } from '../../relief/lib/recent';
+import { addRecent, readRecent, removeRecent } from '../../relief/lib/recent';
+import { savedResult } from '../../services/saved';
 import { EXAMPLE_DATASETS, getMeasuredDataset, sampleAsFile, uploadDataset } from '../../services/geospatialService';
 import { exportDataset } from './exports';
 
+const GONE = 'This result is no longer on the server. Open the file again.';
 export const BY_SHAPE = ' shape';
 /** The feature types that the table could always be filtered by. */
 export const KINDS = { polygon: 'Areas', line: 'Lines', point: 'Points', unsupported: 'Other shapes', failed: 'Not measured' };
@@ -108,7 +110,8 @@ export function useMeasure() {
     stage('Loading measurements');
     const bundle = await getMeasuredDataset(record.id, signal);
     setRecent(addRecent(record));
-    return bundle;
+    // The server may delete the result while it is open. Then the same file is sent again.
+    return { ...bundle, source: () => file };
   }, []);
   const upload = useCallback(
     file => {
@@ -121,16 +124,27 @@ export function useMeasure() {
       const entry = EXAMPLE_DATASETS.find(item => item.id === id);
       run(entry.file, async (signal, stage) => {
         stage('Reading sample');
+        const saved = await savedResult(`measure-${id}`, signal);
+        if (saved) return { ...saved.files.file, sample: entry, source: stop => sampleAsFile(entry, stop), saved: saved.version };
         return { ...(await measure(await sampleAsFile(entry, signal), signal, stage)), sample: entry };
       });
     },
     [run, measure],
   );
+  /** Replaces the saved result of the open example with a new calculation. */
+  const live = useCallback(() => {
+    const { sample: entry } = dataset;
+    run(entry.file, async (signal, stage) => ({ ...(await measure(await sampleAsFile(entry, signal), signal, stage)), sample: entry }));
+  }, [dataset, run, measure]);
   const reopen = useCallback(
     file =>
       run(file.filename || 'Saved analysis', (signal, stage) => {
         stage('Loading saved analysis');
-        return getMeasuredDataset(file.id, signal);
+        return getMeasuredDataset(file.id, signal).catch(exception => {
+          if (exception?.status !== 404) throw exception;
+          setRecent(removeRecent(file.id));
+          throw new Error(GONE, { cause: exception });
+        });
       }),
     [run],
   );
@@ -235,23 +249,49 @@ export function useMeasure() {
     setHidden(new Set());
   }, []);
   const sortBy = useCallback(key => setOrder(now => ({ key, back: now.key === key ? !now.back : false })), []);
-  const saving = useRef(null);
+  const saving = useRef(null),
+    [preparing, setPreparing] = useState(false);
   const download = useCallback(
     async key => {
       saving.current?.abort();
       const controller = new AbortController();
       saving.current = controller;
       setProblem(null);
+      setPreparing(true);
+      /** Has the server measure the open file again. What is selected stays selected. */
+      const renew = async () => {
+        if (!dataset.source) throw new Error(GONE);
+        const fresh = await measure(await dataset.source(controller.signal), controller.signal, () => {});
+        if (!dataset.saved) setRecent(removeRecent(dataset.metadata.id));
+        const next = { ...fresh, sample: dataset.sample };
+        setDataset(now => (now === dataset ? next : now));
+        return next;
+      };
       try {
-        const done = await exportDataset(dataset, key, controller.signal);
+        // The table is written from what is on the page. Every other document needs the result on the server.
+        const now = dataset.saved && key !== 'csv' ? await renew() : dataset;
+        const done = await exportDataset(now, key, controller.signal).catch(async exception => {
+          if (exception?.status !== 404) throw exception;
+          return exportDataset(await renew(), key, controller.signal);
+        });
         if (saving.current === controller) setNotice(done);
       } catch (exception) {
         if (saving.current === controller && exception?.name !== 'AbortError')
           setProblem({ text: exception?.message || 'The document could not be prepared.', again: exception?.retry ? { document: key } : null });
+      } finally {
+        if (saving.current === controller) {
+          saving.current = null;
+          setPreparing(false);
+        }
       }
     },
-    [dataset],
+    [dataset, measure],
   );
+  const stopSaving = useCallback(() => {
+    saving.current?.abort();
+    saving.current = null;
+    setPreparing(false);
+  }, []);
   useEffect(() => () => saving.current?.abort(), []);
   /** Repeats what failed. Offered only when the same request can succeed later. */
   const retry = () => {
@@ -302,6 +342,9 @@ export function useMeasure() {
     group,
     recent,
     sample,
+    live,
+    preparing,
+    stopSaving,
     upload,
     reopen,
     cancel,
