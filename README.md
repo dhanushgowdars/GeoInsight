@@ -2,120 +2,222 @@
 
 [![CI](https://github.com/dhanushgowdars/GeoInsight/actions/workflows/aereo-ci.yml/badge.svg?branch=main)](https://github.com/dhanushgowdars/GeoInsight/actions/workflows/aereo-ci.yml)
 
-**A geospatial analysis and survey intelligence platform for spatial measurements, geographic comparisons, route analysis, survey validation and topology analysis.**
+**Measure, compare and check survey files on a map, and see how every number was calculated.**
 
-GeoInsight measures the shapes in a survey file and shows how each number was calculated. Upload a KML, KMZ, zipped Shapefile or GeoJSON file. The server checks every feature, chooses a suitable coordinate system, and returns each area and length twice: on a flat map grid and on the curved earth. Four more workspaces compare surveys, check quality, find overlapping parcels, and measure routes through zones.
+GeoInsight reads KML, KMZ, zipped Shapefile and GeoJSON files. It measures every area and line twice, on a flat map grid and on the curved earth, and records the coordinate system, the method and any warning beside the value. Four more workspaces compare two surveys, find damaged features, find overlapping parcels, and measure how much of a route lies in each zone.
 
-It is a FastAPI service with a REST API, and a React map application on top of it.
+It is a complete web application: a Python calculation service with a REST API, and a React map interface.
 
-![Measure: Nugu Reservoir selected on a satellite map, 9.828 km² planar, with the difference from the geodesic value](docs/images/v4-final/app-planar-desktop.webp)
+### [Open GeoInsight](https://geoinsight-app.vercel.app) · [API documentation](https://geoinsight-app.onrender.com/docs) · [Five-minute tour](docs/DEMONSTRATION.md)
 
-> [!NOTE]
-> **There is no public demo at the moment.** You can [run GeoInsight on your computer](#run-it) in a few minutes; the examples are included. The earlier demo of V2 is no longer available.
+No account needed. Examples open at once. Your own files need the free calculation server, which sleeps when unused and can take about a minute to start.
 
-**Contents:** [Five workspaces](#five-workspaces) · [What is behind it](#what-is-behind-it) · [Architecture](#architecture) · [How it measures](#how-it-measures) · [Test results](#test-results) · [Run it](#run-it) · [Demonstration](#demonstration) · [REST API](#rest-api) · [Limits](#limits) · [About the project](#about-the-project)
+[![Start page of GeoInsight: the Nugu reservoir, a canal and a tank on satellite terrain, each with its measured size](docs/images/v4-start/measure-after-desktop.webp)](https://geoinsight-app.vercel.app)
+
+**Contents**
+
+- [The problem](#the-problem) · [Who it is for](#who-it-is-for) · [Five workspaces](#five-workspaces) · [On a phone](#on-a-phone)
+- [From file to result](#from-file-to-result) · [How it measures](#how-it-measures) · [Architecture](#architecture)
+- [Challenges](#challenges) · [Evidence](#evidence) · [Skills shown](#skills-shown)
+- [Try it](#try-it) · [Run it](#run-it) · [API](#api) · [Repository](#repository) · [Deployment](#deployment)
+- [Limits and privacy](#limits-and-privacy) · [Credits](#credits) · [About the project](#about-the-project)
+
+## The problem
+
+A survey file is easy to open and hard to trust.
+
+- **An area depends on the method.** Two programs can give different areas for the same outline, because each uses its own map grid. Most show one number and do not say which method they used.
+- **Files are damaged in ways that a map hides.** An outline that crosses itself still draws. Its area is wrong.
+- **A missing coordinate system is often guessed.** If the guess is wrong, so is every value.
+- **Totals hide change.** A site can lose land on one side and gain it on the other, and the total stays the same.
+
+GeoInsight shows both methods and their difference, reports what is wrong with a feature instead of repairing it silently, refuses to guess, and keeps the evidence with the result.
+
+## Who it is for
+
+| | Typical question |
+|---|---|
+| **Survey and drone mapping** | Do the areas in this delivery hold, and which outlines are damaged? |
+| **Land and property** | Which parcel outlines overlap, and is the whole site covered? |
+| **Water and environment** | How much did this outline of a lake or forest change? |
+| **Roads, pipelines, haulage** | How many metres of the route lie in a protected or restricted zone? |
+| **Construction and mining** | How large is the site on our grid, and how large on the ground? |
+| **GIS and software teams** | Can a program check and measure files through an API? |
+
+These are the uses it was designed for. No organisation is known to use it, and its results are not certified measurements.
 
 ## Five workspaces
 
-| Workspace | The question it answers | What you give it | What you get |
-|---|---|---|---|
-| **Measure** | How large is each shape, and how long is each line? | One file | Area and perimeter or length, planar and geodesic, with the coordinate systems and method. CSV, GeoJSON, PDF report and verification record. |
-| **Compare** | What changed between two surveys? | An earlier and a later file with areas | Added, removed and unchanged area, on a map with a divider or two linked maps |
-| **Routes** | How much of a route lies in each zone? | Lines and zones | Length inside and outside, drawn to scale. Overlapping zones are not counted twice. |
-| **Survey quality** | Which features need attention before you use the file? | One file | Findings grouped by cause, the server's own message for each, and their place in the file |
-| **Topology** | Where do parcels overlap? | Parcels and, if you have one, a boundary | Every overlap with its exact area and a small plan. With a boundary, also what is not covered. |
+### Measure
 
-A [guide](docs/images/v4-final/app-guideworkspaces-desktop.webp) inside the application explains all of them, with five checks whose answers are known.
+*How large is each shape, and how long is each line?*
 
-| Compare: before and after | Routes: length inside zones |
+Select a feature on the map to see its planar and geodesic value, the difference, and the grid that was used. Search, filter and sort all features, compare them in a table or chart, and export CSV, GeoJSON, a PDF report or a verification record.
+
+![Measure: Nugu Reservoir selected, 9.828 km² planar, 1,863 m² less than geodesic](docs/images/v4-final/app-planar-desktop.webp)
+
+| Every value with its method | Every feature in one table |
 |---|---|
-| [![Compare with a divider between the earlier and later outline of a reservoir](docs/images/v4-final/compare-exswipe-desktop.webp)](docs/images/v4-final/compare-exswipe-desktop.webp) | [![Routes drawn to scale with their zone crossings below the map](docs/images/v4-final/routes-ex-desktop.webp)](docs/images/v4-final/routes-ex-desktop.webp) |
-| **Survey quality: findings by cause** | **Topology: overlapping parcels** |
-| [![Findings grouped by cause beside a map of 834 buildings and roads](docs/images/v4-final/quality-ex-desktop.webp)](docs/images/v4-final/quality-ex-desktop.webp) | [![Parcels with twelve overlaps and small plans of each](docs/images/v4-final/topology-ex-desktop.webp)](docs/images/v4-final/topology-ex-desktop.webp) |
+| [![Measurement details with exact planar and geodesic values, difference and explanation](docs/images/v4-final/app-details-desktop.webp)](docs/images/v4-final/app-details-desktop.webp) | [![Table of 56 features with planar and geodesic values and their difference](docs/images/v4-final/app-table-desktop.webp)](docs/images/v4-final/app-table-desktop.webp) |
 
-Each start page shows the result of its own example, such as these [two outlines of one reservoir](docs/images/v4-start/compare-after-desktop.webp).
+### Compare
 
-It also works on a phone. All screens, including errors and loading, are in [docs/images/v4-final](docs/images/v4-final/README.md).
+*What changed between two surveys?*
 
-**About the example data.** Buildings, roads, the reservoir and the national park are mapped data from OpenStreetMap. The later reservoir outline, the field parcels, the reservoir buffer and the damaged outlines are **invented** for demonstration, and the application says so beside each result. They are not land records, and the change shown in Compare did not happen. [`make-examples.py`](frontend/tools/make-examples.py) records what was changed.
+See the added, removed and unchanged area of two outlines. Drag a divider between them or look at two linked maps. Useful for reservoirs, land use, excavation or a corrected boundary.
 
-## What is behind it
+![Compare: a divider between the earlier and later outline of a reservoir, with the removed, unchanged and added area](docs/images/v4-final/compare-exswipe-desktop.webp)
 
-- **A coordinate system for every feature.** Longitude and latitude are angles, so an area in square degrees means nothing. The server picks the UTM zone at the feature, or an equal-area or equidistant projection centred on it when the shape is too large or too near a pole. It never guesses a missing coordinate system.
-- **Two methods, side by side.** Planar values come from Shapely on the projected grid. Geodesic values come from PROJ on the WGS84 ellipsoid. The difference is reported for each feature.
-- **Failures stay visible.** A crossing outline or an unknown coordinate system fails that feature alone, with the reason. The others are still measured. Points are kept and marked as not measurable.
-- **Difficult geometry is handled.** Shapes across the 180° meridian, parts and holes, files with mixed geometry types, and damaged archives have tests.
-- **Results can be checked later.** The SHA-256 fingerprint of the file, the coordinate systems, the method and all warnings are stored with the values. The verification record and the PDF are written from that stored result.
-- **Protected against overload and hostile files.** Limits for size, unzipped size, points and features; safe ZIP and XML reading; a rate limit; a fixed number of simultaneous uploads and analyses; ETags and a small cache for repeated reads.
-- **An interface that never invents a number.** All measurements come from the API. The browser formats, sorts and draws them. Where it works something out only for a drawing, such as the place of a crossing along a route, it does not show it as a value.
-- **It keeps working when map services do not.** Two areas have their imagery and terrain in the application. Elsewhere, if a map service cannot be reached, the shapes stay on a plain grid. Without WebGL they are drawn as a picture. Measuring needs none of these.
+### Survey quality
+
+*Which features need attention before you use the file?*
+
+Findings are grouped by cause, with the server's own message, their place on the map and their position in the file. Useful before a delivery is accepted.
+
+| 49 of 834 features have findings | One finding, with reason and attributes |
+|---|---|
+| [![Findings grouped by cause beside a map of a village](docs/images/v4-final/quality-ex-desktop.webp)](docs/images/v4-final/quality-ex-desktop.webp) | [![One finding open: a collection of mixed types that has no single measurement](docs/images/v4-final/quality-expick-desktop.webp)](docs/images/v4-final/quality-expick-desktop.webp) |
+
+### Topology
+
+*Where do parcels overlap, and what is not covered?*
+
+Every pair of parcels is checked. Each overlap has its exact area and a small plan. With a site boundary you also see what lies in no parcel and what extends beyond the site.
+
+| 12 overlaps among 25 parcels | One overlap and its two parcels |
+|---|---|
+| [![Parcels with their overlaps, uncovered and outside areas](docs/images/v4-final/topology-ex-desktop.webp)](docs/images/v4-final/topology-ex-desktop.webp) | [![Field 13 and Field 14 overlap by 1.08 hectares](docs/images/v4-final/topology-expick-desktop.webp)](docs/images/v4-final/topology-expick-desktop.webp) |
+
+### Routes
+
+*How much of a route lies in each zone?*
+
+Each route is drawn to scale with its parts inside and outside. Where zones overlap, a section is not counted twice in the total. Useful for roads, pipelines and haul routes near protected land.
+
+![Routes: five of six roads pass through a zone, each drawn to scale with its length inside and outside](docs/images/v4-final/routes-ex-desktop.webp)
+
+> **About these pictures.** They show the examples in the application. Buildings, roads, the reservoir and the national park are mapped data from OpenStreetMap. The later reservoir outline, the parcels, the zone around the reservoir and the damaged outlines are **invented** for demonstration, and the application says so. They are not land records, and the change in Compare did not happen.
+
+## On a phone
+
+| Measure | Compare | Survey quality | Topology | Routes |
+|---|---|---|---|---|
+| ![Measure on a phone](docs/images/v4-final/app-planar-phone.webp) | ![Compare on a phone](docs/images/v4-final/compare-ex-phone.webp) | ![Survey quality on a phone](docs/images/v4-final/quality-ex-phone.webp) | ![Topology on a phone](docs/images/v4-final/topology-ex-phone.webp) | ![Routes on a phone](docs/images/v4-final/routes-ex-phone.webp) |
+
+Emulated phone. Every other screen, with loading and errors, is in the [collection of screenshots](docs/images/v4-final/README.md).
+
+## From file to result
+
+```mermaid
+flowchart TD
+    F["Your file<br/>KML, KMZ, GeoJSON,<br/>zipped Shapefile"] --> S["Safety checks<br/>size, archive, XML"]
+    S --> R["Read<br/>features, attributes,<br/>coordinate system"]
+    R --> V{"Valid<br/>feature?"}
+    V -- No --> X["Kept with<br/>the reason"]
+    V -- Yes --> G["Choose a grid<br/>for this feature"]
+    G --> P["Planar value<br/>Shapely"]
+    G --> D["Geodesic value<br/>PROJ"]
+    P --> E["Stored result<br/>values, methods, warnings,<br/>file fingerprint"]
+    D --> E
+    X --> E
+    E --> M["Map and table"]
+    E --> A["Compare, Quality,<br/>Topology, Routes"]
+    E --> O["CSV, GeoJSON,<br/>PDF, verification record"]
+```
+
+| Format | What is read | Coordinate system |
+|---|---|---|
+| `.kml`, `.kmz` | Placemarks with points, lines, areas and groups; attributes | WGS84 |
+| `.geojson` | A feature or a collection, RFC 7946 | WGS84 |
+| `.zip` | One Shapefile: `.shp`, `.shx`, `.dbf`, `.prj` | From the `.prj`. Without it, nothing is measured. |
+
+One damaged feature does not stop the others. Exports are written from the stored result, so the PDF, the table and the screen always agree.
+
+## How it measures
+
+Longitude and latitude are angles, so an area cannot be calculated from them directly. GeoInsight chooses a grid for each feature:
+
+| The feature | Measured on |
+|---|---|
+| Up to 5° of longitude wide, from 79° south to 83° north | The UTM zone at the feature, for example EPSG:32643 |
+| A larger or polar area | An equal-area projection (LAEA) centred on it, with a warning |
+| A larger or polar line | An equidistant projection (AEQD) centred on it, with a warning |
+
+Shapely calculates the **planar** value on that grid. PROJ calculates the **geodesic** value on the WGS84 ellipsoid.
+
+**An example you can check by hand.** A square of 100 m in the middle of UTM zone 43N has exactly 10,000 m² on the grid. The grid is drawn there at a scale of 0.9996, so the ground area is 10,000 ÷ 0.9996² = 10,008.005 m². GeoInsight returns both. Neither is wrong: use planar for plans on that grid, and geodesic for the land itself.
+
+The analyses are set operations on one common grid:
+
+| Workspace | Operation |
+|---|---|
+| Compare | *later − earlier*, *earlier − later*, and what both share |
+| Topology | Every pair of parcels intersected. *Boundary − parcels* for gaps, *parcels − boundary* for what lies outside. |
+| Routes | Each line cut by each zone, and by all zones joined |
+
+Outlines are checked for crossings, holes outside their area, empty geometry and impossible coordinates. They are reported and never changed. More: [Spatial algorithms](docs/SPATIAL_ALGORITHMS.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     subgraph Browser
-        UI["React 19, React Router<br/>five workspaces and guide"]
-        MAP["MapLibre GL JS<br/>loaded only with a map"]
+        UI["React 19<br/>five workspaces and guide"]
+        MAP["MapLibre GL JS<br/>3D map"]
         UI --- MAP
     end
-    subgraph Server["One container, one address"]
-        HOST["aereo/production.py<br/>serves pages and API"]
-        API["aereo/api.py · FastAPI<br/>uploads, limits, cache, reports"]
-        GEO["app/services/geospatial<br/>Shapely, pyproj, PyShp"]
-        HOST --> API --> GEO
+    subgraph Service["FastAPI service"]
+        API["Uploads, limits,<br/>cache, exports"]
+        ENGINE["Geospatial engine<br/>Shapely, PROJ, PyShp"]
+        API --> ENGINE
     end
-    DB[("SQLite or PostgreSQL<br/>through SQLAlchemy")]
-    TILES["Map services<br/>satellite, terrain, streets"]
-    UI -->|"file, file IDs"| HOST
+    DB[("SQLite or<br/>PostgreSQL")]
+    TILES["Public map services"]
+    UI -->|"REST"| API
     API --> DB
-    MAP -.->|optional| TILES
+    MAP -.->|"optional"| TILES
 ```
 
-| Layer | Used here |
+| Layer | Technology | Why |
+|---|---|---|
+| API | Python 3.11, FastAPI, Pydantic | Checked requests and an OpenAPI page from the code |
+| Geometry | Shapely 2, pyproj, PyShp | Proven libraries (GEOS and PROJ), and Shapefiles without installing GDAL |
+| Storage | SQLAlchemy with SQLite or PostgreSQL | Nothing to set up locally, one setting for a server |
+| Interface | React 19, Vite 8, React Router 7, Base UI | Each page loads on demand; accessible menus and dialogs |
+| Map | MapLibre GL JS 6 | Open source, 3D terrain, no key or account |
+| Reports | ReportLab | PDF without a browser on the server |
+| Delivery | Docker, GitHub Actions, Vercel, Render | One image for everything, automatic checks, free hosting |
+
+All measurements happen on the server. The browser formats, sorts and draws them. The engine does not know about HTTP or the database, so it is tested on its own. More: [Architecture](docs/ARCHITECTURE.md).
+
+## Challenges
+
+| Problem | Solution |
 |---|---|
-| API | Python 3.11, FastAPI, Pydantic, SQLAlchemy, Uvicorn |
-| Geometry | Shapely 2, pyproj (PROJ), PyShp |
-| Storage | SQLite by default, PostgreSQL by setting `AEREO_DATABASE_URL` |
-| Interface | React 19, Vite 8, React Router 7, MapLibre GL JS 6, Base UI, Phosphor icons |
-| Delivery | One Docker image with the built interface and the API |
-| Checks | pytest, `node --test`, Playwright, ESLint, GitHub Actions |
+| **A shape across the 180° meridian was measured around the whole globe.** Its longitudes jump from +180 to −180. | Longitudes are joined before validation and before the grid is chosen. Tested against an exact formula. |
+| **A hole can be added instead of subtracted.** Formats disagree about the direction in which a hole is drawn, and PROJ depends on it. | Each outline is measured without its direction, and holes are subtracted explicitly. |
+| **Uploads can be hostile:** ZIP bombs, paths that leave the archive, XML attacks. | Archives are read in memory with limits, never extracted. XML entities are refused. |
+| **A file that is too large was received completely before it was refused.** | The body is counted while it arrives and refused at 11 MB. |
+| **One long calculation could block all visitors.** | Calculations run in worker threads with a fixed number of places. Others wait or are told when to try again. |
+| **The free server sleeps, and the first visit would show nothing.** | Examples open from results that the real backend calculated. CI calculates them again and fails if a number differs. |
+| **Results disappear when that server restarts.** | The browser still has the file, and sends it again when an export needs it. |
+| **A map library of 1 MB delays every page.** | It loads only with a map. Text appears first, and a drawing replaces the map without WebGL. |
 
-```text
-aereo/                       API, single-address host, Dockerfile
-app/services/geospatial/     reading files, coordinate systems, measuring, quality, overlays, reports
-aereo_tests/                 tests of the API and geometry
-benchmarks/                  accuracy and speed measurements
-frontend/src/pages/          Measure, Compare, Routes, Quality, Topology, GeoGuide
-frontend/src/relief/         shared map, panels, menus, styles
-frontend/public/samples/     example files
-frontend/tools/              browser checks and bundle sizes
-docs/                        design record, functionality map, deployment, earlier documents
-```
+## Evidence
 
-What each part of the interface reads from the API is listed in the [functionality map](docs/V4_FUNCTIONALITY_MAP.md).
+Tested on 29 December 2026. The full record, with what ran on which version, is in [Testing evidence](docs/TESTING.md).
 
-## How it measures
+| | Result |
+|---|---|
+| API and geometry tests | 209 passed |
+| Tests of the page logic | 68 passed |
+| Checks in Chromium, Firefox and WebKit | 619 passed in each; a few in WebKit only when repeated |
+| Checks with a sleeping, busy and failing server | 65 passed in Chromium |
+| [Live site](docs/TESTING.md#live-site), all five workspaces with real uploads and exports | passed; the 100 m square gives 10,000 m² |
 
-1. **Read.** Every feature keeps its ID, attributes, place in the file and stated coordinate system.
-2. **Check.** An invalid outline, an empty shape or an unknown system fails that feature with a reason.
-3. **Choose a grid.**
+**Accuracy of the calculation**, compared with the exact formula for a rectangle in latitude and longitude on the ellipsoid:
 
-   | The feature | Measured on |
-   |---|---|
-   | Up to 5° of longitude wide, from 79° south to 83° north | The UTM zone at the feature, for example EPSG:32643 |
-   | A larger or polar area | An equal-area projection (LAEA) centred on it, with a warning |
-   | A larger or polar line | An equidistant projection (AEQD) centred on it, with a warning |
-   | No coordinate system in the file | Not measured |
-
-4. **Measure.** Shapely gives the planar value on that grid, PROJ the geodesic value on the ellipsoid.
-5. **Store the evidence** with the result.
-
-**Why the two values differ.** A flat grid cannot follow the curved earth. A UTM grid is a little too small in the middle of its zone and too large at its edges. A 100 m square in the middle of UTM zone 43N measures exactly 10,000 m² planar and 10,008.005 m² geodesic, a difference of −0.08%. Neither is wrong: use planar for work on that grid, and geodesic for the surface itself or to compare land in different zones.
-
-**Checked against closed formulas.** The area of a latitude and longitude quadrangle on the ellipsoid has an exact formula. `python -m benchmarks.v3.spatial_accuracy` compares both methods with it:
-
-| Quadrangle | Planar error | Geodesic error |
+| Rectangle | Planar error | Geodesic error |
 |---|---:|---:|
 | Southern India, 0.01° | −0.0046% | below 0.000001% |
 | Across the equator, 0.01° | +0.1954% | below 0.000001% |
@@ -123,40 +225,34 @@ What each part of the interface reads from the API is listed in the [functionali
 | Central India, 4° | +0.1593% | below 0.000001% |
 | Central India, 10°, equal-area projection | −0.1895% | below 0.000001% |
 
-This is the error of the calculation. The accuracy of the survey itself is not known to GeoInsight. Compare, Topology and Routes use the planar method on one grid for all their files.
+This is the error of the arithmetic. The accuracy of the survey itself is not known to GeoInsight.
 
-## Test results
+**Speed**, measured in Docker with the limits of the free server (a tenth of a processor, 512 MB): 0.2 s for the 100 m square, 12 s for a village survey of 834 features, 100 s for 5,000 areas in 7.2 MB. Memory peaked at 260 MB.
 
-Run on 29 December 2026 on this version, with the production build:
+## Skills shown
 
-| Suite | Result |
+| | In this project |
 |---|---|
-| GeoInsight API and geometry, `aereo_tests` | 209 passed |
-| Frontend unit tests | 68 passed |
-| Browser: Measure, all file formats and exports, errors, offline map, phone | 163 passed in each engine |
-| Browser: Compare, Routes, Quality, Topology | 382 passed in each engine |
-| Browser: guide, including every number it states | 74 passed in each engine |
-| Browser: pages and API on separate addresses, with a sleeping server | 65 passed, Chromium only |
-| ESLint, production build, size limit of each JavaScript file | passed |
-| Docker image: built, every page opened and refreshed, results kept in a new container | passed |
+| **Geospatial engineering** | Projections, ellipsoid geometry, validity rules, overlays, and tests against exact formulas |
+| **Backend** | API design, safe file handling, concurrency, caching, rate limits, reports |
+| **Frontend** | A map application with shared parts, keyboard and phone use, and useful errors |
+| **Testing** | Known answers, hostile input, three browser engines, and CI that recalculates the examples |
+| **Delivery** | Docker, two hosts, limits of free services, and recovery from a sleeping server |
+| **Judgement** | Stating what a number means, what is invented and what was not tested |
 
-The browser checks ran in Chromium, Firefox 155 and WebKit 26.6, at widths from 320 to 1920 pixels, with emulated phones. WebKit is the engine of Safari, but **Safari itself and real phones have not been tested.** The maps were drawn without a graphics card, which is slow in WebKit: a few of its checks passed only when repeated. There was no load test or security audit of V4.
+## Try it
 
-```bash
-python -m pytest aereo_tests -q
-```
+The [five-minute tour](docs/DEMONSTRATION.md) covers all workspaces with files that are already in the application. In short:
 
-```bash
-cd frontend && npm ci && node --test src/pages/*/*.test.mjs src/services/*.test.mjs && npm run lint && npm run build && npm run size
-```
-
-The browser checks need [Playwright](https://playwright.dev) and a running application, for example `node tools/verify-analysis.cjs http://localhost:18140` from `frontend/`.
+1. Open [Measure](https://geoinsight-app.vercel.app/geospatial), choose **Nugu command area** and select the reservoir: 9.828 km².
+2. Open [Compare](https://geoinsight-app.vercel.app/geospatial/compare), [Survey quality](https://geoinsight-app.vercel.app/geospatial/quality), [Topology](https://geoinsight-app.vercel.app/geospatial/topology) and [Routes](https://geoinsight-app.vercel.app/geospatial/routes), and choose **Open the example** in each.
+3. In Measure, open **100 m square**. The server calculates it live: 10,000 m².
 
 ## Run it
 
 ### With Docker
 
-You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). These commands work in PowerShell, macOS and Linux.
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/). These commands work in Windows PowerShell, macOS and Linux.
 
 ```bash
 git clone https://github.com/dhanushgowdars/GeoInsight.git
@@ -176,9 +272,9 @@ docker run --rm --name geoinsight-preview -p 18140:8000 -v geoinsight-results:/d
 
 Open **http://localhost:18140/geospatial**. The API documentation is at `/docs`. Results are kept in the volume `geoinsight-results`. Stop with Ctrl+C.
 
-### Without Docker
+### For development
 
-You need Python 3.11 and Node.js 22. Windows PowerShell, in the repository folder:
+You need Python 3.11 and Node.js 22. In Windows PowerShell, in the repository folder:
 
 ```powershell
 python -m venv .venv
@@ -187,7 +283,7 @@ python -m pip install -r requirements.txt -r aereo-requirements.txt
 python -m uvicorn aereo.api:app --host 127.0.0.1 --port 18130
 ```
 
-In a second window:
+On macOS and Linux, use `source .venv/bin/activate` as the second line. Then, in a second window:
 
 ```powershell
 cd frontend
@@ -195,81 +291,104 @@ npm ci
 npm run dev
 ```
 
-Open **http://localhost:5173/geospatial**. On macOS and Linux, use `source .venv/bin/activate` in place of the second line.
+Open **http://localhost:5173/geospatial**. Results are stored in SQLite in `.aereo/`. For PostgreSQL, set `AEREO_DATABASE_URL`; all settings are listed under [Deployment](docs/DEPLOYMENT.md#settings).
 
-| Setting | Meaning |
-|---|---|
-| none | SQLite in `.aereo/`, or in `/data` in Docker |
-| `AEREO_DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB` | Results in PostgreSQL |
+### Tests
 
-To put it on a server, see [Deploying GeoInsight](docs/DEPLOYMENT.md), or [the free public arrangement](docs/DEPLOYMENT_PLAN.md) on Vercel and Render.
+```bash
+python -m pytest aereo_tests -q
+```
 
-## Demonstration
+```bash
+cd frontend && node --test src/pages/*/*.test.mjs src/services/*.test.mjs && npm run lint && npm run build
+```
 
-Five minutes, with files that are already in the application:
+## API
 
-1. **Measure.** Open the Nugu example. Select the reservoir: 9.828 km². Switch between Planar and Geodesic, then open Measurement details for the exact values, grid and method. Press Ctrl+K to search.
-2. **Survey quality.** Open the example. 49 of 834 features need attention. Open one to see the reason and its position.
-3. **Compare.** Open the example and choose Before and after. Drag the divider.
-4. **Topology.** Open the example, then step through the 12 overlaps.
-5. **Routes.** Open the example. Select a route to see each crossing on the map.
-6. **Check the arithmetic.** In any of the four analyses, choose "Check with known values". The page compares the server's result with answers that are known in advance.
-7. **Take the evidence away.** In Measure, export the survey report as PDF.
-
-The guide has the same checks with their expected values.
-
-## REST API
-
-| Method and address | Purpose |
+| Request | Purpose |
 |---|---|
 | `POST /api/files/` | Upload a file and measure it |
-| `GET /api/files/{id}/` | Details and state |
-| `GET /api/files/{id}/measurements/` | Every feature with geometry, both values, coordinate systems, status and evidence |
-| `GET /api/files/{id}/summary/` | Totals and counts |
-| `GET /api/files/{id}/quality/` | Findings |
-| `GET /api/files/{id}/geojson/` | Shapes in WGS84 for a map |
+| `GET /api/files/{id}/measurements/` | Every feature with both values, status and evidence |
+| `GET /api/files/{id}/summary/`, `/quality/`, `/geojson/` | Totals, findings, shapes |
 | `GET /api/files/{id}/export/?format=csv` or `geojson` | Downloads |
-| `GET /api/files/{id}/verification-report/` and `.pdf` | Verification record and survey report |
-| `POST /api/analysis/compare` | `baseline_file_id`, `current_file_id` |
-| `POST /api/analysis/topology` | `file_id`, optional `reference_file_id` |
-| `POST /api/analysis/route-zones` | `route_file_id`, `zone_file_id` |
-| `GET /health` and `/health/storage` | State of the service and its storage |
-
-PowerShell, with one of the example files:
+| `GET /api/files/{id}/verification-report/` or `.pdf` | Verification record and printable report |
+| `POST /api/analysis/compare`, `/topology`, `/route-zones` | The three analyses, with IDs of uploaded files |
+| `GET /health` | State of the service |
 
 ```powershell
-$base = "http://localhost:18140"
+$base = "https://geoinsight-app.onrender.com"
 $file = curl.exe -s -F "file=@frontend/public/samples/plot-utm43n.zip" "$base/api/files/" | ConvertFrom-Json
 (Invoke-RestMethod "$base/api/files/$($file.id)/measurements/").measurements | Select-Object id, status, measurement, geodesic_measurement
 ```
 
-A reply of 201 means that the file was stored, not that every feature could be measured. Look at the `status` of each: `MEASURED`, `NOT_APPLICABLE`, `UNSUPPORTED` or `FAILED`.
+Requests, answers, status codes and limits are in the [API reference](docs/API.md).
 
-## Limits
+## Repository
 
-- **Not a land survey.** Values are calculated from the coordinates in the file. They do not include terrain height, and they are not certified or legal measurements. An overlap between outlines does not show who owns the land.
-- **No accounts.** Anyone who knows a file ID can read its result, and stored results are deleted only if the server is [set to do so](docs/DEPLOYMENT.md#what-the-host-needs). Use public or synthetic data on a shared server.
-- **Size.** 10 MB for a file and 50 MB unzipped, 5,000 features, 250,000 points. Analyses take 250 features from each file and an area of at most 250 km from corner to corner. Topology takes 120 parcels; Routes takes 120 routes and 120 zones.
-- **Compare** looks at outlines. It does not detect changes in images or match single parcels. **Topology** can find gaps only with a boundary file. **Routes** gives lengths only: no directions, travel time or traffic.
-- Analyses refuse areas that cross the 180° meridian. Shapes around a pole are not supported.
-- **Maps.** Satellite imagery and terrain are built in for the areas of the Nugu and 100 m square examples. Elsewhere they come from public services, and their quality and availability vary.
-- Results stored before V3 have no geodesic value.
+```text
+aereo/                       API, host for pages and API together, Dockerfile
+app/services/geospatial/     reading, measuring, quality, overlays, reports
+aereo_tests/                 tests of the API and geometry
+benchmarks/                  accuracy and speed
+frontend/src/pages/          Measure, Compare, Routes, Quality, Topology, GeoGuide
+frontend/src/relief/         shared map, panels, start pages, styles
+frontend/public/samples/     example files
+frontend/public/saved/       saved results of the examples
+frontend/tools/              browser checks and scripts that make the examples
+docs/                        documentation and records
+```
+
+| Documentation | |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | Parts, data flow, protection, decisions |
+| [Spatial algorithms](docs/SPATIAL_ALGORITHMS.md) | Projections, formulas, accuracy |
+| [API](docs/API.md) | Reference with real answers |
+| [Testing evidence](docs/TESTING.md) | Results, performance, gaps |
+| [Demonstration](docs/DEMONSTRATION.md) | Tour and known answers |
+| [Deployment](docs/DEPLOYMENT.md) | Hosts and settings |
+| [All documents](docs/README.md) | With design and history records |
+
+## Deployment
+
+```mermaid
+flowchart TD
+    M["main on GitHub"] -->|"automatic"| W["Vercel<br/>website, samples,<br/>saved examples"]
+    M -->|"by hand"| R["Render<br/>Docker container with the API"]
+    R --> T[("Temporary SQLite")]
+    W -->|"pages"| V["Visitor's browser"]
+    V <-->|"own files, live calculations"| R
+```
+
+Both hosts are free. The website is always available. The API sleeps after about 15 minutes without use, and the page wakes it when it is needed. No database is kept. The same Docker image can also serve the website and API together. More: [Deployment](docs/DEPLOYMENT.md).
+
+## Limits and privacy
+
+- **Not a land survey.** Values come from the coordinates in the file. They do not include terrain height, and they are not certified or legal measurements. An overlap does not show who owns the land.
+- **No accounts.** Anyone who has the ID of a result can read it. The IDs are random and are not listed anywhere. **Do not upload confidential files to the public site.**
+- **What is stored.** The public server keeps the result, with the shapes and attributes of your file, for at most 6 hours, or until it sleeps or restarts. The file itself is not kept. Your browser remembers the names of recent files. There is no analytics.
+- **Size.** 10 MB for a file, 50 MB unzipped, 5,000 features, 250,000 points. Analyses take 250 features from each file and at most 250 km from corner to corner. Topology takes 120 parcels; Routes takes 120 routes and 120 zones.
+- **Free hosting is slow.** One upload is calculated at a time, and a file near the limit takes about two minutes.
+- **Compare** looks at outlines, not photographs, and does not match single parcels. **Topology** finds gaps only with a boundary. **Routes** gives lengths, not directions.
+- **Maps come from public services.** They receive the area you look at, and can fail. Shapes and values still appear.
+- **Not tested:** Safari itself, real phones, many visitors at once, and security by an outside party.
+
+## Credits
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and Overture Maps Foundation, under the ODbL. Satellite imagery contains modified Copernicus Sentinel data 2025. Terrain from AWS Terrain Tiles by Mapzen. The font is Mona Sans, under the SIL Open Font License. Files, licences and libraries are listed in the [third-party notices](THIRD_PARTY_NOTICES.md).
+
+The code is under the [MIT licence](LICENSE).
 
 ## About the project
 
-### Origin
+GeoInsight began in October 2026 as an internship assignment set by Aereo, a geospatial file measurement API. Versions 2 to 4 were developed independently from it. It is not a product of Aereo, and Aereo does not endorse it. The Python package is still called `aereo`, because commands, settings and stored data use that name.
 
-GeoInsight began in October 2026 as an internship assignment, a geospatial file measurement API set by Aereo. Versions 2 to 4 were developed independently from it. GeoInsight is not a product of Aereo. The Python package is still called `aereo`, because its name is part of commands, settings and stored data. The [earlier documents](docs/history/README.md) are kept.
-
-Until V4 this repository was called `Spatial-Asset-Management-Platform` and also held GeoAsset Tracker, an asset management application. That is now a project of its own, in the repository [`GeoAsset-Tracker-Platform`](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), which is private at the moment. The tag `v4.0.0` is the last version with both.
-
-### Versions
-
-
-| Version | State |
+| Version | |
 |---|---|
-| V2 | Tag [`v2.0.0`](https://github.com/dhanushgowdars/GeoInsight/tree/v2.0.0). It ran on the first public demo, which is no longer available. |
-| V3 | Tag [`v3.0.0`](https://github.com/dhanushgowdars/GeoInsight/tree/v3.0.0): geodesic values and corrections. |
-| V4 | Tag [`v4.0.0`](https://github.com/dhanushgowdars/GeoInsight/tree/v4.0.0): new interface on the unchanged V3 backend. `main` is the same application without GeoAsset Tracker. |
+| [V2](https://github.com/dhanushgowdars/GeoInsight/tree/v2.0.0) | Protection against overload, verification record, PDF report |
+| [V3](https://github.com/dhanushgowdars/GeoInsight/tree/v3.0.0) | Geodesic values, corrections at the 180° meridian |
+| [V4](https://github.com/dhanushgowdars/GeoInsight/tree/v4.0.0) | New interface. The last version that also contained GeoAsset Tracker, now a separate project. |
+| `main` | V4 with the public site, saved examples and new start pages |
 
-More: [changelog](CHANGELOG.md) · [V4 design and test record](docs/V4_FRONTEND_ROADMAP.md) · [earlier documents](docs/history/README.md) · [third-party notices](THIRD_PARTY_NOTICES.md) · [MIT licence](LICENSE)
+[Changelog](CHANGELOG.md) · [Design and test record](docs/V4_FRONTEND_ROADMAP.md) · [Earlier documents](docs/history/README.md)
+
+Made by [Dhanush R S](https://github.com/dhanushgowdars).
