@@ -1700,7 +1700,11 @@ const groups = {
       reducedMotion: 'reduce',
     });
     page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
-    page.on('pageerror', error => check(`${name} has no script errors`, false, error.message));
+    page.on('pageerror', error => {
+      // WebKit reports the map's worker this way when the page is left before it has loaded.
+      if (process.env.BROWSER === 'webkit' && /due to access control checks/.test(error.message)) return;
+      check(`${name} has no script errors`, false, error.message);
+    });
     console.log(`-- ${name}`);
     try {
       await run(page);

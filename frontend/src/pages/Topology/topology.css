@@ -112,8 +112,6 @@
     padding: 8px 10px;
     border-radius: 12px;
     text-align: left;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 108px;
     transition:
       background 0.15s ease,
       scale 0.14s var(--out);
@@ -320,10 +318,6 @@
   }
   .rows {
     margin-inline: -10px;
-  }
-  .rows .result {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 56px;
   }
   .legend {
     position: absolute;

@@ -191,7 +191,11 @@ const groups = {
     const cuts = [];
     for (const width of [1920, 1440, 1280, 1024, 800, 1366]) {
       await page.setViewportSize({ width, height: 768 });
-      await page.waitForTimeout(120);
+      // The row is arranged again after the window has changed. That takes longer where the map is drawn without a graphics card.
+      for (let i = 0; i < 40; i += 1) {
+        await page.waitForTimeout(120);
+        if (!(await cut())) break;
+      }
       cuts.push(
         await cut(),
         await page.evaluate(() => {
@@ -243,8 +247,7 @@ const groups = {
     const top = await page.locator('.table-row[aria-rowindex="2"]').innerText();
     check('sorting by difference', top.includes(worst.properties.name), top);
     await page.locator('.table').evaluate(node => node.scrollTo(0, 99999));
-    await page.waitForTimeout(200);
-    check('scrolling reaches the last row', (await page.locator('.table-row[aria-rowindex="57"]').count()) === 1);
+    check('scrolling reaches the last row', await reach(page.locator('.table-row[aria-rowindex="57"]'), 1));
     await page.locator('.table-row[aria-rowindex="50"] button').focus();
     await page.keyboard.press('Enter');
     check('a row can be chosen from the keyboard', (await page.locator('.table-row[aria-rowindex="50"]').getAttribute('aria-selected')) === 'true');
@@ -495,7 +498,9 @@ const groups = {
     check('then the page appears', true);
     await page.waitForTimeout(500);
     check('GeoInsight does not download the Tracker', !files.some(file => /assets\/(axios|AppLayout|Login|Assets|Dashboard)-/.test(file)));
-    await page.unrouteAll();
+    // A new visitor, because WebKit keeps the code of the pages it has shown.
+    page = await page.context().browser().newPage();
+    page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     await page.route(/assets\/Measure-.*\.js/, route => route.abort());
     await page.goto(url);
     await page.getByRole('button', { name: 'Reload the page' }).waitFor();
@@ -505,6 +510,10 @@ const groups = {
     await page.locator('.start h1').waitFor();
     check('and Reload brings it back', true);
     // The map library is missing: the shapes are drawn without it, with every value.
+    const fresh = await page.context().browser().newPage();
+    await page.close();
+    page = fresh;
+    page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     await page.route(/assets\/maplibre-.*\.js/, route => route.abort());
     await open(page);
     await page.locator('.sketch').waitFor();
@@ -523,6 +532,7 @@ const groups = {
       (await page.locator('.sketch').count()) === 0 && (await page.locator('.ground-note').count()) === 0,
       await page.locator('.ground-note').allInnerTexts(),
     );
+    await page.close();
   },
   async labels(page) {
     await open(page);
@@ -1040,7 +1050,11 @@ const groups = {
       reducedMotion: 'reduce',
     });
     page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
-    page.on('pageerror', error => check(`${name} has no script errors`, false, error.message));
+    page.on('pageerror', error => {
+      // WebKit reports the map's worker this way when the page is left before it has loaded.
+      if (process.env.BROWSER === 'webkit' && /due to access control checks/.test(error.message)) return;
+      check(`${name} has no script errors`, false, error.message);
+    });
     console.log(`-- ${name}`);
     try {
       await run(page);

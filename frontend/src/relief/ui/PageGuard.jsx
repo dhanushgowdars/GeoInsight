@@ -19,6 +19,13 @@ export const PageLoading = ({ children }) => (
   </div>
 );
 
+/** Safari remembers a file that failed and does not ask for it again, even after a reload. So the files are fetched anew first. */
+const again = async () => {
+  const files = [...document.querySelectorAll('link[rel=modulepreload], link[rel=stylesheet]')].map(link => link.href);
+  await Promise.allSettled(files.map(file => fetch(file, { cache: 'reload', signal: AbortSignal.timeout(4000) })));
+  location.reload();
+};
+
 /** Page code is loaded on demand, so it can fail to arrive, for example after an update. */
 export class PageGuard extends Component {
   state = { failed: false };
@@ -32,7 +39,7 @@ export class PageGuard extends Component {
         <p style={{ margin: 0, maxWidth: '44ch' }}>This page did not load completely. Your files and saved analyses are not affected.</p>
         <button
           type="button"
-          onClick={() => location.reload()}
+          onClick={again}
           style={{
             justifySelf: 'start',
             minHeight: 44,
