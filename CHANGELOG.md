@@ -2,7 +2,12 @@
 
 Notable changes to GeoInsight. Versions before V3 were written during and shortly after the [assignment it began with](docs/history/README.md); their entries are unchanged, and the public demo they mention is no longer available.
 
-## V4 (in review)
+## After V4.0.0
+
+### Removed
+- GeoAsset Tracker, now in [its own repository](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), with its login pages, migrations, database settings, tests and packages. `v4.0.0` is the last version with both. In local development `/` now opens `/geospatial`, as in production.
+
+## [v4.0.0]
 
 A new interface on the unchanged V3 backend. No calculation, API or database change.
 

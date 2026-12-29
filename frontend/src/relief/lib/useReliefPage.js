@@ -2,8 +2,8 @@ import { useLayoutEffect } from 'react';
 
 /**
  * Switches the document to the Relief styles while a Relief page is open. Menus and dialogs are
- * drawn outside the page's own element, so the class sits on <html>. GeoAsset Tracker never sees
- * these styles. `kind` is a second class, for a page that scrolls as a whole.
+ * drawn outside the page's own element, so the class sits on <html>. `kind` is a second class, for
+ * a page that scrolls as a whole.
  */
 export function useReliefPage(kind) {
   useLayoutEffect(() => {

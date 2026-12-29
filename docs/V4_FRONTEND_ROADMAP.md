@@ -693,11 +693,11 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 | Step | Who | State |
 |---|---|---|
 | R1. Clean up pull request 4: assistant files, notices, branding, deployment guide | Claude | Done |
-| R2. Walk through V4, merge pull request 4 with a **merge commit** | Owner | Open |
-| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude, or owner if the tag is refused | Open |
-| R4. Create the empty Tracker repository | Owner | Open |
-| R5. Push the Tracker, CI passes there | Claude | Prepared |
-| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner merges | Open |
+| R2. Walk through V4, merge pull request 4 with a **merge commit** | Owner | Merged 29 December 2026 as `e0e117e` |
+| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude checked `e0e117e`; owner publishes the tag | Checked: same files as the tested `4e652ea` |
+| R4. Create the Tracker repository | Owner | Done: [`GeoAsset-Tracker-Platform`](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform) |
+| R5. Push the Tracker, CI passes there | Claude | Done: `a376566`, 51 backend and 5 frontend tests |
+| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner merges | In review |
 | R7. Rename this repository, then update links and commands | Owner, then Claude | Open |
 | R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT.md)) | Owner decides | Prepared, not deployed |
 
@@ -805,27 +805,10 @@ The design work used Impeccable 4.13.21, Emil Kowalski's design skills, Anthropi
 
 ### Run locally
 
-Use throwaway databases only. Never point these commands at production. Start with the test database, from the repository root:
-
-```bash
-docker run -d --name geoinsight-v4-testdb -e POSTGRES_USER=geouser -e POSTGRES_PASSWORD=geopass -e POSTGRES_DB=geoinsight_v4_dev -p 127.0.0.1:5433:5432 postgis/postgis:16-3.4
-```
-
-If port 5433 is already used by the project's normal `geoasset_db` container, choose another port here and in `DATABASE_URL`.
-
 GeoInsight API, in its own terminal (uses local SQLite under `.aereo/`):
 
 ```bash
 python -m uvicorn aereo.api:app --host 127.0.0.1 --port 18130
-```
-
-GeoAsset Tracker API, in its own terminal:
-
-```bash
-export POSTGRES_USER=geouser POSTGRES_PASSWORD=geopass POSTGRES_DB=geoinsight_v4_dev
-export DATABASE_URL=postgresql://geouser:geopass@127.0.0.1:5433/geoinsight_v4_dev SECRET_KEY=local-development-only
-python -m alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Frontend, in its own terminal:
@@ -845,7 +828,7 @@ AEREO_FRONTEND_DIR="$PWD/frontend/dist" python -m uvicorn aereo.production:creat
 
 Then open `http://127.0.0.1:8000`.
 
-Open `http://localhost:5173/geospatial`. Keep port 5173: the GeoAsset Tracker API accepts browser requests only from that address.
+Open `http://localhost:5173/geospatial`.
 
 ### Known security notices
 
