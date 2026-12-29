@@ -519,7 +519,11 @@ const groups = {
     await page.locator('.sketch').waitFor();
     await page.locator('.tile', { hasText: 'Nugu Reservoir' }).click();
     check('without the map library the shapes and values stay', /9\.828/.test((await page.locator('.caption').innerText()).replace(/\s/g, '')));
-    await page.unrouteAll();
+    // Another new visitor, for the same reason.
+    const last = await page.context().browser().newPage();
+    await page.close();
+    page = last;
+    page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     // No other server can be reached: the saved area still has its ground.
     await page.route(
       address => address.origin !== new URL(base).origin && /^http/.test(address.protocol),
@@ -1051,8 +1055,9 @@ const groups = {
     });
     page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     page.on('pageerror', error => {
-      // WebKit reports the map's worker this way when the page is left before it has loaded.
-      if (process.env.BROWSER === 'webkit' && /due to access control checks/.test(error.message)) return;
+      // WebKit reports the map's worker this way when the page is left before it has loaded, and a size
+      // that is measured again in the next frame as an error. Neither is a fault.
+      if (process.env.BROWSER === 'webkit' && /due to access control checks|ResizeObserver loop completed/.test(error.message)) return;
       check(`${name} has no script errors`, false, error.message);
     });
     console.log(`-- ${name}`);

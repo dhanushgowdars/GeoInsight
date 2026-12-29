@@ -316,7 +316,9 @@ const groups = {
     } catch (error) {
       check(`${name} runs to the end`, false, error.message.slice(0, 400));
     }
-    check('no errors in the console', !errors.length, errors.slice(0, 3));
+    // WebKit reports the map's worker as an error when a workspace is left before it has loaded.
+    const faults = process.env.BROWSER === 'webkit' ? errors.filter(text => !/access control checks|Worker failed to load/.test(text)) : errors;
+    check('no errors in the console', !faults.length, faults.slice(0, 3));
     await page.close();
   }
   await browser.close();

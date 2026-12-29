@@ -351,6 +351,7 @@ const groups = {
       { measurements } = await json(page, `/api/files/${id}/measurements/`);
     const { summary } = report;
     await page.getByRole('button', { name: /^What was measured/ }).click();
+    await page.locator('.results', { hasText: 'Position only' }).waitFor();
     const facts = await text(page.locator('.results'));
     check(
       'counts are the server’s',
@@ -368,6 +369,7 @@ const groups = {
       await text(page.locator('.found')),
     );
     await page.getByRole('button', { name: 'Message from the server' }).click();
+    await page.locator('.side', { hasText: report.issues[0].message }).waitFor();
     const finding = await text(page.locator('.side'));
     check(
       'a finding shows the cause, the fix and the server’s message',
@@ -1022,6 +1024,13 @@ const groups = {
     await page.mouse.move(300, 330);
     await page.mouse.wheel(0, -400);
     await page.waitForFunction(old => document.querySelector('.map-canvas').dataset.view !== old, left);
+    // Zooming glides to its end.
+    for (let last = null; ;) {
+      const now = (await views()).join();
+      if (now === last) break;
+      last = now;
+      await page.waitForTimeout(600);
+    }
     const near = await same();
     check('and after zooming', near && near !== left, await views());
     // A view chosen by hand is kept when the comparison is looked at in another way, or a panel is folded.
@@ -1701,8 +1710,9 @@ const groups = {
     });
     page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     page.on('pageerror', error => {
-      // WebKit reports the map's worker this way when the page is left before it has loaded.
-      if (process.env.BROWSER === 'webkit' && /due to access control checks/.test(error.message)) return;
+      // WebKit reports the map's worker this way when the page is left before it has loaded, and a size
+      // that is measured again in the next frame as an error. Neither is a fault.
+      if (process.env.BROWSER === 'webkit' && /due to access control checks|ResizeObserver loop completed/.test(error.message)) return;
       check(`${name} has no script errors`, false, error.message);
     });
     console.log(`-- ${name}`);
