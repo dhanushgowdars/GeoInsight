@@ -710,6 +710,32 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 
 **Decided as well.** The Tracker is not redesigned. The old Render service stays as it is; automatic deployment is off there. Internal names such as `aereo/` stay.
 
+### Start pages that show their purpose (M9)
+
+**Problem, reported by the owner on the public site.** The five start pages differ only in their text. Each shows the same view of the Nugu reservoir from the same camera, with nothing drawn on it.
+
+**Plan.** Each start page shows the result of its own example, drawn on the piece of land it belongs to, in the colours, patterns and signs that the workspace uses for real results.
+
+| Page | Where the camera is | What is drawn | Values shown |
+|---|---|---|---|
+| Measure | Reservoir and canals, in relief, natural colours | Outline of the reservoir, tanks, canals | Areas and lengths of named features |
+| Compare | The reservoir from above, quiet imagery | Earlier and later outline; removed, unchanged and added area | Area of each |
+| Routes | Edge of Bandipur National Park, forest | Zones as areas; roads pale outside a zone and coral inside | Length inside each zone |
+| Survey quality | A village, close, on a plan of its buildings and roads | All buildings; damaged ones with their signs, one enlarged | Number of findings by kind |
+| Topology | Fields, close, plain ground | Parcels, overlaps, uncovered and outside areas | Sizes of the overlap and the gaps |
+
+**Rules.**
+
+- Shapes and values come from the sample files and from the results saved by the server. A script prepares them; nothing is typed by hand or drawn from imagination.
+- Invented parts are called invented on the picture.
+- The picture is decoration with meaning: it never covers text or controls, loads after them, and does not call the API.
+- Without WebGL the same shapes appear as a plain drawing. Before, those visitors saw an empty page.
+- Not changed: the design, texts, workspaces with a file open, saved examples, credits, the backend and the hosting.
+
+**Order of work.** One shared part first (camera, drawing, labels, plain drawing, phone layout), then one agent for each of the five pictures, then a check of all of them together.
+
+**Checks.** A new browser check of the start pages; the existing start, phone and fallback checks; screenshots at desktop and phone sizes; unit tests, lint, build and CI. The backend suite and the other browsers are not repeated.
+
 ## 8. Implementation milestones
 
 Each milestone is a separate set of commits, passes all tests, and leaves the app usable.
@@ -725,6 +751,7 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M6. Guide and supporting pages (**done**, `e2ea467`) | Shorter guide, page not found, wording | Every item in 1.3 passes | |
 | M7. GeoAsset Tracker (all assets loaded: **done**, `1f15122`; the redesign was dropped) | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release (**done**, `5d3417a`) | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
+| M9. Start pages (**in progress**) | A picture of its own purpose for each of the five start pages, see [above](#start-pages-that-show-their-purpose-m9) | The five are told apart at a glance, at desktop and phone size | 7 |
 
 The redesign in M7 was dropped with the decision to [separate the repositories](#release-and-repository-separation). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) was corrected separately in `1f15122`.
 
