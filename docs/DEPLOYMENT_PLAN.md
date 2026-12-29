@@ -1,6 +1,6 @@
 # Zero-cost public deployment: plan
 
-Status: **waiting for the owner's approval. Nothing here is deployed or built yet.** Prepared in December 2026 for `main` at `1a47909`.
+Status: **approved by the owner and built. Nothing is deployed yet.** The code is ready; the steps left are in [section 5](#5-roadmap). Prepared in December 2026.
 
 ## Decision in short
 
@@ -13,18 +13,16 @@ Status: **waiting for the owner's approval. Nothing here is deployed or built ye
 
 The website opens at once, whether or not Render is awake. Examples open from saved results. Render is needed only to measure a visitor's own file, to export, or to recalculate an example.
 
-This keeps all of V4: five workspaces, real calculations, Guide and exports. It needs a small, bounded code change first ([section 4](#4-changes-needed-in-the-code)).
+This keeps all of V4: five workspaces, real calculations, Guide and exports. The code changes for it are listed in [section 4](#4-changes-in-the-code).
 
-## 1. What blocks the start
+## 1. Checked before the start
 
-| | Blocker | Who |
+| | Question | Answer |
 |---|---|---|
-| B1 | **Is a payment card saved in the Render workspace?** With a card, Render bills traffic above the allowance. Without one, it stops the services until next month. ₹0 is only certain without a card. | Owner checks Render → Billing |
-| B2 | **How many free hours does Nivaala use?** All free services in one workspace share 750 hours a month and 5 GB of traffic. See [section 6](#6-free-limits). | Owner checks Render → Billing → usage |
-| B3 | The code changes in section 4. Without them the website cannot reach a separate API, and one visitor could fill the server's disk. | Claude, after approval |
-| B4 | The two names may be taken. Each host tells you when you create the project. | Owner, while creating |
-
-If B1 or B2 has a bad answer, stop before step 3 of the [roadmap](#5-roadmap). Do not change Nivaala to make room.
+| B1 | Is a payment card saved in the Render workspace? | **No**, checked by the owner. Keep it so: with a card, Render bills traffic above the allowance. Without one, it stops the services until next month. |
+| B2 | Do the free hours suffice beside the other services? | **Yes**, checked by the owner. Less than a tenth of the hours and traffic was used. |
+| B3 | Code changes | Done, section 4 |
+| B4 | Are the two names free? | Open. Each host tells you when you create the project. |
 
 ## 2. Findings
 
@@ -61,36 +59,37 @@ In the 100-second case the slowest health check took 6.8 s. Render [allows 5 s](
 
 ### Public uploads
 
-| Question | Today | Plan |
+| Question | Before | On the public server |
 |---|---|---|
-| Can visitors see each other's files? | No list exists. A result opens only with its random 128-bit ID. | Keep |
-| Is the original file kept? | No, only the result, which contains its shapes and attributes | Keep, and say so beside the upload button |
-| When is a result deleted? | **Never** | At sleep or restart. Also after 6 hours, or when 40 newer ones exist. |
+| Can visitors see each other's files? | No list exists. A result opens only with its random ID (122 random bits). | Same, with tests. The server log no longer contains IDs, shared caches may not store results, and other websites cannot read them. |
+| Is the original file kept? | No, only the result, which contains its shapes and attributes | Same. A note on the start page says when results are deleted. |
+| When is a result deleted? | **Never** | At sleep or restart. Also after 6 hours, when 40 newer ones exist, or when all together pass 300 MB. |
 | Size limit | 10 MB, but **the whole upload is received first**: a 60 MB test was written to disk before it was refused | Refuse as soon as 11 MB have arrived |
-| Work at one time | Settable | 1 upload and 1 analysis |
+| Work at one time | Settable | 1 upload and 1 analysis. Others wait for a turn, for up to a minute. |
 | Uploads a minute | 120 for each caller. Behind Render's proxy, visitors can look like one caller. | 30 for all together. It cannot be avoided with a false address. |
-| Features and corners | 5,000 and 250,000 | Keep |
+| Features and corners | 5,000 and 250,000 | Same |
 
 Someone could still keep the server busy. The website and saved examples would go on working, and the cost would stay ₹0.
 
 ### Saved examples
 
-Possible, and small: the results of all prepared examples are about 143 KB compressed, plus four analysis results.
+The results of all examples are about 150 KB compressed, in `frontend/public/saved/`.
 
-- A script makes them with the real backend. A test calculates them again in CI and fails if any number differs.
-- The page says **"Saved result, calculated with GeoInsight 4.0"** and offers **Calculate live**. Afterwards it says **"Calculated just now"**.
+- [`make_saved_results.py`](../frontend/tools/make_saved_results.py) makes them with the real backend. A test calculates them again in CI and fails if a number differs by more than rounding.
+- The page says **"Saved result, calculated earlier with GeoInsight 4.0.0"** and offers **Calculate live**. Afterwards it says **"Calculated live on the server"**. While a saved result is open, the header shows **"Saved result"**.
 - Exports of a saved example start a live calculation first, except the CSV of measurements, which the browser writes itself.
 - The samples with known answers always run live. Their message says "the server returned the same values just now", so it must stay true.
 
 ### When Render is asleep
 
-The first time a visitor opens an example or chooses a file, the page asks `/health` and repeats until it answers. It does not ask when the page is only opened, and it never keeps the server awake.
+When a visitor opens an example or chooses a file, the page asks `/health` and repeats until it answers. It does not ask when the page is only opened, and it never keeps the server awake.
 
 | State | What the visitor sees |
 |---|---|
 | Asleep | "The free server is starting. This takes about a minute." The chosen file is sent when it is ready. |
-| Working for more than 10 s | "Still measuring. Large files can take two minutes." |
-| No answer after 2 minutes | "The server did not start. The examples still work." with **Try again** |
+| Another visitor's file is measured | "The server is busy with another file. Waiting for a turn." |
+| Working for more than 10 s | "Large files can take two minutes." |
+| No answer after 2½ minutes | "The server did not start. The examples still work." with **Try again** |
 | Result deleted | Sent again if the browser has the file. If not: "This result is no longer on the server. Open the file again." and it leaves the recent list. |
 
 ### Maps
@@ -126,7 +125,7 @@ Replace the two names if they are taken.
 | Instance type | **Free** |
 | Dockerfile path | `./aereo/Dockerfile` |
 | Docker build context | `.` |
-| Docker command | `uvicorn aereo.api:app --host 0.0.0.0 --port 8000` |
+| Docker command | `uvicorn aereo.api:app --host 0.0.0.0 --port 8000 --no-access-log` |
 | Health check path | `/health` |
 | Auto-Deploy | Off |
 
@@ -136,11 +135,15 @@ Replace the two names if they are taken.
 | `AEREO_MAX_CONCURRENT_UPLOADS` | `1` |
 | `AEREO_MAX_CONCURRENT_ANALYSES` | `1` |
 | `AEREO_UPLOAD_REQUESTS_PER_WINDOW` | `30` |
-| `AEREO_ALLOWED_ORIGINS` (new) | `https://geoinsight-app.vercel.app` |
-| `AEREO_RESULT_MAX_AGE_HOURS` (new) | `6` |
-| `AEREO_RESULT_MAX_COUNT` (new) | `40` |
+| `AEREO_UPLOAD_LIMIT_SHARED` | `1` |
+| `AEREO_ALLOWED_ORIGINS` | `https://geoinsight-app.vercel.app` |
+| `AEREO_RESULT_MAX_AGE_HOURS` | `6` |
+| `AEREO_RESULT_MAX_COUNT` | `40` |
+| `AEREO_RESULT_MAX_MEGABYTES` | `300` |
 
-Do **not** set `AEREO_DATABASE_URL`. There are no secrets.
+Do **not** set `AEREO_DATABASE_URL`. There are no secrets. [`render.yaml`](../render.yaml) holds the same settings for **New → Blueprint**, if you prefer that.
+
+If you change the 6 hours, change the note in `SavedNote.jsx` too.
 
 ### Vercel
 
@@ -153,63 +156,58 @@ Do **not** set `AEREO_DATABASE_URL`. There are no secrets.
 | Root directory | `frontend` |
 | Install, build, output | `npm ci`, `npm run build`, `dist` |
 | Node.js | 22.x |
-| Variable `VITE_API_BASE_URL`, Production | `https://geoinsight-app.onrender.com`, without a final slash |
+| Variable `VITE_API_BASE_URL`, all environments | `https://geoinsight-app.onrender.com`, or the address Render really gave |
 | Analytics, Speed Insights, integrations, trials | Leave off |
 
-A changed variable works only after a new build. New file `frontend/vercel.json`:
+A changed variable works only after a new build. Without the variable, the build on Vercel stops and says so.
 
-```json
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [{ "source": "/", "destination": "/geospatial", "permanent": false }],
-  "rewrites": [
-    { "source": "/geospatial", "destination": "/index.html" },
-    { "source": "/geospatial/:page(intelligence|quality|compare|topology|routes|guide)", "destination": "/index.html" }
-  ],
-  "headers": [
-    { "source": "/assets/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
-    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }] }
-  ]
-}
-```
+[`frontend/vercel.json`](../frontend/vercel.json) keeps the seven page addresses, answers 404 for unknown ones, and lets browsers keep the built files for a year. A test compares its addresses with those of `aereo/production.py`. Vercel [compresses](https://vercel.com/docs/compression) scripts, JSON and GeoJSON itself.
 
-It keeps the seven page addresses and still answers 404 for unknown ones. Vercel [compresses](https://vercel.com/docs/compression) scripts, JSON and GeoJSON itself.
+Vercel also builds previews of other branches. Their addresses are not allowed by the API, so there the examples open and calculations do not work. That is intended.
 
 ### Neon
 
 Nothing to create. If results must survive one day, make a free project, set its address as `AEREO_DATABASE_URL` in Render, and first change `/health` so that it does not ask the database.
 
-## 4. Changes needed in the code
+## 4. Changes in the code
 
-No change to calculations, tables, existing API answers, reports or design. Without the new variables, Docker and local use behave as now.
+No change to calculations, tables, reports or design. Without the new settings, Docker and local use work as before, with one exception: a request that is too large is refused earlier.
 
-| | Change | Files |
+| | Change | Where |
 |---|---|---|
-| C1 | Allow the website's address (CORS) and let it read `Retry-After` | `aereo/api.py` |
-| C2 | Stop reading a request at 11 MB | `aereo/`, small new middleware |
-| C3 | Delete old results after each upload | `aereo/api.py` |
-| C4 | Compress answers. The largest measurement list falls from 10.8 MB to 1 MB. | `aereo/api.py`, one line |
-| C5 | One API address for all calls and for the three links to the API documentation | `geospatialService.js`, `surveyEvidence.mjs`, `tools.js`, `GeoGuide.jsx`, `Details.jsx` |
-| C6 | Waking, slow and expired states; send the file again when its result is gone | `useMeasure.js`, `useAnalysis.js`, `feedback.jsx`, `recent.js` |
-| C7 | Saved examples, their label and **Calculate live** | New script in `frontend/tools/`, `frontend/public/saved/`, the two hooks |
-| C8 | `vercel.json`, new values in `render.yaml`, `DEPLOYMENT.md` | Configuration |
-| C9 | Tests for C1 to C7, in the present CI | Tests |
+| C1 | Only the listed website may read the API from a browser (CORS) | `aereo/api.py` |
+| C2 | A body above 11 MB is refused at once, or as soon as that much has arrived | `aereo/request_guard.py` |
+| C3 | Old results are deleted by age, number and size | `aereo/retention.py` |
+| C4 | Answers are compressed; one upload limit for all visitors together | `aereo/api.py` |
+| C5 | One address for the API and its documentation | `frontend/src/services/server.js` |
+| C6 | Waking, waiting, time limits, one repeat after a lost connection; a file is sent again if its result was deleted | `connection.mjs`, `useMeasure.js`, `useAnalysis.js` |
+| C7 | Saved examples with their labels and **Calculate live** | `saved.js`, `SavedNote.jsx`, `frontend/public/saved/` |
+| C8 | Settings of both hosts | `frontend/vercel.json`, `render.yaml` |
+| C9 | Tests | below |
 
-No new dependency is needed.
+**Checked on 29 December 2026, on one machine:**
+
+- 209 backend tests and 68 frontend unit tests pass. 27 and 10 of them are new.
+- [`verify-public.cjs`](../frontend/tools/verify-public.cjs): 65 checks in Chromium with pages and API on separate addresses. The server is asleep, wakes, is busy, forgets results and stops. All examples, exports and a phone size are included.
+- The existing browser checks of Measure and the four analysis workspaces pass on the single-address build.
+- The Docker image with the settings above, 512 MB and 0.1 processor: healthy after 13 s; the village survey takes 11 s; its list of measurements is sent as 72 KB instead of 891 KB; a 60 MB upload is refused before it is sent.
+
+Not checked: the real Vercel and Render, their proxies, and Firefox and Safari with this arrangement.
 
 ## 5. Roadmap
 
 | Step | Who | Done when |
 |---|---|---|
-| 1. Approve this plan; answer B1 and B2 | Owner | No card, or none needed; enough hours |
-| 2. Make C1 to C9 on a branch. Test website and API apart on this machine, with the server stopped, slow and restarted. | Claude | CI passes and the owner merges |
-| 3. Create the Render service | Owner | `/health` says healthy; `/health/storage` says `sqlite` |
-| 4. Create the Vercel project with Render's real address | Owner | `/geospatial` opens |
-| 5. Correct `AEREO_ALLOWED_ORIGINS` if Vercel gave another name | Owner | An upload works in the browser |
-| 6. Check the public site | Claude and owner | List below |
-| 7. Put the address in the README and the GitHub page; suspend the old service | Owner decides | |
+| 1. Approve this plan, answer B1 and B2 | Owner | Done |
+| 2. Make C1 to C9 and test them | Claude | Done |
+| 3. Review and merge the pull request | Owner | CI passes on `main` |
+| 4. Create the Render service, [settings](#render) | Owner | `/health` says healthy; `/health/storage` says `sqlite` |
+| 5. Create the Vercel project with Render's real address, [settings](#vercel) | Owner | `/geospatial` opens |
+| 6. If Vercel gave another name: correct `AEREO_ALLOWED_ORIGINS` in Render and save | Owner | An upload works in the browser |
+| 7. Check the public site | Claude and owner | List below |
+| 8. Put the address in the README and the GitHub page; suspend the old service | Owner decides | |
 
-**Check in step 6:** all seven addresses, and a reload of each; every saved example with Render asleep; `plot-utm43n.zip` gives 10,000 m²; one live calculation in each workspace; all exports; an 11 MB file is refused; a phone; the first visit after 20 quiet minutes.
+**Check in step 7:** all seven addresses, and a reload of each; every saved example with Render asleep; `plot-utm43n.zip` gives 10,000 m²; one live calculation in each workspace; all exports; an 11 MB file is refused; a phone; the first visit after 20 quiet minutes.
 
 **Going back:** Vercel and Render can both return to an earlier deployment. To stop everything, suspend the Render service and delete the Vercel project. No data is lost, because none is kept.
 

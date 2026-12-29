@@ -129,11 +129,12 @@ Run on 29 December 2026 on this version, with the production build:
 
 | Suite | Result |
 |---|---|
-| GeoInsight API and geometry, `aereo_tests` | 182 passed |
-| Frontend unit tests | 58 passed |
+| GeoInsight API and geometry, `aereo_tests` | 209 passed |
+| Frontend unit tests | 68 passed |
 | Browser: Measure, all file formats and exports, errors, offline map, phone | 163 passed in each engine |
 | Browser: Compare, Routes, Quality, Topology | 382 passed in each engine |
 | Browser: guide, including every number it states | 74 passed in each engine |
+| Browser: pages and API on separate addresses, with a sleeping server | 65 passed, Chromium only |
 | ESLint, production build, size limit of each JavaScript file | passed |
 | Docker image: built, every page opened and refreshed, results kept in a new container | passed |
 
@@ -199,7 +200,7 @@ Open **http://localhost:5173/geospatial**. On macOS and Linux, use `source .venv
 | none | SQLite in `.aereo/`, or in `/data` in Docker |
 | `AEREO_DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB` | Results in PostgreSQL |
 
-To put it on a server, see [Deploying GeoInsight](docs/DEPLOYMENT.md).
+To put it on a server, see [Deploying GeoInsight](docs/DEPLOYMENT.md), or [the free public arrangement](docs/DEPLOYMENT_PLAN.md) on Vercel and Render.
 
 ## Demonstration
 
@@ -245,7 +246,7 @@ A reply of 201 means that the file was stored, not that every feature could be m
 ## Limits
 
 - **Not a land survey.** Values are calculated from the coordinates in the file. They do not include terrain height, and they are not certified or legal measurements. An overlap between outlines does not show who owns the land.
-- **No accounts.** Anyone who knows a file ID can read its result, and stored results are not deleted automatically. Use public or synthetic data on a shared server.
+- **No accounts.** Anyone who knows a file ID can read its result, and stored results are deleted only if the server is [set to do so](docs/DEPLOYMENT.md#what-the-host-needs). Use public or synthetic data on a shared server.
 - **Size.** 10 MB for a file and 50 MB unzipped, 5,000 features, 250,000 points. Analyses take 250 features from each file and an area of at most 250 km from corner to corner. Topology takes 120 parcels; Routes takes 120 routes and 120 zones.
 - **Compare** looks at outlines. It does not detect changes in images or match single parcels. **Topology** can find gaps only with a boundary file. **Routes** gives lengths only: no directions, travel time or traffic.
 - Analyses refuse areas that cross the 180° meridian. Shapes around a pole are not supported.

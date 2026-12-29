@@ -4,6 +4,14 @@ Notable changes to GeoInsight. Versions before V3 were written during and shortl
 
 ## After V4.0.0
 
+### Added
+- A free public arrangement: the pages on Vercel, the API on Render ([plan and settings](docs/DEPLOYMENT_PLAN.md)). Examples open from saved results, marked as such, while the server sleeps. The page says when the server is starting or busy, and sends a file again if its result was deleted.
+- Settings to delete old results, to allow a website on another address, and to count uploads of all callers together. All are off by default.
+
+### Fixed
+- An upload above 10 MB was received completely before it was refused. It now stops at 11 MB.
+- In Compare, the progress bar over an open result was as tall as the area bar.
+
 ### Removed
 - GeoAsset Tracker, now in [its own repository](https://github.com/dhanushgowdars/GeoAsset-Tracker-Platform), with its login pages, migrations, database settings, tests and packages. `v4.0.0` is the last version with both. In local development `/` now opens `/geospatial`, as in production.
 
