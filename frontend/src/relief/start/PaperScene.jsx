@@ -26,10 +26,11 @@ export function PaperScene({ scene }) {
       watch?.disconnect();
     };
   }, [scene]);
+  // Drawn in the order of `scene.paper`: the last one is on top.
   const items = useMemo(
     () =>
-      (data?.features || [])
-        .filter(({ properties }) => scene.paper[properties.layer])
+      Object.keys(scene.paper)
+        .flatMap(layer => (data?.features || []).filter(({ properties }) => properties.layer === layer))
         .map(({ geometry, properties }, index) => ({
           index,
           layer: properties.layer,
@@ -41,7 +42,8 @@ export function PaperScene({ scene }) {
     [data, scene],
   );
   const pick = key => Object.fromEntries(Object.entries(scene.paper).map(([layer, look]) => [layer, look[key]])),
-    [w, s, e, n] = room && !room.beside && scene.view.phone?.box ? scene.view.phone.box : scene.view.box;
+    { box, bearing, zoom } = room && !room.beside ? { ...scene.view, ...scene.view.phone } : scene.view,
+    [w, s, e, n] = box;
   const focus = [
     {
       index: 'view',
@@ -62,6 +64,10 @@ export function PaperScene({ scene }) {
           all={items}
           focus={focus}
           exactly
+          closest={19}
+          near={16}
+          turn={bearing}
+          nearer={zoom}
           label={scene.about}
           hidden={NONE}
           colours={pick('colour')}

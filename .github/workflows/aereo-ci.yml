@@ -79,6 +79,9 @@ jobs:
             src/services/connection.test.mjs \
             src/pages/Quality/faultOf.test.mjs
 
+      - name: Check that the start pages show the saved results
+        run: python3 tools/make_start_scenes.py --check
+
       - name: Lint frontend
         run: npm run lint
 
