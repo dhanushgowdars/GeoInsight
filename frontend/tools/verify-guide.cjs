@@ -216,6 +216,8 @@ const groups = {
     check('buttons are large enough for a finger', !small.length, small);
     const zoom = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ask-search input')).fontSize));
     check('typing in the search does not zoom the page', zoom >= 16, zoom);
+    await page.locator('.shot img').first().scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector('.shot img').currentSrc);
     const picture = await page
       .locator('.shot img')
       .first()
@@ -296,10 +298,15 @@ const groups = {
 };
 
 (async () => {
-  const browser = await playwright[process.env.BROWSER || 'chromium'].launch();
+  const browser = await playwright[process.env.BROWSER || 'chromium'].launch(
+    {
+      chromium: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+      firefox: { firefoxUserPrefs: { 'webgl.force-enabled': true } },
+    }[process.env.BROWSER || 'chromium'],
+  );
   for (const name of only ? only.split(',') : Object.keys(groups)) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(Number(process.env.WAIT) || 15000);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('console', message => message.type() === 'error' && errors.push(message.text()));

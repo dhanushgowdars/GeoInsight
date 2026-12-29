@@ -6,7 +6,6 @@ import {
   CaretDown,
   Check,
   ClockCounterClockwise,
-  Command as CommandIcon,
   DownloadSimple,
   Eye,
   File,
@@ -31,6 +30,7 @@ import { useReliefPage } from '../../relief/lib/useReliefPage';
 import { ReliefMap } from '../../relief/map/ReliefMap';
 import { creditFor } from '../../relief/map/credits';
 import { CommandMenu } from '../../relief/ui/CommandMenu';
+import { SearchKeys } from '../../relief/ui/SearchKeys';
 import { Choice, SwitchRow } from '../../relief/ui/controls';
 import { DropTarget, Notice, Problem, Working } from '../../relief/ui/feedback';
 import { MapControls } from '../../relief/ui/MapControls';
@@ -437,9 +437,7 @@ export default function Measure() {
           <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
             <MagnifyingGlass weight="bold" />
             <span>Search</span>
-            <kbd>
-              <CommandIcon />K
-            </kbd>
+            <SearchKeys />
           </button>
           {open && (
             <Menu.Root>

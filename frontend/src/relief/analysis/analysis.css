@@ -903,4 +903,29 @@
       display: none;
     }
   }
+  /* The narrowest phones have room for the sign of a file, not for its name. */
+  @media (max-width: 350px) {
+    .top .brand > svg {
+      display: none;
+    }
+    .top .slot {
+      flex: none;
+      width: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .top .slot > svg:first-child:not(:last-child) {
+      display: block;
+    }
+    .top .slot > .caret {
+      display: none;
+    }
+    .top .slot > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
 }

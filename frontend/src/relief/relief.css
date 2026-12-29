@@ -1254,7 +1254,14 @@
       background: var(--white);
     }
   }
+  /* When the bar is full, only the names of files give way. */
+  .top :is(.brand, .brand > b, .search, .solid) {
+    flex: none;
+  }
   @media (max-width: 1100px) and (min-width: 761px) {
+    .search kbd {
+      display: none;
+    }
     .workspaces {
       display: none;
     }

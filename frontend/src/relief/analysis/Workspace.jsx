@@ -6,7 +6,6 @@ import {
   ArrowsOutSimple,
   CaretDown,
   ClockCounterClockwise,
-  Command as CommandIcon,
   DownloadSimple,
   FileArrowUp,
   Files,
@@ -26,6 +25,7 @@ import { useReliefPage } from '../lib/useReliefPage';
 import { ReliefMap } from '../map/ReliefMap';
 import { creditFor } from '../map/credits';
 import { CommandMenu } from '../ui/CommandMenu';
+import { SearchKeys } from '../ui/SearchKeys';
 import { SwitchRow } from '../ui/controls';
 import { Notice, Problem, Working } from '../ui/feedback';
 import { MapControls } from '../ui/MapControls';
@@ -330,9 +330,7 @@ export function Workspace({
             <button type="button" className="search" onClick={() => setCommand(true)} aria-label="Search and commands">
               <MagnifyingGlass weight="bold" />
               <span>Search</span>
-              <kbd>
-                <CommandIcon />K
-              </kbd>
+              <SearchKeys />
             </button>
             {work.result && documents.length > 0 && (
               <Menu.Root>

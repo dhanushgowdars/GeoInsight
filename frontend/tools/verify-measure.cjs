@@ -287,10 +287,15 @@ const groups = {
     await page.locator('.unit').click();
     await page.getByRole('menuitemradio', { name: 'm²', exact: true }).click();
     check('unit can be changed', /98,27,820\.33/.test(await text(caption)), await text(caption));
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    // Only Chromium lets a test read the clipboard, so the text is caught on its way there.
+    await page.evaluate(() => {
+      navigator.clipboard.writeText = async words => {
+        window.copied = words;
+      };
+    });
     await page.locator('.pop').waitFor({ state: 'detached' });
     await page.getByRole('button', { name: 'Copy exact value' }).click();
-    check('copy gives the raw number', (await page.evaluate(() => navigator.clipboard.readText())) === '9827820.32699');
+    check('copy gives the raw number', (await page.evaluate(() => window.copied)) === '9827820.32699');
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press('i');
     const panel = page.locator('.panel');
@@ -1021,7 +1026,10 @@ const groups = {
 };
 (async () => {
   const browser = await playwright[process.env.BROWSER || 'chromium'].launch(
-    process.env.BROWSER ? {} : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    {
+      chromium: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+      firefox: { firefoxUserPrefs: { 'webgl.force-enabled': true } },
+    }[process.env.BROWSER || 'chromium'],
   );
   for (const [name, run] of Object.entries(groups)) {
     if (only && !only.split(',').includes(name)) continue;
@@ -1031,7 +1039,7 @@ const groups = {
         : { viewport: { width: 1366, height: 768 } }),
       reducedMotion: 'reduce',
     });
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     page.on('pageerror', error => check(`${name} has no script errors`, false, error.message));
     console.log(`-- ${name}`);
     try {

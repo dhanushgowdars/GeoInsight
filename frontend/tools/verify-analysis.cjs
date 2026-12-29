@@ -300,6 +300,33 @@ async function sizes(page, only) {
   }
 }
 const groups = {
+  /** The bar at the top on tablets and narrow windows: every button is whole, and none covers another. */
+  async bar(page) {
+    for (const tool of ['compare', 'routes', 'topology', 'quality']) {
+      await go(page, tool);
+      await page.getByRole('button', { name: 'Open the example' }).click();
+      await page.locator('.side h1, .dock h1').first().waitFor();
+      for (const width of [320, 360, 768, 820, 1024, 1100, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(120);
+        const bad = await page.evaluate(() => {
+          const parts = [...document.querySelectorAll('.top button')].filter(node => node.checkVisibility()),
+            boxes = parts.map(node => node.getBoundingClientRect()),
+            names = parts.map(node => node.innerText.replace(/\s+/g, ' ').trim() || node.ariaLabel);
+          return names.filter(
+            (_, i) =>
+              parts[i].scrollWidth > parts[i].clientWidth + 1 ||
+              boxes[i].right > innerWidth + 0.5 ||
+              boxes.some(
+                (other, j) =>
+                  j > i && other.left < boxes[i].right - 0.5 && other.right > boxes[i].left + 0.5 && other.top < boxes[i].bottom && other.bottom > boxes[i].top,
+              ),
+          );
+        });
+        check(`${tool} at ${width}: the bar has room for every button`, !bad.length, bad);
+      }
+    }
+  },
   async quality(page) {
     await go(page, 'quality');
     check(
@@ -1659,7 +1686,10 @@ const groups = {
 };
 (async () => {
   const browser = await playwright[process.env.BROWSER || 'chromium'].launch(
-    process.env.BROWSER ? {} : { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+    {
+      chromium: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] },
+      firefox: { firefoxUserPrefs: { 'webgl.force-enabled': true } },
+    }[process.env.BROWSER || 'chromium'],
   );
   for (const [name, run] of Object.entries(groups)) {
     if (only && !only.split(',').some(want => name === want)) continue;
@@ -1669,7 +1699,7 @@ const groups = {
         : { viewport: { width: 1366, height: 768 } }),
       reducedMotion: 'reduce',
     });
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(Number(process.env.WAIT) || 12000);
     page.on('pageerror', error => check(`${name} has no script errors`, false, error.message));
     console.log(`-- ${name}`);
     try {
