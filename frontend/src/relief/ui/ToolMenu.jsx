@@ -25,12 +25,16 @@ export function ToolMenu({ current, start }) {
   return (
     <>
       <Menu.Root>
-        <Menu.Trigger className="brand" data-start={start || undefined} aria-label={`GeoInsight ${now.label}, change workspace`}>
+        <Menu.Trigger
+          className="brand"
+          data-start={start || undefined}
+          aria-label={now ? `GeoInsight ${now.label}, change workspace` : 'GeoInsight, choose a workspace'}
+        >
           <Mark />
           <span className="brand-name">GeoInsight</span>
           <b>
-            <now.icon />
-            {now.label}
+            {now && <now.icon />}
+            {now?.label || 'Workspaces'}
             <CaretDown weight="bold" className="caret" />
           </b>
         </Menu.Trigger>

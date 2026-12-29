@@ -1,143 +1,565 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import GeoNav from '../GeoNav/GeoNav';
-import './GeoGuide.css';
-import ReviewerWalkthrough from './ReviewerWalkthrough';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Menu } from '@base-ui/react/menu';
+import {
+  ArrowRight,
+  ArrowSquareOut,
+  ArrowsOutSimple,
+  CaretDown,
+  Compass,
+  HandGrabbing,
+  List,
+  MagnifyingGlass,
+  Minus,
+  Mountains,
+  Plus,
+  StackSimple,
+} from '@phosphor-icons/react';
+import '../../relief/relief.css';
+import './guide.css';
+import { creditFor } from '../../relief/map/credits';
+import { useReliefPage } from '../../relief/lib/useReliefPage';
+import { ToolMenu } from '../../relief/ui/ToolMenu';
+import { WORKSPACES } from '../../relief/ui/tools';
+import { CheckFigure, DifferenceFigure, GridFigure } from './figures';
+import reservoir from './pictures/reservoir.webp';
+import {
+  BACKGROUNDS,
+  ENDPOINTS,
+  EXAMPLES,
+  EXPORTS,
+  FILE_LIMITS,
+  FORMATS,
+  GRIDS,
+  KEYS,
+  LIMITS,
+  METHOD_STEPS,
+  QUESTIONS,
+  SECTIONS,
+  STATUSES,
+  STEPS,
+  TOPICS,
+  WORKSPACE_NOTES,
+} from './content';
 
-const pages = [
-  { n: '01', title: 'Measure survey files', route: '/geospatial', task: 'Import KML, zipped Shapefile, GeoJSON or KMZ. Inspect polygon area, line length, CRS, source attributes and an interactive map.', input: 'KML or zipped Shapefile', result: 'Feature areas in m² and lengths in m; record metadata, map and CSV export.', demo: 'KML mixed geometries or Shapefile 100 m square (10,000 m²).' },
-  { n: '02', title: 'Survey quality & evidence', route: '/geospatial/quality', task: 'Inspect measured, non-applicable and failed geometry features. See validation issues and calculation evidence without losing valid results.', input: 'One survey dataset', result: 'Counts, QA findings, evidence, mapped valid geometries and exports.', demo: 'quality_demo.geojson: three features, one measured, one not applicable and one TRANSFORM_FAILED.' },
-  { n: '03', title: 'Compare surveys', route: '/geospatial/compare', task: 'Compare baseline and current polygon boundaries in a common projected CRS to identify newly added, removed and overlapping land.', input: 'Two polygon survey datasets', result: 'Added / removed / unchanged area in m², net change, overlap percentage and GeoJSON map layers.', demo: 'c4a_baseline.geojson + c4a_current.geojson: 5,000 m² added, 5,000 m² removed, 5,000 m² overlap.' },
-  { n: '04', title: 'Polygon topology', route: '/geospatial/topology', task: 'Find overlapping parcel boundaries and measure shared land. Optionally supply a reference site boundary to evaluate coverage gaps.', input: 'Polygon dataset; optional reference polygon dataset', result: 'Intersecting feature pairs and overlap areas; boundary gap checks only when a reference is given.', demo: 'c4a_topology.geojson: one overlap pair, 5,000 m² intersection.' },
-  { n: '05', title: 'Routes & restricted zones', route: '/geospatial/routes', task: 'Analyze road, utility or survey route geometry against site or restricted-zone polygons.', input: 'One line dataset and one polygon zone dataset', result: 'Route length inside and outside zone unions and the clipped crossing geometry.', demo: 'c4a_route.geojson + c4a_zone.geojson: 140 m route, 40 m inside and 100 m outside.' },
+/** The section being read, which is the last one whose heading has passed the top of the window. */
+function useReading() {
+  const [now, setNow] = useState(SECTIONS[0][0]);
+  useEffect(() => {
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const end = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      const passed = SECTIONS.filter(([id]) => document.getElementById(id)?.getBoundingClientRect().top < 160);
+      setNow((end ? SECTIONS : passed).at(-1)?.[0] || SECTIONS[0][0]);
+    };
+    const later = () => {
+      frame ||= requestAnimationFrame(read);
+    };
+    later();
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+    return () => {
+      window.removeEventListener('scroll', later);
+      window.removeEventListener('resize', later);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return now;
+}
+
+const Section = ({ id, lead, children }) => (
+  <section id={id} aria-labelledby={`${id}-title`}>
+    <h2 id={`${id}-title`}>{SECTIONS.find(entry => entry[0] === id)[1]}</h2>
+    {lead && <p className="lead-text">{lead}</p>}
+    {children}
+  </section>
+);
+
+/** Names and explanations in two columns. */
+const Terms = ({ rows, wide }) => (
+  <dl className="terms" data-wide={wide || undefined}>
+    {rows.map(([name, text]) => (
+      <div key={name}>
+        <dt>{name}</dt>
+        <dd>{text}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+function Workspace({ tool }) {
+  const note = WORKSPACE_NOTES[tool.key],
+    [picture, phone] = note.pictures;
+  return (
+    <article className="workspace-note" aria-labelledby={`about-${tool.key}`}>
+      <a className="shot" href={picture} target="_blank" rel="noreferrer" aria-label={`Open the picture of ${tool.label} at full size`}>
+        <picture>
+          <source media="(max-width: 760px)" srcSet={phone} width="760" height="1364" />
+          <img src={picture} alt={note.alt} width="1600" height="1100" loading="lazy" decoding="async" />
+        </picture>
+      </a>
+      <div>
+        <h3 id={`about-${tool.key}`}>
+          <tool.icon />
+          {tool.label}
+        </h3>
+        <p className="question">{note.question}</p>
+        <p>{note.text}</p>
+        <dl>
+          <dt>You need</dt>
+          <dd>{note.needs}</dd>
+          <dt>You get</dt>
+          <dd>{note.gives}</dd>
+        </dl>
+        <Link className="go" to={tool.to}>
+          Open {tool.label}
+          <ArrowRight weight="bold" />
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+const CONTROLS = [
+  [HandGrabbing, 'Move', 'Drag. On a touch screen, use one finger.'],
+  [Plus, 'Zoom in', 'Or scroll, or pinch with two fingers.'],
+  [Minus, 'Zoom out', 'The scale bar follows.'],
+  [Compass, 'North up', 'Turns the map back. To turn or tilt it, drag with the right mouse button.'],
+  [ArrowsOutSimple, 'Fit features', 'Brings your shapes back into view.'],
+  [Mountains, 'Terrain in 3D', 'Raises or flattens the ground. It never changes a measurement.'],
+  [StackSimple, 'Map layers', 'Changes the background, hides categories and turns names on or off.'],
 ];
 
-const steps = [
-  { n: '1', title: 'Choose an analysis', detail: 'Start with Measure for the assignment requirements. Use a specialized page for QA, comparisons, topology or route crossings.' },
-  { n: '2', title: 'Upload your own data', detail: 'Use Upload on the relevant page. Files are sent to the same-origin FastAPI server; eligible saved files can be selected again.' },
-  { n: '3', title: 'Run the calculation', detail: 'Click Analyze selected data. GeoInsight validates inputs and returns calculated values from the backend spatial engine.' },
-  { n: '4', title: 'Read the results and inspect geometry', detail: 'The map initially shows all valid geometries. Select a feature in the map or table to highlight it and see details beside the table.' },
-  { n: '5', title: 'Export and verify', detail: 'Download CSV, JSON or GeoJSON where available. Compare measurements with the input CRS and any reported quality warnings.' },
+const REVIEW = [
+  [
+    'square',
+    'Known size',
+    <>
+      In <Link to="/geospatial">Measure</Link>, open the 100 m square. The planar area is exactly <b>10,000 m²</b> and the perimeter <b>400 m</b>, both in
+      EPSG:32643.
+    </>,
+  ],
+  [
+    'quality',
+    'Invalid data',
+    <>
+      In <Link to="/geospatial/quality">Survey quality</Link>, choose “Check with known values”. Of <b>3 records</b>, one is measured, one is a point, and one
+      fails with <code>TRANSFORM_FAILED</code>.
+    </>,
+  ],
+  [
+    'compare',
+    'Change',
+    <>
+      In <Link to="/geospatial/compare">Compare</Link>, the later square stands 50 m to the side. The server returns <b>5,000 m²</b> removed, unchanged and
+      added.
+    </>,
+  ],
+  [
+    'topology',
+    'Overlap',
+    <>
+      In <Link to="/geospatial/topology">Topology</Link>, two 100 m squares share a strip 50 m wide. The server finds <b>one overlap of 5,000 m²</b>.
+    </>,
+  ],
+  [
+    'routes',
+    'Crossing',
+    <>
+      In <Link to="/geospatial/routes">Routes</Link>, a 140 m line crosses a zone. The server returns <b>40 m inside</b> and <b>100 m outside</b>.
+    </>,
+  ],
 ];
 
-const tour = [
-  { label:'Import & measure', icon:'▱', title:'Turn survey files into reliable measurements', body:'Import KML, GeoJSON, KMZ or zipped Shapefiles. See projected polygon area and line length alongside source coordinates, original attributes and record provenance.', link:'/geospatial', action:'Open measurement workspace' },
-  { label:'Quality control', icon:'◎', title:'Catch issues without losing valid records', body:'Inspect measured, not-applicable and failed features. Review coordinate transformation errors and distortion advisories beside their original survey records.', link:'/geospatial/quality', action:'Explore survey quality' },
-  { label:'Compare surveys', icon:'◫', title:'See what was added, removed or unchanged', body:'Compare baseline and current polygon extents using geometric overlap and difference. Interpret added, removed and shared areas with a color-coded map.', link:'/geospatial/compare', action:'Explore change detection' },
-  { label:'Topology checks', icon:'⬡', title:'Identify overlapping parcels and coverage gaps', body:'Check parcel-pair overlaps and, when you provide a reference boundary, calculate uncovered or out-of-bound site areas.', link:'/geospatial/topology', action:'Explore topology' },
-  { label:'Routes & zones', icon:'⌁', title:'Measure route impact through restricted zones', body:'Overlay lines with polygons to distinguish distance inside a zone from distance outside it, without manually tracing crossing segments.', link:'/geospatial/routes', action:'Explore route analysis' },
-];
+function Questions() {
+  const [query, setQuery] = useState(''),
+    [topic, setTopic] = useState(null);
+  const found = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/);
+    return QUESTIONS.filter(([kind, ask, answer]) => (!topic || kind === topic) && words.every(word => `${ask} ${answer}`.toLowerCase().includes(word)));
+  }, [query, topic]);
+  return (
+    <>
+      <div className="ask-tools">
+        <label className="ask-search">
+          <MagnifyingGlass />
+          <input
+            type="search"
+            value={query}
+            onChange={event => setQuery(event.target.value)}
+            placeholder="Search the questions"
+            aria-label="Search the questions"
+          />
+        </label>
+        <div className="choice" role="group" aria-label="Topic">
+          {[null, ...TOPICS].map(entry => (
+            <button key={entry || 'all'} type="button" aria-pressed={topic === entry} onClick={() => setTopic(entry)}>
+              {entry || 'All'}
+            </button>
+          ))}
+        </div>
+        <p role="status">
+          {found.length} of {QUESTIONS.length}
+        </p>
+      </div>
+      {found.map(([, ask, answer]) => (
+        <details key={ask} className="ask-one">
+          <summary>
+            {ask}
+            <CaretDown weight="bold" />
+          </summary>
+          <p>{answer}</p>
+        </details>
+      ))}
+      {!found.length && (
+        <p className="nothing">
+          No question matches.{' '}
+          <button
+            type="button"
+            className="text"
+            onClick={() => {
+              setQuery('');
+              setTopic(null);
+            }}
+          >
+            Show all questions
+          </button>
+        </p>
+      )}
+    </>
+  );
+}
 
-
-/* GEOINSIGHT_GUIDE_REVIEW_V1 */
-const faqEntries = [
-  {
-    "question": "Why do I see “Not applicable” for a Point?",
-    "answer": "Point geometries have a position but no polygon area or line length. This is expected, not a failed measurement.",
-    "category": "Quality & scope"
-  },
-  {
-    "question": "Why are there no shapes on the map for an invalid record?",
-    "answer": "Unusable coordinates cannot be displayed reliably. The issue and source record remain available in the QA table even when that shape can't be mapped.",
-    "category": "Quality & scope"
-  },
-  {
-    "question": "Why am I seeing no overlap or zero added area?",
-    "answer": "Identical polygons have zero added/removed area. Different datasets may be disjoint or overlap. Verify that you selected the intended baseline/current files; try the verified example for a known 5,000 m² change.",
-    "category": "Measurements & CRS"
-  },
-  {
-    "question": "Why won't an uploaded file appear in a route or polygon selector?",
-    "answer": "Selectors use the geometry types present in measured features. A file with only lines cannot serve as a polygon zone, and vice versa.",
-    "category": "Files & uploads"
-  },
-  {
-    "question": "What does “Partial result” mean?",
-    "answer": "At least one invalid or unmeasurable feature was excluded from the spatial operation. Inspect its QA report before interpreting area and length totals.",
-    "category": "Quality & scope"
-  },
-  {
-    "question": "Can I download or revisit an analysis?",
-    "answer": "Use the export buttons on the result page. Recently uploaded file references may be available in the same browser; server-side persistence depends on the deployment's configured database.",
-    "category": "Files & uploads"
-  },
-  {
-    "question": "Why does a dataset show 100% overlap with zero change?",
-    "answer": "The selected baseline and current polygon footprints are spatially identical, so added area and removed area are both zero. If this is unexpected, confirm that you selected two different survey files.",
-    "category": "Measurements & CRS"
-  },
-  {
-    "question": "Why does the map show WGS84 even if the measurement uses UTM?",
-    "answer": "The map uses longitude and latitude for display (EPSG:4326). Area and line length are calculated in a metric projected CRS. Source CRS and calculation CRS are shown separately so you can verify that degrees were not treated as metres.",
-    "category": "Measurements & CRS"
-  },
-  {
-    "question": "What should I do with a projection distortion warning?",
-    "answer": "Check the feature extent and its calculation CRS before using the result for engineering decisions. Very large or geographically scattered geometries may need a different measurement strategy. The warning does not mean a feature failed to parse.",
-    "category": "Measurements & CRS"
-  },
-  {
-    "question": "Why are features not measured or excluded from an overlay?",
-    "answer": "Points do not have measurable polygon area or line length, while invalid coordinates and unusable geometries cannot produce trusted spatial calculations. Inspect the individual QA result and any partial-result advisory.",
-    "category": "Quality & scope"
-  },
-  {
-    "question": "Is this a GIS survey certification or a drone image processor?",
-    "answer": "No. GeoInsight works with 2D vector geometry. It does not certify legal survey boundaries, process raw imagery or compute 3D terrain volumes. It is intended for transparent file-based measurement and spatial analysis.",
-    "category": "Quality & scope"
-  },
-  {
-    "question": "Do I need to use the verified sample to use a page?",
-    "answer": "No. Each module accepts compatible uploaded GIS files. The sample option is only a transparent demonstration: example files are uploaded to the real API and measured independently of the displayed expectation.",
-    "category": "Files & uploads"
-  }
-];
-
-function PageCard({ p }) { return <article className="gg-page-card">
-  <div className="gg-page-top"><span className="gg-number">{p.n}</span><h3>{p.title}</h3><Link to={p.route}>Open page <span aria-hidden="true">↗</span></Link></div>
-  <p>{p.task}</p>
-  <dl><div><dt>Input</dt><dd>{p.input}</dd></div><div><dt>Output</dt><dd>{p.result}</dd></div><div><dt>Verified sample</dt><dd>{p.demo}</dd></div></dl>
-</article>; }
-function Anchor({ to, children }) { return <a href={`#${to}`}>{children}</a>; }
 export default function GeoGuide() {
-  const [tourIndex, setTourIndex] = useState(0);
-  const [faqQuery, setFaqQuery] = useState('');
-  const [faqFilter, setFaqFilter] = useState('All questions');
-  const visibleFaqs = faqEntries.filter(item => (faqFilter === 'All questions' || item.category === faqFilter) && (item.question + ' ' + item.answer).toLowerCase().includes(faqQuery.trim().toLowerCase()));
-  const activeTour=tour[tourIndex];
-  return <div className="gg-shell"><GeoNav withBrand/><main className="gg-main">
-  <header className="gg-hero"><div className="gg-eyebrow">GEOINSIGHT / DOCUMENTATION</div><h1>About GeoInsight <span>&amp; user guide</span></h1><p>A practical guide to accurate 2D geospatial measurements, quality review and survey analysis—what every page does, how to use it and how to interpret the results.</p>
-    <div className="gg-summary"><span><b>5</b> analysis workflows</span><span><b>4</b> supported upload types</span><span><b>API</b>-verified spatial results</span></div>
-  </header>
-  <section className="gg-tour" aria-label="Interactive tour of GeoInsight modules">
-    <div className="gg-tour-head"><span className="gg-tour-eyebrow">INTERACTIVE WORKFLOW TOUR</span><div className="gg-tour-controls"><span className="gg-tour-count">{String(tourIndex + 1).padStart(2,'0')} / {String(tour.length).padStart(2,'0')}</span><button type="button" onClick={()=>setTourIndex(i=>(i-1+tour.length)%tour.length)} aria-label="Previous workflow">←</button><button type="button" onClick={()=>setTourIndex(i=>(i+1)%tour.length)} aria-label="Next workflow">→</button></div></div>
-    <div className="gg-tour-content" aria-live="polite"><div className="gg-tour-visual"><span className="gg-tour-visual-icon" aria-hidden="true">{activeTour.icon}</span><span>{activeTour.label}</span></div><div className="gg-tour-description"><span className="gg-tour-step">WORKFLOW {String(tourIndex + 1).padStart(2,'0')}</span><h2>{activeTour.title}</h2><p>{activeTour.body}</p><Link to={activeTour.link}>{activeTour.action} ↗</Link></div></div>
-    <div className="gg-tour-dots" role="group" aria-label="Select a workflow">{tour.map((step,i)=><button key={step.label} type="button" className={i===tourIndex?'active':''} onClick={()=>setTourIndex(i)} aria-label={`Show ${step.label}`} aria-pressed={i===tourIndex}><span className="gg-tour-dot"/>{step.label}</button>)}</div>
-    <div className="gg-tour-progress" role="progressbar" aria-label="Workflow tour progress" aria-valuemin={1} aria-valuemax={tour.length} aria-valuenow={tourIndex + 1}><span style={{width: `${Math.round((tourIndex + 1) * 100 / tour.length)}%`}} /></div>
-  </section>
-  <nav className="gg-toc" aria-label="Guide sections"><Anchor to="quick-start">Quick start</Anchor><Anchor to="pages">Feature reference</Anchor><Anchor to="reviewer">Reviewer walkthrough</Anchor><Anchor to="trust">How results work</Anchor><Anchor to="limits">Rules & limitations</Anchor><Anchor to="api">REST APIs</Anchor><Anchor to="troubleshooting">Troubleshooting</Anchor></nav>
-  <section className="gg-section" id="quick-start"><div className="gg-section-title"><span>GET STARTED</span><h2>From upload to an evidence-backed result</h2><p>You can use your own datasets, or try a verified example to explore a known result. Examples are optional and are processed through the same APIs as manual uploads.</p></div><div className="gg-steps">{steps.map(s=><article key={s.n}><strong>{s.n}</strong><div><h3>{s.title}</h3><p>{s.detail}</p></div></article>)}</div>
-  <div className="gg-choice"><div><b>Working with your own GIS file?</b><p>Use Upload and Analyze. Don't confuse an example's expected value with a guarantee for unrelated data.</p></div><div><b>Just reviewing the project?</b><p>Click Try verified sample on an analysis page. Live API results are checked against defined fixture expectations.</p></div></div></section>
-  <section className="gg-section" id="pages"><div className="gg-section-title"><span>FEATURES / PAGES</span><h2>What each GeoInsight page does</h2><p>The original Aereo assignment is first; the other four pages are optional spatial-intelligence extensions.</p></div><div className="gg-pages">{pages.map(p=><PageCard key={p.n} p={p}/>)}</div></section>
-  <ReviewerWalkthrough />
-  <section className="gg-section" id="trust"><div className="gg-section-title"><span>ENGINEERING APPROACH</span><h2>Why the outputs are verifiable</h2></div><div className="gg-grid"><div><h3>Correct coordinate units</h3><p>Survey coordinates may arrive in geographic or projected reference systems. The engine computes metric area and length in an appropriate projected CRS. The map displays WGS84 for visualization only; longitude/latitude degrees aren't treated as metres.</p></div><div><h3>Geometry-aware processing</h3><p>Polygons and multipolygons yield area; lines and multilines yield length. Points have positions but no area or line length. Polygon holes and multipart geometries are accounted for in the spatial operations.</p></div><div><h3>Quality and provenance</h3><p>Each record includes its geometry status and available source/measurement CRS. Invalid coordinates and unsupported conditions are reported rather than silently treated as valid. File identity and record evidence support traceability.</p></div><div><h3>Independent test fixtures</h3><p>Known-size examples are analyzed through the backend and compared with numerical expectations. These examples illustrate correctness of specific cases; they don't certify arbitrary surveys or cadastral precision.</p></div></div><p className="gg-note"><b>What makes GeoInsight useful:</b> it connects file ingestion, individual measurements, QA explanations, change detection, topology and route impact in one reproducible workflow. It is a focused engineering demonstration, not a replacement for a full drone processing platform.</p></section>
-  <section className="gg-section" id="limits"><div className="gg-section-title"><span>BEFORE RELYING ON A RESULT</span><h2>Data requirements, rules & limitations</h2></div>
-    <div className="gg-rules"><article><strong>File types and size</strong><p>Use <code>.kml</code>, <code>.kmz</code>, <code>.geojson</code> or a zipped ESRI Shapefile containing required components. The documented upload limit is 10 MiB; oversized or malformed uploads are rejected.</p></article>
-    <article><strong>Input geometry roles</strong><p>Comparison needs two polygon datasets. Topology needs polygons and optionally a site boundary. Route–zone analysis requires lines for routes and polygons for zones. Invalid or unmappable features may be excluded; inspect any partial-result warning.</p></article>
-    <article><strong>Metric meaning</strong><p>Area summaries add individual feature areas, so overlapping polygons may be double-counted. Compare uses geometric union/intersection/difference. Route lengths inside overlapping zones are unioned to avoid counting the same route section twice.</p></article>
-    <article><strong>Accuracy and scope</strong><p>These are <b>2D projected vector</b> measurements. Projection distortion and source data accuracy matter. GeoInsight doesn't process raw drone imagery, point clouds, DEMs, 3D terrain volumes or certified land boundaries.</p></article>
-    <article><strong>Security and privacy</strong><p>Only upload data you're authorized to process. Don't include confidential survey data in public demo deployments. The current reviewer-facing upload API does not establish a private workspace or enterprise authentication boundary.</p></article>
-    <article><strong>AI and automation</strong><p>Area, length, QA and overlay results are calculated by deterministic geospatial libraries. Verified examples do not use AI-generated numbers. The interface intentionally doesn't claim AI-based imagery interpretation.</p></article></div>
-  </section>
-  <section className="gg-section" id="api"><div className="gg-section-title"><span>DEVELOPER REFERENCE</span><h2>REST API quick reference</h2><p>All five pages use the FastAPI service. Open the interactive documentation for request parameters and response schemas.</p></div>
-    <div className="gg-endpoints"><code>POST /api/files/</code><span>Upload a geospatial file</span><code>GET /api/files/{'{file_id}'}/</code><span>Inspect saved file metadata</span><code>GET /api/files/{'{file_id}'}/measurements/</code><span>Get feature measurements</span><code>GET /api/files/{'{file_id}'}/quality/</code><span>Get issues and statuses</span><code>GET /api/files/{'{file_id}'}/summary/</code><span>Get computed totals</span><code>GET /api/files/{'{file_id}'}/export/</code><span>Export results to supported formats</span><code>POST /api/analysis/compare</code><span>Compare two survey footprints</span><code>POST /api/analysis/topology</code><span>Inspect parcel overlaps and gaps</span><code>POST /api/analysis/route-zones</code><span>Analyze route crossings</span></div><a className="gg-api-link" href="/docs" target="_blank" rel="noreferrer">Open interactive Swagger API docs ↗</a>
-  </section>
-  <section className="gg-section" id="troubleshooting"><div className="gg-section-title"><span>TROUBLESHOOTING / PRACTICAL ANSWERS</span><h2>Common questions, answered clearly</h2><p>Find guidance on file compatibility, measurements, projected coordinate systems and interpreting quality warnings.</p></div>
-    <div className="gg-faq-tools"><label className="gg-faq-search"><span>Search questions</span><input type="search" placeholder="Search uploads, CRS, warnings…" value={faqQuery} onChange={event=>setFaqQuery(event.target.value)} /></label>
-      <div className="gg-faq-filters" role="group" aria-label="Filter questions by topic">{['All questions','Files & uploads','Measurements & CRS','Quality & scope'].map(filter=><button key={filter} type="button" aria-pressed={faqFilter===filter} onClick={()=>setFaqFilter(filter)}>{filter}</button>)}</div>
+  useReliefPage('reading');
+  const now = useReading(),
+    { hash } = useLocation();
+  // The page's code arrives after the address, so the browser cannot jump to the section by itself.
+  useEffect(() => {
+    if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'instant' });
+  }, [hash]);
+  return (
+    <div className="guide">
+      <header className="top">
+        <ToolMenu current="guide" />
+        <span className="gap" />
+        <Menu.Root>
+          <Menu.Trigger className="labelled contents-button">
+            <List weight="bold" />
+            Contents
+          </Menu.Trigger>
+          <Menu.Portal>
+            <Menu.Positioner sideOffset={8} align="end" className="over">
+              <Menu.Popup className="pop contents-list">
+                {SECTIONS.map(([id, name]) => (
+                  <Menu.LinkItem key={id} closeOnClick href={`#${id}`}>
+                    {name}
+                  </Menu.LinkItem>
+                ))}
+              </Menu.Popup>
+            </Menu.Positioner>
+          </Menu.Portal>
+        </Menu.Root>
+      </header>
+      <div className="opening">
+        <img
+          src={reservoir}
+          alt="Satellite view of the hills and fields around the Nugu Reservoir in Karnataka, with the outline of the reservoir from the example file."
+          width="2000"
+          height="700"
+          fetchPriority="high"
+        />
+        <div>
+          <h1>Using GeoInsight, and how it measures</h1>
+          <p>
+            GeoInsight measures the shapes in a survey file. This guide shows what each workspace answers, how every value is calculated and where the limits
+            are.
+          </p>
+        </div>
+        <p className="opening-credit">{creditFor(null, true)}</p>
+      </div>
+      <div className="guide-body">
+        <nav className="contents" aria-label="Contents">
+          <ul>
+            {SECTIONS.map(([id, name]) => (
+              <li key={id}>
+                <a href={`#${id}`} aria-current={now === id ? 'location' : undefined}>
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <main>
+          <Section id="quick-start">
+            <ol className="steps">
+              {STEPS.map(([name, text]) => (
+                <li key={name}>
+                  <h3>{name}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+          </Section>
+
+          <Section
+            id="pages"
+            lead="Each one answers one kind of question. They share the same map and controls, and a file you open in one is offered in the others."
+          >
+            {WORKSPACES.map(tool => (
+              <Workspace key={tool.key} tool={tool} />
+            ))}
+          </Section>
+
+          <Section
+            id="planar-geodesic"
+            lead="There are two sound ways to measure land. GeoInsight calculates both, so you can see how much the choice matters for your file."
+          >
+            <div className="pair">
+              <figure>
+                <GridFigure />
+                <figcaption>
+                  A flat grid cannot follow the curved earth. A UTM grid cuts through the surface, so it is a little too small in the middle of its zone and a
+                  little too large at the edges. The bend is exaggerated here.
+                </figcaption>
+              </figure>
+              <figure>
+                <DifferenceFigure />
+                <figcaption>
+                  Planar area compared with geodesic area across one zone, from the UTM scale formula. The two dots are results from the server for the example
+                  files.
+                </figcaption>
+              </figure>
+            </div>
+            <div className="methods">
+              <div>
+                <h3>Planar</h3>
+                <p>
+                  Measured on a flat grid in metres. Use it when your work is on that grid, for example with site drawings, or with surveys in the same UTM
+                  zone. The three analyses use it too.
+                </p>
+              </div>
+              <div>
+                <h3>Geodesic</h3>
+                <p>
+                  Measured on the WGS84 ellipsoid, a smooth model of the earth. Use it to compare land in different zones, or for features many kilometres long.
+                  Edges follow the shortest path between two points.
+                </p>
+              </div>
+            </div>
+            <table className="example-values">
+              <caption>Nugu Reservoir, from the first example in Measure</caption>
+              <tbody>
+                <tr>
+                  <th scope="row">Planar, UTM zone 43N</th>
+                  <td>98,27,820.32699 m²</td>
+                </tr>
+                <tr>
+                  <th scope="row">Geodesic, WGS84</th>
+                  <td>98,29,683.398293 m²</td>
+                </tr>
+                <tr>
+                  <th scope="row">Planar minus geodesic</th>
+                  <td>−1,863.071303 m², or −0.0190%</td>
+                </tr>
+              </tbody>
+            </table>
+          </Section>
+
+          <Section id="trust" lead="The same five steps run for every feature. An invalid feature never stops the rest of the file.">
+            <ol className="steps">
+              {METHOD_STEPS.map(([name, text]) => (
+                <li key={name}>
+                  <h3>{name}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+            <h3>Which grid is used</h3>
+            <Terms rows={GRIDS} wide />
+            <h3>What each status means</h3>
+            <Terms rows={STATUSES} />
+            <h3>How the analyses use the shapes</h3>
+            <p>
+              Compare, Topology and Routes put both files on one UTM zone and cut the shapes against each other. The areas and lengths belong to the pieces that
+              result, and the map draws those same pieces. If records were left out because they could not be measured, the page says how many.
+            </p>
+          </Section>
+
+          <Section id="files">
+            <table className="formats">
+              <thead>
+                <tr>
+                  <th scope="col">Format</th>
+                  <th scope="col">Ending</th>
+                  <th scope="col">What to know</th>
+                </tr>
+              </thead>
+              <tbody>
+                {FORMATS.map(([name, ending, text]) => (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    <td>{ending}</td>
+                    <td>{text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <h3>How large a file can be</h3>
+            <Terms rows={FILE_LIMITS} wide />
+          </Section>
+
+          <Section
+            id="examples"
+            lead="Examples are uploaded and measured like any other file. Some are mapped places and some are invented, and the result always says which."
+          >
+            <table className="examples">
+              <thead>
+                <tr>
+                  <th scope="col">Example</th>
+                  <th scope="col">Opens in</th>
+                  <th scope="col">What it is</th>
+                  <th scope="col">Mapped or invented</th>
+                </tr>
+              </thead>
+              <tbody>
+                {EXAMPLES.map(([tool, to, name, text, origin]) => (
+                  <tr key={name}>
+                    <th scope="row">{name}</th>
+                    <td data-label="Opens in">
+                      <Link to={to}>{tool}</Link>
+                    </td>
+                    <td>{text}</td>
+                    <td>{origin}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Section>
+
+          <Section id="map" lead="The bar beside the map has the same buttons in every workspace. On a phone, it keeps the two that fingers cannot replace.">
+            <ul className="map-keys">
+              {CONTROLS.map(([Icon, name, text]) => (
+                <li key={name}>
+                  <Icon />
+                  <p>
+                    <b>{name}</b> {text}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <h3>Backgrounds</h3>
+            <Terms rows={BACKGROUNDS} />
+            <p>If a map service does not answer, GeoInsight says so and keeps your shapes on the map. Measurements never depend on it.</p>
+          </Section>
+
+          <Section id="keys" lead="Shortcuts work when you are not typing in a field. On a Mac, use ⌘ in place of Ctrl.">
+            <div className="key-groups">
+              {KEYS.map(([name, rows]) => (
+                <table key={name}>
+                  <caption>{name}</caption>
+                  <tbody>
+                    {rows.map(([keys, text]) => (
+                      <tr key={text}>
+                        <th scope="row">
+                          {keys.map(key => (
+                            <kbd key={key}>{key}</kbd>
+                          ))}
+                        </th>
+                        <td>{text}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ))}
+            </div>
+            <p>Tab reaches every control. Panel edges, the divider in Compare and the strip in Survey quality take the arrow keys once they have the focus.</p>
+          </Section>
+
+          <Section
+            id="exports"
+            lead="Export is at the top right once a file is open. A file you save has the server’s full precision, while the page rounds values for reading."
+          >
+            <table className="exports">
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Format</th>
+                  <th scope="col">What is in it</th>
+                </tr>
+              </thead>
+              {EXPORTS.map(([tool, rows]) => (
+                <tbody key={tool}>
+                  <tr>
+                    <th scope="rowgroup" colSpan="3">
+                      {tool}
+                    </th>
+                  </tr>
+                  {rows.map(([name, format, text]) => (
+                    <tr key={name}>
+                      <th scope="row">{name}</th>
+                      <td>{format}</td>
+                      <td>{text}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
+            </table>
+          </Section>
+
+          <Section
+            id="reviewer"
+            lead="These small files have answers that you can work out from their size. In the four analysis workspaces, “Check with known values” opens the file and compares the server’s answer with the known one."
+          >
+            <ul className="checks-list">
+              {REVIEW.map(([key, name, text]) => (
+                <li key={key}>
+                  <CheckFigure kind={key} />
+                  <div>
+                    <h3>{name}</h3>
+                    <p>{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <p>They show that these cases are calculated correctly. They do not certify your own survey.</p>
+          </Section>
+
+          <Section id="limits">
+            <Terms rows={LIMITS} />
+          </Section>
+
+          <Section id="troubleshooting">
+            <Questions />
+          </Section>
+
+          <Section id="api" lead="The pages use a public HTTP interface, and you can call it from your own programs.">
+            <table className="endpoints">
+              <thead>
+                <tr>
+                  <th scope="col">Request</th>
+                  <th scope="col">What it does, or what it needs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ENDPOINTS.map(([verb, path, text]) => (
+                  <tr key={path}>
+                    <th scope="row">
+                      <b>{verb}</b> <code>{path}</code>
+                    </th>
+                    <td>{text}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <a className="go" href="/docs" target="_blank" rel="noreferrer">
+              Open the API documentation
+              <ArrowSquareOut weight="bold" />
+            </a>
+          </Section>
+        </main>
+      </div>
     </div>
-    <p className="gg-faq-meta" role="status">Showing {visibleFaqs.length} of {faqEntries.length} answers</p>
-    {visibleFaqs.length > 0 ? <div className="gg-faq">{visibleFaqs.map(item=><details key={item.question}><summary>{item.question}</summary><p>{item.answer}</p></details>)}</div> : <p className="gg-faq-empty">No questions match your search. Try a different term or choose All questions.</p>}
-  </section>
-  <footer className="gg-footer"><span>GeoInsight · Aereo geospatial engineering assignment</span><Link to="/geospatial">Return to measurement workspace ↗</Link></footer>
-</main></div>; }
+  );
+}
