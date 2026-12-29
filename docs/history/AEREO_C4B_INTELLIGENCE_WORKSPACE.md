@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # GeoInsight C4B — Reviewer Intelligence Workspace
 
 Baseline: `18bb21b` feature branch (C4A tests and live comparison/topology/routes verified; CI green).

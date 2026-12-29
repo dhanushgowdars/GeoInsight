@@ -1,6 +1,6 @@
 # Changelog — GeoInsight
 
-All notable GeoInsight assessment enhancements are recorded here. The original Spatial Asset Management Platform is a separate legacy codebase in this repository; this changelog describes the **GeoInsight** application.
+Notable changes to GeoInsight. Versions before V3 were written during and shortly after the [assignment it began with](docs/history/README.md); their entries are unchanged, and the public demo they mention is no longer available.
 
 ## V4 (in review)
 
@@ -22,6 +22,8 @@ A new interface on the unchanged V3 backend. No calculation, API or database cha
 - GeoInsight pages no longer download the Tracker's code. MapLibre loads only with a map.
 - Colours are named variables in one place.
 - Page addresses, download names and download contents are as in V3.
+- GeoInsight is presented as an independent project: own icon, titles and API name. Documents of the assignment are in [docs/history](docs/history/README.md).
+- Added [third-party notices](THIRD_PARTY_NOTICES.md), the licences of bundled libraries at `/licenses.md`, and a [deployment guide](docs/DEPLOYMENT.md).
 
 ## [v3.0.0]
 
@@ -44,7 +46,7 @@ A new interface on the unchanged V3 backend. No calculation, API or database cha
 
 ## [v2.0.0] — GeoInsight V2 public release (2026-10-12)
 
-> **Deployment status:** V2 was merged through [pull request #1](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/pull/1), deployed on Render from commit `23e7c3a`, and verified with a public upload, known-size measurement, comparison and PDF download. For the local benchmark and test scope see [V2 verification](docs/GEOINSIGHT_V2_VERIFICATION.md).
+> **Deployment status:** V2 was merged through [pull request #1](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/pull/1), deployed on Render from commit `23e7c3a`, and verified with a public upload, known-size measurement, comparison and PDF download. For the local benchmark and test scope see [V2 verification](docs/history/GEOINSIGHT_V2_VERIFICATION.md).
 
 ### Phase 1 — Reproducible workloads
 - Added synthetic GIS benchmark fixtures and a Locust-based harness for uploads and seeded reads: mixed GeoJSON, larger feature sets, complex geometries, Shapefile, KML, and KMZ.
@@ -90,4 +92,4 @@ A new interface on the unchanged V3 backend. No calculation, API or database cha
 ## Original submitted GeoInsight (pre-V2)
 - Implemented KML and zipped-Shapefile ingestion with optional GeoJSON/KMZ, projected CRS-aware measurement, per-feature validation/evidence, persisted results and REST endpoints.
 - Added the React/Leaflet measurement and quality workspaces, deterministic survey comparison, topology, route/zone analysis, and downloadable CSV/GeoJSON.
-- Documented original implementation and public assessment deployment in [README.md](README.md) and [technical guide](docs/GEOINSIGHT_TECHNICAL_GUIDE.md).
+- Documented original implementation and public assessment deployment in [README.md](README.md) and [technical guide](docs/history/GEOINSIGHT_TECHNICAL_GUIDE.md).

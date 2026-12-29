@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # C5 preparation — GeoInsight production Docker smoke
 
 This builds **one image** that serves both the React `/geospatial` interface and the

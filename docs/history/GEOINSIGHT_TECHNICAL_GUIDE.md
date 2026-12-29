@@ -1,4 +1,4 @@
-> **Archived GeoInsight reviewer introduction.** [Current assignment README](../README.md).
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
 
 <!-- GEOINSIGHT_REVIEWER_LANDING_V1 -->
 # GeoInsight — Geospatial File Measurement & Spatial Analysis

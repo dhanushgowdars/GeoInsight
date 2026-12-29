@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # C4A — Deterministic 2D Spatial Intelligence
 
 **Base commit:** `de0e1a6` on `feature/aereo-geospatial-measurements`.

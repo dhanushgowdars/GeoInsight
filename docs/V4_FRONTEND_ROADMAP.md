@@ -1,6 +1,6 @@
 # GeoInsight V4 frontend roadmap
 
-Status: **All milestones that the owner has authorised are complete: M0 to M6, the asset fault of M7, and M8. The release candidate waits for the owner's review at checkpoint 6.** The redesign of GeoAsset Tracker (M7) waits for the [separation of the repositories](#later-two-separate-repositories). The last record is [Guide and release](#guide-and-release-m6-to-m8) in section 7. Sections 1 to 3 describe V3 as it was measured.
+Status: **M0 to M6, the asset fault of M7, and M8 are complete, and the owner has approved the design. What remains is the [release and the separation into two repositories](#release-and-repository-separation).** The redesign of GeoAsset Tracker that M7 once included is no longer planned. The last record is [Guide and release](#guide-and-release-m6-to-m8) in section 7. Sections 1 to 3 describe V3 as it was measured.
 
 | | |
 |---|---|
@@ -159,7 +159,7 @@ Selecting a feature scrolls the page away from where the user was.
 
 ### 3.5 GeoAsset Tracker faults
 
-- **Only the first 10 assets load.** With 12 assets, the table shows 10 and the dashboard says "Total Assets 10". Search covers only those 10. **To be corrected separately from the redesign**, in its own commit with a test that uses more than 10 assets. Status: open, not started.
+- **Only the first 10 assets load.** With 12 assets, the table shows 10 and the dashboard says "Total Assets 10". Search covers only those 10. **To be corrected separately from the redesign**, in its own commit with a test that uses more than 10 assets. Status: corrected in `1f15122`.
 - Edit and Delete are cut off at 1440 px.
 - From the code, a failed delete appears in a success-styled notification.
 - The page-not-found screen has no styling.
@@ -678,16 +678,32 @@ Times are the median of three loads with an empty cache, 10 Mbit/s, 40 ms delay 
 | 5,000 features, the largest accepted file | Passed |
 | Visual and accessibility targets, 320 to 1920 pixels | Passed |
 
-### Later: two separate repositories
+### Release and repository separation
 
-**Decided by the owner, not started.** It begins after the analysis pages and the Guide are finished and verified.
+**Approved by the owner on 29 December 2026.** The split was tried in throwaway copies first: without the other's code and packages, GeoInsight passed its 182 backend and 58 frontend tests, and GeoAsset Tracker its 46 and 5. No page or backend module is used by both. The combined repository becomes two portfolio projects:
 
-1. Keep a complete checkpoint of the combined repository.
-2. Audit what GeoInsight and GeoAsset Tracker share.
-3. Move GeoAsset Tracker to a new, independent repository, at first with its existing frontend and backend.
-4. Check that each project builds, runs and deploys without the other.
+| | GeoInsight | GeoAsset Tracker |
+|---|---|---|
+| Repository | This one, later renamed `GeoInsight`. Keeps its history, tags and pull requests. | New: `GeoAsset-Tracker-Platform`. Starts with the original Tracker commits up to `48b34e7`; later Tracker changes are brought over. |
+| Backend | `aereo/`, `app/services/geospatial/` (path unchanged) | The rest of `app/`, `alembic/` |
+| Frontend | Five workspaces, guide, `relief/`, prototypes, browser checks | Login, dashboard, assets, map, settings |
+| Tests | `aereo_tests/` | `tests/` |
+| Docker and CI | `aereo/Dockerfile`; backend and frontend jobs | PostGIS compose file, own image; PostGIS and frontend jobs |
 
-GeoInsight keeps this repository, its history, the Relief frontend and the geospatial backend. Renaming this repository needs separate approval, after the independent checks and deployment checks. GeoAsset Tracker is not redesigned during the GeoInsight milestone.
+| Step | Who | State |
+|---|---|---|
+| R1. Clean up pull request 4: assistant files, notices, branding, deployment guide | Claude | Done |
+| R2. Walk through V4, merge pull request 4 with a **merge commit** | Owner | Open |
+| R3. Check `main`, tag it `v4.0.0`: the last combined version | Claude, or owner if the tag is refused | Open |
+| R4. Create the empty Tracker repository | Owner | Open |
+| R5. Push the Tracker, CI passes there | Claude | Prepared |
+| R6. Second pull request that removes the Tracker from this repository. Not before R5 is verified. | Claude, owner merges | Open |
+| R7. Rename this repository, then update links and commands | Owner, then Claude | Open |
+| R8. New services with addresses of their own ([GeoInsight](DEPLOYMENT.md)) | Owner decides | Prepared, not deployed |
+
+**Going back.** Until R6 this repository holds both applications. After it, reverting that one merge brings the Tracker back, and `v4.0.0` always has everything. No step touches a database.
+
+**Decided as well.** The Tracker is not redesigned. The old Render service stays as it is; automatic deployment is off there. Internal names such as `aereo/` stay.
 
 ## 8. Implementation milestones
 
@@ -702,10 +718,10 @@ Each milestone is a separate set of commits, passes all tests, and leaves the ap
 | M4. Measure (**done**, `d03dbd5` approved) | Upload, results, evidence, inspector, planar and geodesic comparison, recent files | Every item in 1.1 passes | 3 |
 | M5. Analysis pages (**done**, approved with the final refinement at `c6b5786`) | M5.0 shared parts, M5.1 Quality, M5.2 Compare, M5.3 Topology, M5.4 Routes and zones | Every item in 1.2 passes; samples match | 4 |
 | M6. Guide and supporting pages (**done**, `e2ea467`) | Shorter guide, page not found, wording | Every item in 1.3 passes | |
-| M7. GeoAsset Tracker (all assets loaded: **done**, `1f15122`; the redesign waits) | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
+| M7. GeoAsset Tracker (all assets loaded: **done**, `1f15122`; the redesign was dropped) | Shared design, all assets loaded, dialogs, error notification | Every item in 1.4 passes | 5 |
 | M8. Clean-up and release (**done**, `5d3417a`) | Remove unused CSS, split the main bundle, update README images | Section 9 passes in full | 6 |
 
-M7 stays in scope by the owner's decision, but now waits for the [separation of the repositories](#later-two-separate-repositories). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) was corrected separately in `1f15122`.
+The redesign in M7 was dropped with the decision to [separate the repositories](#release-and-repository-separation). The 10-asset fault in [3.5](#35-geoasset-tracker-faults) was corrected separately in `1f15122`.
 
 ### Plan for the remaining pages
 
@@ -785,14 +801,7 @@ Screenshots are compared with the approved mock-up at 360, 768, 1280, 1440 and 1
 
 ### Design tools
 
-All are project-level in `.claude/skills`. Restart Claude Code after checking out this branch so that it loads them.
-
-| Tool | Version | Notes |
-|---|---|---|
-| Impeccable | 4.13.21 | Copied from its official repository, because its installer's download site was blocked. Its optional hooks and helper agents are not installed. |
-| Anthropic Frontend Design | plugin | Enabled in the Claude account, so it is not in this repository. |
-| Emil Kowalski's skills | 14 skills | Versions recorded in `skills-lock.json`. Expo, Swift and Sonner skills were left out as unrelated. |
-| Playwright CLI | 0.1.27 | The command itself is a global install: `npm install -g @playwright/cli@latest`. |
+The design work used Impeccable 4.13.21, Emil Kowalski's design skills, Anthropic's Frontend Design plugin and Playwright CLI 0.1.27. Their files are personal tools for a coding assistant, so they were removed from the repository before the release.
 
 ### Run locally
 

@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # C1 — Independent compatibility and real-data verification
 
 **Scope:** Improve resilience of the existing required KML and zipped Shapefile API without introducing new formats, extra calculations, or a breaking response schema. **Keep the P0 API stable.**

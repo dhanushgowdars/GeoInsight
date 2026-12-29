@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # C2 — GeoJSON/KMZ Interoperability + Survey QA
 
 **Implementation checkpoint:** feature code and tests prepared. **Not committed or deployed** until the Windows and GitHub checks pass.

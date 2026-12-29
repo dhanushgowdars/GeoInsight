@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # GeoInsight V2 — Engineering Hardening and Local Verification Record
 
 > **Status:** V2 was deployed to the public Render service on 2026-10-12 from GitHub merge commit `23e7c3a`, after the local release checks and GitHub PR CI passed. The workloads and latency figures in this document remain **local synthetic observations**, not audited production performance objectives.

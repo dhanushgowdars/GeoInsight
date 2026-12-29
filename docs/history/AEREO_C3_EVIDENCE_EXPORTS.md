@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # GeoInsight C3 — Measurement evidence and interoperable reporting
 
 C3 extends C2 without changing the `measurement`, `geometry`, `crs`, `status` or

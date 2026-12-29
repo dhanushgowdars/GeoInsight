@@ -2,14 +2,16 @@
 
 [![CI](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/actions/workflows/aereo-ci.yml/badge.svg?branch=main)](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/actions/workflows/aereo-ci.yml)
 
-**GeoInsight measures the shapes in a survey file, and shows how each number was calculated.** Upload a KML, KMZ, zipped Shapefile or GeoJSON file. The server checks every feature, chooses a suitable coordinate system, and returns each area and length twice: on a flat map grid and on the curved earth. Four more workspaces compare surveys, check quality, find overlapping parcels, and measure routes through zones.
+**A geospatial analysis and survey intelligence platform for spatial measurements, geographic comparisons, route analysis, survey validation and topology analysis.**
 
-It is a FastAPI service with a REST API, and a React map application on top of it. It began as the Geospatial File Measurement API assignment for an internship at Aereo.
+GeoInsight measures the shapes in a survey file and shows how each number was calculated. Upload a KML, KMZ, zipped Shapefile or GeoJSON file. The server checks every feature, chooses a suitable coordinate system, and returns each area and length twice: on a flat map grid and on the curved earth. Four more workspaces compare surveys, check quality, find overlapping parcels, and measure routes through zones.
+
+It is a FastAPI service with a REST API, and a React map application on top of it.
 
 ![Measure: Nugu Reservoir selected on a satellite map, 9.828 km² planar, with the difference from the geodesic value](docs/images/v4-final/app-planar-desktop.webp)
 
-> [!IMPORTANT]
-> **The hosted demo is an older version.** This README describes **V4**, which you can [run on your computer](#run-it). The public site at [geoinsight-aereo.onrender.com](https://geoinsight-aereo.onrender.com/geospatial) still runs **V2** (commit `23e7c3a`): it has the earlier design, and no geodesic values. Its own documentation is the [README of V3](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/blob/v3.0.0/README.md) and the [V2 verification record](docs/GEOINSIGHT_V2_VERIFICATION.md).
+> [!NOTE]
+> **There is no public demo at the moment.** You can [run GeoInsight on your computer](#run-it) in a few minutes; the examples are included. The earlier demo of V2 is no longer available.
 
 **Contents:** [Five workspaces](#five-workspaces) · [What is behind it](#what-is-behind-it) · [Architecture](#architecture) · [How it measures](#how-it-measures) · [Test results](#test-results) · [Run it](#run-it) · [Demonstration](#demonstration) · [REST API](#rest-api) · [Limits](#limits) · [This repository](#this-repository)
 
@@ -86,7 +88,7 @@ frontend/src/pages/          Measure, Compare, Routes, Quality, Topology, GeoGui
 frontend/src/relief/         shared map, panels, menus, styles
 frontend/public/samples/     example files
 frontend/tools/              browser checks and bundle sizes
-docs/                        design record, functionality map, earlier releases
+docs/                        design record, functionality map, deployment, earlier documents
 ```
 
 What each part of the interface reads from the API is listed in the [functionality map](docs/V4_FUNCTIONALITY_MAP.md).
@@ -198,6 +200,8 @@ Open **http://localhost:5173/geospatial**. On macOS and Linux, use `source .venv
 | none | SQLite in `.aereo/`, or in `/data` in Docker |
 | `AEREO_DATABASE_URL=postgresql://USER:PASSWORD@HOST:PORT/DB` | Results in PostgreSQL |
 
+To put it on a server, see [Deploying GeoInsight](docs/DEPLOYMENT.md).
+
 ## Demonstration
 
 Five minutes, with files that are already in the application:
@@ -229,7 +233,7 @@ The guide has the same checks with their expected values.
 | `POST /api/analysis/route-zones` | `route_file_id`, `zone_file_id` |
 | `GET /health` and `/health/storage` | State of the service and its storage |
 
-The first three are the ones the assignment asked for. PowerShell, with one of the example files:
+PowerShell, with one of the example files:
 
 ```powershell
 $base = "http://localhost:18140"
@@ -261,12 +265,19 @@ It holds two applications in one React build. The Docker image serves only GeoIn
 | Addresses | `/geospatial` and below | `/`, `/dashboard`, `/assets` and others |
 | Documentation | This file | [Spatial Asset Management Platform](docs/SPATIAL_ASSET_MANAGEMENT_PLATFORM.md) |
 
-The Tracker was there first. It keeps its earlier design, and is planned to move to a repository of its own.
+The Tracker was there first. It keeps its earlier design, and [moves to a repository of its own](docs/V4_FRONTEND_ROADMAP.md#release-and-repository-separation) after this release.
+
+### Origin
+
+GeoInsight began in October 2026 as an internship assignment, a geospatial file measurement API set by Aereo. Versions 2 to 4 were developed independently from it. GeoInsight is not a product of Aereo. The Python package is still called `aereo`, because its name is part of commands, settings and stored data. The [earlier documents](docs/history/README.md) are kept.
+
+### Versions
+
 
 | Version | State |
 |---|---|
-| V2 | On the public site |
-| V3 | Tag [`v3.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v3.0.0): geodesic values and corrections. Not deployed. |
-| V4 | This version: new interface on the unchanged V3 backend. Not deployed. |
+| V2 | Tag [`v2.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v2.0.0). It ran on the first public demo, which is no longer available. |
+| V3 | Tag [`v3.0.0`](https://github.com/dhanushgowdars/Spatial-Asset-Management-Platform/tree/v3.0.0): geodesic values and corrections. |
+| V4 | This version: new interface on the unchanged V3 backend |
 
-More: [changelog](CHANGELOG.md) · [V4 design and test record](docs/V4_FRONTEND_ROADMAP.md) · [technical guide](docs/GEOINSIGHT_TECHNICAL_GUIDE.md) · [V2 architecture](docs/GEOINSIGHT_V2_ARCHITECTURE.md) · [MIT licence](LICENSE)
+More: [changelog](CHANGELOG.md) · [V4 design and test record](docs/V4_FRONTEND_ROADMAP.md) · [earlier documents](docs/history/README.md) · [third-party notices](THIRD_PARTY_NOTICES.md) · [MIT licence](LICENSE)

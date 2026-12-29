@@ -1,3 +1,5 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # GeoInsight V2 — Release Notes
 
 **Status:** V2 is **live on Render**, built from GitHub merge commit `23e7c3a` after both PR CI checks passed. Release tag: `v2.0.0`. Core public upload, measurement, sample comparison and PDF export were smoke-tested.

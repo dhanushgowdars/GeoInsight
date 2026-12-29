@@ -1,6 +1,8 @@
+> **Historical document.** GeoInsight has changed since; see the [current README](../../README.md). Links to `geoinsight-aereo.onrender.com` lead to a demo that is not available.
+
 # GeoInsight V2 — Architecture and Data Flows
 
-> **Scope and deployment status (October 2026):** This document describes the **locally verified V2 release candidate**, not a feature-complete deployment at the existing public Render URL. It complements the [main README](../README.md) and [local verification record](GEOINSIGHT_V2_VERIFICATION.md). The original submitted application and this V2 sandbox share a deployment pattern; V2 is not published until the controlled release.
+> **Scope and deployment status (October 2026):** This document describes the **locally verified V2 release candidate**, not a feature-complete deployment at the existing public Render URL. It complements the [main README](../../README.md) and [local verification record](GEOINSIGHT_V2_VERIFICATION.md). The original submitted application and this V2 sandbox share a deployment pattern; V2 is not published until the controlled release.
 
 ## 1. System boundary and technology roles
 
